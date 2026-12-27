@@ -11,6 +11,7 @@ import { spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { MobileHomeAppMoveBanner } from './MobileHomeAppMoveBanner'
 import { MobileHomeTabEmpty } from './tabs/MobileHomeTabEmpty'
+import { getLocalBrandConfig, isRemoteOnlyFeatureHidden } from '../mcode/local-mode-config'
 
 /** Feed with nothing paired: what to open on the computer, then Scan code or Paste code above the tabs. */
 export function MobileHomeEmptyState(props: {
@@ -29,6 +30,19 @@ export function MobileHomeEmptyState(props: {
     maxWidth: props.contentMaxWidth,
     width: '100%' as const,
     alignSelf: 'center' as const
+  }
+  if (isRemoteOnlyFeatureHidden('qrPairing')) {
+    const brand = getLocalBrandConfig()
+    return (
+      <ScrollView contentContainerStyle={[styles.content, wide]}>
+        <MobileHomeTabEmpty
+          centred
+          icon={Laptop}
+          title={brand.localHostTitle}
+          message={t('mcode.home.localMessage', '正在准备本机引擎并建立加密连接…')}
+        />
+      </ScrollView>
+    )
   }
   if (account && props.hostsRead) {
     return <AccountNoComputer email={account.email} onScanCode={props.onScanCode} />

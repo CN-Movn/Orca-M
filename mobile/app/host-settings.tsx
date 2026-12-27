@@ -35,6 +35,8 @@ import {
 } from '../src/transport/connection/connection-health'
 import { mobileConnectionPathLabel } from '../src/transport/connection/mobile-connection-path-label'
 import { hostEndpointLabel } from '../src/transport/hosts/host-endpoint-label'
+import { LocalRuntimeSettingsScreen } from '../src/mcode/LocalRuntimeSettingsScreen'
+import { isLocalOnlyMode } from '../src/mcode/local-mode-config'
 
 function useHostStatus(host: HostCatalogEntry) {
   const t = useMobileTranslation()
@@ -240,6 +242,13 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
 }
 
 export default function HostSettingsScreen() {
+  if (isLocalOnlyMode()) {
+    return <LocalRuntimeSettingsScreen />
+  }
+  return <RemoteHostSettingsScreen />
+}
+
+function RemoteHostSettingsScreen() {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const router = useRouter()

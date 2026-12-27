@@ -46,6 +46,7 @@ import { useHomeAgentRefetch } from './use-home-agent-refetch'
 import { useHomeActiveAgents } from './use-home-active-agents'
 import { hydrateHomeTabHosts } from './tabs/home-tab-host'
 import { useHomeWorktreeInfo } from './use-home-wsl-agents'
+import { filterLocalModeHosts } from '../mcode/local-mode-config'
 
 export type MobileHomeData = ReturnType<typeof useMobileHomeData>
 
@@ -66,7 +67,8 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
   const queryClient = useQueryClient()
   // Null until a catalog read succeeds so callers can tell an unauthoritative empty list from zero paired desktops.
   const [loadedHostCatalog, setLoadedHostCatalog] = useState<HostCatalogEntry[] | null>(null)
-  const hostCatalog = loadedHostCatalog ?? EMPTY_HOST_CATALOG
+  const allHostCatalog = loadedHostCatalog ?? EMPTY_HOST_CATALOG
+  const hostCatalog = useMemo(() => filterLocalModeHosts(allHostCatalog), [allHostCatalog])
   const hostCatalogAuthoritative = loadedHostCatalog !== null
   // Until the catalog read lands, an empty list says nothing; a paired user must not see first-run.
   const [hostCatalogLoaded, setHostCatalogLoaded] = useState(false)

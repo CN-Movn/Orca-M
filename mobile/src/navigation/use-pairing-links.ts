@@ -4,6 +4,7 @@ import * as Linking from 'expo-linking'
 import { parseConnectorLinkUrl } from '../../../src/shared/connectors/connector-return-link-url'
 import { phoneAccount } from '../account/phone-account'
 import { extractPairingCodeFromUrl } from '../pairing/pairing'
+import { isRemoteOnlyFeatureHidden } from '../mcode/local-mode-config'
 import { consumeInitialLaunchIntent } from './initial-launch-intent'
 import { parseBotLinkTarget } from '../bots/links/bot-link-target'
 import { publishBotLink } from '../bots/links/pending-bot-link'
@@ -25,7 +26,7 @@ export function usePairingLinks(): void {
       if (disposed) {
         return
       }
-      const code = extractPairingCodeFromUrl(url)
+      const code = isRemoteOnlyFeatureHidden('qrPairing') ? null : extractPairingCodeFromUrl(url)
       if (code) {
         // Replace the camera's unmatched pair route so Back cannot reveal the router error.
         router.replace({ pathname: '/pair-confirm', params: { code } })

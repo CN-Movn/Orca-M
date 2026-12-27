@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
 import { View, BackHandler, ScrollView, Text, type HostInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { isRemoteOnlyFeatureHidden } from '../src/mcode/local-mode-config'
 import { ChevronLeft, CircleAlert, Laptop } from 'lucide-react-native'
 import { pairConfirmServerName } from '../src/pairing/pair-confirm-server-name'
 import { resolvePairingPeerIdentity } from '../src/pairing/pairing-peer-identity'
@@ -42,6 +43,13 @@ type Status = 'awaiting-confirm' | 'connecting' | 'error'
 const PAIRING_OVERALL_TIMEOUT_MS = 25_000
 
 export default function PairConfirmScreen() {
+  if (isRemoteOnlyFeatureHidden('qrPairing')) {
+    return <Redirect href="/" />
+  }
+  return <RemotePairConfirmScreen />
+}
+
+function RemotePairConfirmScreen() {
   const t = useMobileTranslation()
   const params = useLocalSearchParams<{ code?: string | string[] }>()
   const code = typeof params.code === 'string' ? params.code : undefined

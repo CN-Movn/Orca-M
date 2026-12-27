@@ -9,6 +9,7 @@ import { spacing, type, typography } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { SettingsScreen, SettingsSection } from './settings-screen-frame'
+import { getLocalBrandConfig, isLocalOnlyMode } from '../mcode/local-mode-config'
 
 function GithubIcon({ size = 16, color }: { size?: number; color?: string }) {
   const colors = useMobileColors()
@@ -56,9 +57,13 @@ export default function AboutScreen({
     <SettingsScreen title={t('settings.aboutScreen.title', 'About')} onBack={onBack}>
       <View style={styles.brand}>
         <OrcaLogo size={28} />
-        <Text style={styles.brandName}>Orca</Text>
+        <Text style={styles.brandName}>
+          {isLocalOnlyMode() ? getLocalBrandConfig().appName : 'Orca'}
+        </Text>
         <Text style={styles.brandSub}>
-          {t('settings.aboutScreen.tagline', 'Open-source agent IDE for 100x builders')}
+          {isLocalOnlyMode()
+            ? t('mcode.about.tagline', '本机运行的智能体工作台')
+            : t('settings.aboutScreen.tagline', 'Open-source agent IDE for 100x builders')}
         </Text>
       </View>
 

@@ -16,6 +16,8 @@ import { useMobileDictationClearance } from '../dictation/mobile-dictation-host-
 import { useAgentListRowActions } from '../agents/use-agent-list-row-actions'
 import { useOpenMobileAutomations } from '../automations/use-open-mobile-automations'
 import { spacing } from '../theme/mobile-theme'
+import { isRemoteOnlyFeatureHidden } from '../mcode/local-mode-config'
+import { retryLocalRuntime } from '../mcode/local-runtime'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import {
   useDisconnectHostClient,
@@ -127,7 +129,11 @@ export function MobileHomeScreen() {
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
       if (host.credentialStatus === 'missing') {
-        router.push('/pair-scan')
+        if (isRemoteOnlyFeatureHidden('qrPairing')) {
+          void retryLocalRuntime()
+        } else {
+          router.push('/pair-scan')
+        }
       } else if (host.credentialStatus === 'temporarily-unavailable') {
         void loadHostCatalog()
           .then(setHostCatalog)
@@ -177,9 +183,19 @@ export function MobileHomeScreen() {
     }
   }
 
-  const pairDesktop = useCallback(() => router.push('/pair-scan'), [router])
+  const pairDesktop = useCallback(() => {
+    if (isRemoteOnlyFeatureHidden('qrPairing')) {
+      void retryLocalRuntime()
+      return
+    }
+    router.push('/pair-scan')
+  }, [router])
   const pastePairingCode = useCallback(
     (code: string) => {
+      if (isRemoteOnlyFeatureHidden('qrPairing')) {
+        void retryLocalRuntime()
+        return
+      }
       handOffPastedPairingCode(code)
       router.push('/pair-scan')
     },
@@ -381,7 +397,7 @@ export function MobileHomeScreen() {
                     .filter(Boolean)
                     .join(' · '),
                   // The why behind a row's "same Wi-Fi only".
-                  actionTarget.relay
+                  isRemoteOnlyFeatureHidden('cloudRelay') || actionTarget.relay
                     ? null
                     : t(
                         'home.screen.sameNetworkOnly',
