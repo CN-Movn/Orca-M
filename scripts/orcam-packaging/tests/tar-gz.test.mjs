@@ -13,7 +13,7 @@ import {
 } from '../lib/tar-gz.mjs'
 
 function tempDir(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'mcode-packaging-tar-'))
+  const dir = mkdtempSync(join(tmpdir(), 'orcam-packaging-tar-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }

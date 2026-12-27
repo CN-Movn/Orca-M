@@ -11,7 +11,7 @@ import { createTarGz } from '../lib/tar-gz.mjs'
 const COMMIT = 'a'.repeat(40)
 
 function tempDir(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'mcode-packaging-manifest-'))
+  const dir = mkdtempSync(join(tmpdir(), 'orcam-packaging-manifest-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }
@@ -46,7 +46,7 @@ function writePackage(dir, target, overrides = {}) {
     entries.splice(0, 1)
   }
   const buffer = createTarGz(entries, { mtimeSeconds: 123 })
-  const path = join(dir, `mcode-orcad-linux-${arch}-glibc.tar.gz`)
+  const path = join(dir, `orcam-orcad-linux-${arch}-glibc.tar.gz`)
   writeFileSync(path, buffer)
   const unpackedBytes = entries.reduce((sum, entry) => sum + entry.data.length, 0)
   return {
@@ -66,7 +66,7 @@ test('buildManifest produces the unified schema with hashes, sizes and download 
       'linux-arm64-glibc': arm64.path,
       'linux-x64-glibc': x64.path
     },
-    releaseBaseUrl: 'https://releases.example.com/mcode/orcad/',
+    releaseBaseUrl: 'https://releases.example.com/orcam/orcad/',
     expectedOrcaCommit: COMMIT,
     expectedNodeVersion: '24.22.3'
   })
@@ -76,21 +76,21 @@ test('buildManifest produces the unified schema with hashes, sizes and download 
     nodeVersion: '24.22.3',
     targets: {
       'linux-arm64-glibc': {
-        filename: 'mcode-orcad-linux-arm64-glibc.tar.gz',
+        filename: 'orcam-orcad-linux-arm64-glibc.tar.gz',
         sha256: arm64.sha256,
         sizeBytes: arm64.sizeBytes,
         unpackedBytes: arm64.unpackedBytes,
         minGlibc: '2.28',
         downloadUrl:
-          'https://releases.example.com/mcode/orcad/mcode-orcad-linux-arm64-glibc.tar.gz'
+          'https://releases.example.com/orcam/orcad/orcam-orcad-linux-arm64-glibc.tar.gz'
       },
       'linux-x64-glibc': {
-        filename: 'mcode-orcad-linux-x64-glibc.tar.gz',
+        filename: 'orcam-orcad-linux-x64-glibc.tar.gz',
         sha256: x64.sha256,
         sizeBytes: x64.sizeBytes,
         unpackedBytes: x64.unpackedBytes,
         minGlibc: '2.28',
-        downloadUrl: 'https://releases.example.com/mcode/orcad/mcode-orcad-linux-x64-glibc.tar.gz'
+        downloadUrl: 'https://releases.example.com/orcam/orcad/orcam-orcad-linux-x64-glibc.tar.gz'
       }
     }
   })

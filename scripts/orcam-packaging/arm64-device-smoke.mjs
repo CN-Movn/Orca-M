@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One-command ARM64 phone acceptance smoke for MCode orcad packages via adb + PRoot.
+// One-command ARM64 phone acceptance smoke for Orca-M orcad packages via adb + PRoot.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -9,7 +9,7 @@ import { verifyPackage } from './verify-elf-glibc.mjs'
 
 const ROOT = resolve(import.meta.dirname, '../..')
 const GUEST_PROBE_PATH = join(import.meta.dirname, 'arm64-device-smoke-guest.sh')
-const DEFAULT_ARTIFACT = join(ROOT, '.local', 'artifacts', 'mcode-orcad-linux-arm64-glibc.tar.gz')
+const DEFAULT_ARTIFACT = join(ROOT, '.local', 'artifacts', 'orcam-orcad-linux-arm64-glibc.tar.gz')
 const DEFAULT_REPORT = join(ROOT, '.local', 'artifacts', 'arm64-device-smoke-report.md')
 const DEFAULT_MANIFEST = join(ROOT, '.local', 'artifacts', 'orcad-artifact-manifest.json')
 
@@ -32,11 +32,11 @@ function parseCliArgs(argv) {
   const options = {
     packagePath: DEFAULT_ARTIFACT,
     serial: null,
-    appPackage: process.env.MCODE_ANDROID_PACKAGE ?? 'dev.orca.app',
+    appPackage: process.env.ORCAM_ANDROID_PACKAGE ?? 'com.movn.orcam',
     appUidMode: 'run-as',
     workDir: null,
-    rootfs: process.env.MCODE_DEVICE_ROOTFS ?? null,
-    prootDir: process.env.MCODE_DEVICE_PROOT_DIR ?? null,
+    rootfs: process.env.ORCAM_DEVICE_ROOTFS ?? null,
+    prootDir: process.env.ORCAM_DEVICE_PROOT_DIR ?? null,
     report: DEFAULT_REPORT,
     coldRuns: 5,
     maxIdlePssMb: 1024,
@@ -99,11 +99,11 @@ function parseCliArgs(argv) {
 function usage() {
   return [
     'Usage: arm64-device-smoke.mjs [options]',
-    '  --package <tar.gz>          ARM64 orcad package (.local/artifacts/mcode-orcad-linux-arm64-glibc.tar.gz)',
+    '  --package <tar.gz>          ARM64 orcad package (.local/artifacts/orcam-orcad-linux-arm64-glibc.tar.gz)',
     '  --serial <adb-serial>       select one adb device (default: first online device)',
-    '  --app-package <pkg>         Android package run via adb run-as (default: dev.orca.app)',
+    '  --app-package <pkg>         Android package run via adb run-as (default: com.movn.orcam)',
     '  --app-uid-mode run-as|shell run-as app uid (default) or shell-domain diagnostics only',
-    '  --work-dir <device path>    app-private work dir (default: /data/user/0/<pkg>/files/mcode-orcad-smoke)',
+    '  --work-dir <device path>    app-private work dir (default: /data/user/0/<pkg>/files/orcam-orcad-smoke)',
     '  --rootfs <device path>      existing guest Debian glibc rootfs (auto-detected under app files)',
     '  --proot-dir <device path>   dir containing proot binary + loader (auto-detected under app files)',
     '  --cold-runs <n>             cold-start iterations (default: 5)',
@@ -312,22 +312,22 @@ export function parseSmokeOutput(raw) {
     if (!line) {
       continue
     }
-    let match = /^MCODE_SMOKE_ADAPT (\S+) (PASS|FAIL)(?: (.*))?$/.exec(line)
+    let match = /^ORCAM_SMOKE_ADAPT (\S+) (PASS|FAIL)(?: (.*))?$/.exec(line)
     if (match) {
       adaptations.set(match[1], { status: match[2], detail: match[3] ?? '' })
       continue
     }
-    match = /^MCODE_SMOKE_GATE (\S+) (PASS|FAIL)(?: (.*))?$/.exec(line)
+    match = /^ORCAM_SMOKE_GATE (\S+) (PASS|FAIL)(?: (.*))?$/.exec(line)
     if (match) {
       gates.set(match[1], { status: match[2], detail: match[3] ?? '' })
       continue
     }
-    match = /^MCODE_SMOKE_METRIC (\S+)(?: (.*))?$/.exec(line)
+    match = /^ORCAM_SMOKE_METRIC (\S+)(?: (.*))?$/.exec(line)
     if (match) {
       metrics.push({ gate: match[1], detail: match[2] ?? '' })
       continue
     }
-    match = /^MCODE_SMOKE_FATAL (.*)$/.exec(line)
+    match = /^ORCAM_SMOKE_FATAL (.*)$/.exec(line)
     if (match) {
       fatal.push(match[1])
     }
@@ -355,12 +355,12 @@ export function buildRunnerScript({ workDir, rootfs, prootDir, prootAssets, btim
     `WORK='${workDir}'`,
     `ROOTFS='${rootfs}'`,
     `PROOT_DIR='${prootDir}'`,
-    'rm -rf "$ROOTFS/tmp/mcode-smoke"',
-    'mkdir -p "$ROOTFS/tmp/mcode-smoke" "$ROOTFS/mnt/mcode-smoke-work" "$WORK/proot-tmp"',
+    'rm -rf "$ROOTFS/tmp/orcam-smoke"',
+    'mkdir -p "$ROOTFS/tmp/orcam-smoke" "$ROOTFS/mnt/orcam-smoke-work" "$WORK/proot-tmp"',
     'for d in data-cold data-wal data-cli data-mem; do',
-    '  mkdir -p "$ROOTFS/tmp/mcode-smoke/$d"',
-    '  : > "$ROOTFS/tmp/mcode-smoke/$d/agent-session-domain.db"',
-    '  chmod 600 "$ROOTFS/tmp/mcode-smoke/$d/agent-session-domain.db"',
+    '  mkdir -p "$ROOTFS/tmp/orcam-smoke/$d"',
+    '  : > "$ROOTFS/tmp/orcam-smoke/$d/agent-session-domain.db"',
+    '  chmod 600 "$ROOTFS/tmp/orcam-smoke/$d/agent-session-domain.db"',
     'done',
     'OUTER_UID="$(id -u)"',
     'export LD_LIBRARY_PATH="$PROOT_DIR"',
@@ -371,9 +371,9 @@ export function buildRunnerScript({ workDir, rootfs, prootDir, prootAssets, btim
   }
   lines.push(
     'export PROOT_TMP_DIR="$WORK/proot-tmp"',
-    `export ORCA_PKG='/mnt/mcode-smoke-work/pkg'`,
-    `export WORK_GUEST='/mnt/mcode-smoke-work'`,
-    `export SMOKE_DIR='/tmp/mcode-smoke'`,
+    `export ORCA_PKG='/mnt/orcam-smoke-work/pkg'`,
+    `export WORK_GUEST='/mnt/orcam-smoke-work'`,
+    `export SMOKE_DIR='/tmp/orcam-smoke'`,
     `export COLD_RUNS='${coldRuns}'`,
     `export MAX_IDLE_PSS_MB='${maxIdlePssMb}'`,
     `export EXPECTED_BTIME='${btime}'`,
@@ -383,10 +383,10 @@ export function buildRunnerScript({ workDir, rootfs, prootDir, prootAssets, btim
     `"$PROOT_DIR/${prootAssets.main}" --kill-on-exit --link2symlink -0 -r "$ROOTFS" \\`,
     '  -b /dev -b /proc -b /sys -b /system \\',
     '  -b "$WORK/synthetic-proc-stat:/proc/stat" \\',
-    '  -b "$WORK:/mnt/mcode-smoke-work" \\',
-    '  -w /root /bin/bash /mnt/mcode-smoke-work/guest-probe.sh',
+    '  -b "$WORK:/mnt/orcam-smoke-work" \\',
+    '  -w /root /bin/bash /mnt/orcam-smoke-work/guest-probe.sh',
     'RC=$?',
-    'echo "MCODE_SMOKE_PROOT_EXIT=$RC"',
+    'echo "ORCAM_SMOKE_PROOT_EXIT=$RC"',
     'exit $RC'
   )
   return `${lines.join('\n')}\n`
@@ -408,7 +408,7 @@ export function renderReport(context) {
     runnerScript
   } = context
   const lines = []
-  lines.push('# MCode orcaD ARM64 真机冒烟验收单')
+  lines.push('# Orca-M orcaD ARM64 真机冒烟验收单')
   lines.push('')
   lines.push(`- 生成时间：${timestamp}`)
   lines.push(`- 结论：**${verdict}**${blockedReason ? `（${blockedReason}）` : ''}`)
@@ -613,8 +613,8 @@ async function runSmoke(options, serial, timestamp) {
   }
   const defaultWorkDir =
     options.appUidMode === 'run-as'
-      ? `/data/user/0/${options.appPackage}/files/mcode-orcad-smoke`
-      : '/data/local/tmp/mcode-orcad-smoke'
+      ? `/data/user/0/${options.appPackage}/files/orcam-orcad-smoke`
+      : '/data/local/tmp/orcam-orcad-smoke'
   const workDir = assertSafeToken('work dir', options.workDir ?? defaultWorkDir)
   deviceInfo.workDir = workDir
   ensureRemoteDir(options, serial, workDir)
@@ -761,14 +761,14 @@ async function runSmoke(options, serial, timestamp) {
   const parsed = parseSmokeOutput(rawOutput)
   hostChecks.push({
     id: 'device_run',
-    label: '真机探针执行完成（MCODE_SMOKE_DONE）',
-    ok: !timedOut && !runResult.error && runResult.status === 0 && rawOutput.includes('MCODE_SMOKE_DONE'),
-    detail: `status=${runResult.status ?? 'none'} timedOut=${timedOut} done=${rawOutput.includes('MCODE_SMOKE_DONE')}${parsed.fatal.length ? ` fatal=${parsed.fatal.join(';')}` : ''}`
+    label: '真机探针执行完成（ORCAM_SMOKE_DONE）',
+    ok: !timedOut && !runResult.error && runResult.status === 0 && rawOutput.includes('ORCAM_SMOKE_DONE'),
+    detail: `status=${runResult.status ?? 'none'} timedOut=${timedOut} done=${rawOutput.includes('ORCAM_SMOKE_DONE')}${parsed.fatal.length ? ` fatal=${parsed.fatal.join(';')}` : ''}`
   })
   try {
     deviceExec(options, serial, `rm -f ${workDir}/package.tar.gz`, { timeout: 30000 })
     deviceExec(options, serial, `rm -rf ${workDir}/pkg ${workDir}/proot-tmp`, { timeout: 30000 })
-    deviceExec(options, serial, `rm -rf ${rootfs}/mnt/mcode-smoke-work`, { timeout: 30000 })
+    deviceExec(options, serial, `rm -rf ${rootfs}/mnt/orcam-smoke-work`, { timeout: 30000 })
   } catch {}
   const adaptationsOk = ADAPTATION_DEFINITIONS.every(
     (definition) => parsed.adaptations.get(definition.id)?.status === 'PASS'
@@ -802,14 +802,14 @@ async function runSmoke(options, serial, timestamp) {
       runnerScript
     })
   )
-  console.log(`[mcode-packaging] ARM64 device smoke verdict: ${verdict}`)
+  console.log(`[orcam-packaging] ARM64 device smoke verdict: ${verdict}`)
   for (const definition of ADAPTATION_DEFINITIONS) {
     console.log(`  adapt ${definition.id}: ${parsed.adaptations.get(definition.id)?.status ?? 'MISSING'}`)
   }
   for (const definition of GATE_DEFINITIONS) {
     console.log(`  gate  ${definition.id}: ${parsed.gates.get(definition.id)?.status ?? 'MISSING'}`)
   }
-  console.log(`[mcode-packaging] report: ${reportPath}`)
+  console.log(`[orcam-packaging] report: ${reportPath}`)
   if (verdict !== 'PASS') {
     process.exitCode = 1
   }
@@ -849,14 +849,14 @@ async function main() {
   try {
     device = chooseDevice(options.serial)
   } catch (error) {
-    console.error(`[mcode-packaging] ${error instanceof Error ? error.message : String(error)}`)
+    console.error(`[orcam-packaging] ${error instanceof Error ? error.message : String(error)}`)
     process.exitCode = 1
     return
   }
   if (!device) {
-    console.error('[mcode-packaging] No online adb device found (see `adb devices -l`).')
+    console.error('[orcam-packaging] No online adb device found (see `adb devices -l`).')
     console.error('Connect an arm64-v8a Android phone, enable USB debugging and authorize this host, then rerun:')
-    console.error(`  node scripts/mcode-packaging/arm64-device-smoke.mjs --package ${options.packagePath}`)
+    console.error(`  node scripts/orcam-packaging/arm64-device-smoke.mjs --package ${options.packagePath}`)
     process.exitCode = 2
     return
   }
@@ -865,10 +865,10 @@ async function main() {
     await runSmoke(options, device.serial, timestamp)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    console.error(`[mcode-packaging] FAIL: ${message}`)
+    console.error(`[orcam-packaging] FAIL: ${message}`)
     try {
       const reportPath = writeBlockedReport(options, timestamp, { serial: device.serial }, null, error)
-      console.error(`[mcode-packaging] report: ${reportPath}`)
+      console.error(`[orcam-packaging] report: ${reportPath}`)
     } catch {}
     process.exitCode = 1
   }

@@ -111,7 +111,7 @@ function buildElf({
 }
 
 function createTempDir(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'mcode-packaging-elf-'))
+  const dir = mkdtempSync(join(tmpdir(), 'orcam-packaging-elf-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Zero-dependency ELF64 parser that gates MCode orcad packages by architecture and GLIBC symbol floor.
+// Zero-dependency ELF64 parser that gates Orca-M orcad packages by architecture and GLIBC symbol floor.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -550,13 +550,13 @@ function usage() {
     '  verify-elf-glibc.mjs --arm64 <tar.gz> --x64 <tar.gz> [--json]',
     '  verify-elf-glibc.mjs --package <tar.gz> --target linux-arm64-glibc [--max-glibc 2.28]',
     '  verify-elf-glibc.mjs --dir <extracted-dir> --target linux-arm64-glibc',
-    '  verify-elf-glibc.mjs [--json]   # defaults to .local/artifacts/mcode-orcad-linux-*.tar.gz'
+    '  verify-elf-glibc.mjs [--json]   # defaults to .local/artifacts/orcam-orcad-linux-*.tar.gz'
   ].join('\n')
 }
 
 function printHuman(result) {
   console.log(
-    `[mcode-packaging] ELF/glibc verification: ${result.target} (${result.expectedElfArch}, GLIBC <= ${result.maxGlibc})`
+    `[orcam-packaging] ELF/glibc verification: ${result.target} (${result.expectedElfArch}, GLIBC <= ${result.maxGlibc})`
   )
   console.log(`  source: ${result.source}`)
   for (const item of result.binaries) {
@@ -618,11 +618,11 @@ function main() {
     options.jobs.push(
       {
         target: 'linux-arm64-glibc',
-        packagePath: join(root, '.local', 'artifacts', 'mcode-orcad-linux-arm64-glibc.tar.gz')
+        packagePath: join(root, '.local', 'artifacts', 'orcam-orcad-linux-arm64-glibc.tar.gz')
       },
       {
         target: 'linux-x64-glibc',
-        packagePath: join(root, '.local', 'artifacts', 'mcode-orcad-linux-x64-glibc.tar.gz')
+        packagePath: join(root, '.local', 'artifacts', 'orcam-orcad-linux-x64-glibc.tar.gz')
       }
     )
   }
@@ -656,7 +656,7 @@ if (isDirectInvocation()) {
   try {
     main()
   } catch (error) {
-    console.error(`[mcode-packaging] ${error instanceof Error ? error.message : String(error)}`)
+    console.error(`[orcam-packaging] ${error instanceof Error ? error.message : String(error)}`)
     process.exitCode = 1
   }
 }

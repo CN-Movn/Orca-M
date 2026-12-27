@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds orcad-artifact-manifest.json from built MCode orcad packages after validating metadata.
+// Builds orcad-artifact-manifest.json from built Orca-M orcad packages after validating metadata.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -16,11 +16,11 @@ export const MIN_GLIBC = '2.28'
 export const MANIFEST_TARGETS = Object.freeze({
   'linux-arm64-glibc': Object.freeze({
     arch: 'arm64',
-    filename: 'mcode-orcad-linux-arm64-glibc.tar.gz'
+    filename: 'orcam-orcad-linux-arm64-glibc.tar.gz'
   }),
   'linux-x64-glibc': Object.freeze({
     arch: 'x64',
-    filename: 'mcode-orcad-linux-x64-glibc.tar.gz'
+    filename: 'orcam-orcad-linux-x64-glibc.tar.gz'
   })
 })
 
@@ -72,7 +72,7 @@ export function inspectPackage(
   for (const entry of archive.entries) {
     assertSafeTarPath(entry.path)
     if (entry.type === 'symlink') {
-      throw new Error(`${packagePath} contains symlink ${entry.path}; MCode orcad packages must be plain files`)
+      throw new Error(`${packagePath} contains symlink ${entry.path}; Orca-M orcad packages must be plain files`)
     }
     if (entry.type === 'file') {
       files.set(entry.path, entry)
@@ -329,8 +329,8 @@ function main() {
   if (options.json) {
     console.log(JSON.stringify(manifest, null, 2))
   } else {
-    console.log(`[mcode-packaging] wrote ${outPath}`)
-    console.log(`[mcode-packaging] orcaCommit ${manifest.orcaCommit} · node ${manifest.nodeVersion}`)
+    console.log(`[orcam-packaging] wrote ${outPath}`)
+    console.log(`[orcam-packaging] orcaCommit ${manifest.orcaCommit} · node ${manifest.nodeVersion}`)
     for (const item of packages) {
       console.log(
         `  ${item.target}: ${item.filename} · ${item.sizeBytes} B (${(item.sizeBytes / 1048576).toFixed(2)} MiB) · unpacked ${item.unpackedBytes} B · sha256 ${item.sha256}`
@@ -343,7 +343,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     main()
   } catch (error) {
-    console.error(`[mcode-packaging] ${error instanceof Error ? error.message : String(error)}`)
+    console.error(`[orcam-packaging] ${error instanceof Error ? error.message : String(error)}`)
     process.exitCode = 1
   }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Wraps upstream headless orcad + orca CLI + pinned Node 24 + native slot builds into MCode packages.
+// Wraps upstream headless orcad + orca CLI + pinned Node 24 + native slot builds into Orca-M packages.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -23,7 +23,7 @@ const DEFAULT_OUT_DIR = join(ROOT, '.local', 'artifacts')
 const DEFAULT_TEMP_DIR = join(ROOT, '.local', 'temp')
 
 function log(message) {
-  console.log(`[mcode-packaging] ${message}`)
+  console.log(`[orcam-packaging] ${message}`)
 }
 
 function sha256File(path) {
@@ -418,7 +418,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     await main()
   } catch (error) {
-    console.error(`[mcode-packaging] ${error instanceof Error ? error.message : String(error)}`)
+    console.error(`[orcam-packaging] ${error instanceof Error ? error.message : String(error)}`)
     process.exitCode = 1
   }
 }

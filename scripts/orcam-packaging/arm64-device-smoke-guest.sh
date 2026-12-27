@@ -1,9 +1,9 @@
 #!/bin/bash
-# MCode orcaD ARM64 device smoke guest probe. Runs inside the PRoot Debian glibc rootfs.
+# Orca-M orcaD ARM64 device smoke guest probe. Runs inside the PRoot Debian glibc rootfs.
 set -u
 
-ORCA_PKG="${ORCA_PKG:-/opt/mcode-orca}"
-SMOKE_DIR="${SMOKE_DIR:-/tmp/mcode-smoke}"
+ORCA_PKG="${ORCA_PKG:-/opt/orcam}"
+SMOKE_DIR="${SMOKE_DIR:-/tmp/orcam-smoke}"
 COLD_RUNS="${COLD_RUNS:-5}"
 MAX_IDLE_PSS_MB="${MAX_IDLE_PSS_MB:-1024}"
 EXPECTED_BTIME="${EXPECTED_BTIME:-}"
@@ -15,13 +15,13 @@ export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export HOME=/root TMPDIR=/tmp
 mkdir -p "$SMOKE_DIR"
 
-WORK_GUEST="${WORK_GUEST:-/mnt/mcode-smoke-work}"
+WORK_GUEST="${WORK_GUEST:-/mnt/orcam-smoke-work}"
 if [ -f "$WORK_GUEST/package.tar.gz" ]; then
   rm -rf "$WORK_GUEST/pkg"
   mkdir -p "$WORK_GUEST/pkg"
   if ! tar -xzf "$WORK_GUEST/package.tar.gz" -C "$WORK_GUEST/pkg"; then
-    echo "MCODE_SMOKE_GATE setup FAIL tar_extract_failed"
-    echo "MCODE_SMOKE_DONE"
+    echo "ORCAM_SMOKE_GATE setup FAIL tar_extract_failed"
+    echo "ORCAM_SMOKE_DONE"
     exit 1
   fi
   ORCA_PKG="$WORK_GUEST/pkg"
@@ -32,12 +32,12 @@ ORCAD="$ORCA_PKG/orcad/orcad.js"
 CLI_ENTRY="$ORCA_PKG/orcad/out/cli/index.js"
 
 if [ -z "$NODE_BIN" ] || [ ! -x "$NODE_BIN" ] || [ ! -f "$ORCAD" ] || [ ! -f "$CLI_ENTRY" ]; then
-  echo "MCODE_SMOKE_GATE setup FAIL missing=node_or_orcad_or_exec"
-  echo "MCODE_SMOKE_DONE"
+  echo "ORCAM_SMOKE_GATE setup FAIL missing=node_or_orcad_or_exec"
+  echo "ORCAM_SMOKE_DONE"
   exit 1
 fi
 
-echo "MCODE_SMOKE_METRIC setup node=$("$NODE_BIN" --version 2>&1 | tr -d '\r') orcad=$("$NODE_BIN" "$ORCAD" --version 2>&1 | tr -d '\r' | head -n 1) package_dir=$ORCA_PKG"
+echo "ORCAM_SMOKE_METRIC setup node=$("$NODE_BIN" --version 2>&1 | tr -d '\r') orcad=$("$NODE_BIN" "$ORCAD" --version 2>&1 | tr -d '\r' | head -n 1) package_dir=$ORCA_PKG"
 
 cat > "$SMOKE_DIR/jget.cjs" <<'EOF'
 const fs = require('fs')
@@ -202,7 +202,7 @@ const path = require('path')
 const watcher = require(path.join(process.env.ORCA_PKG, 'orcad/node_modules/@parcel/watcher'))
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 ;(async () => {
-  const dir = '/tmp/mcode-smoke-watchprobe'
+  const dir = '/tmp/orcam-smoke-watchprobe'
   fs.rmSync(dir, { recursive: true, force: true })
   fs.mkdirSync(dir, { recursive: true })
   const events = []
@@ -302,13 +302,13 @@ for (const proc of treeList.sort((a, b) => b.pss - a.pss)) {
 EOF
 
 emit_adapt() {
-  echo "MCODE_SMOKE_ADAPT $1 $2 ${3:-}"
+  echo "ORCAM_SMOKE_ADAPT $1 $2 ${3:-}"
 }
 emit_gate() {
-  echo "MCODE_SMOKE_GATE $1 $2 ${3:-}"
+  echo "ORCAM_SMOKE_GATE $1 $2 ${3:-}"
 }
 emit_metric() {
-  echo "MCODE_SMOKE_METRIC $1 ${2:-}"
+  echo "ORCAM_SMOKE_METRIC $1 ${2:-}"
 }
 
 set_data_env() {
@@ -426,7 +426,7 @@ for i in $(seq 1 "$COLD_RUNS"); do
   TOTAL_MS=$(( (T_CLI - T0) / 1000000 ))
   ALIVE="no"
   kill -0 "$ORCAD_PID" 2>/dev/null && ALIVE="yes"
-  echo "MCODE_SMOKE_METRIC cold_start run=$i ready_ms=$READY_MS cli_ms=$CLI_MS total_ms=$TOTAL_MS reachable=$REACHABLE state=$STATE alive=$ALIVE"
+  echo "ORCAM_SMOKE_METRIC cold_start run=$i ready_ms=$READY_MS cli_ms=$CLI_MS total_ms=$TOTAL_MS reachable=$REACHABLE state=$STATE alive=$ALIVE"
   echo "$TOTAL_MS $READY_MS $CLI_MS" >> "$COLD_TOTALS"
   COLD_RUNS_DONE=$((COLD_RUNS_DONE + 1))
   if [ "$OK_FLAG" != "1" ] || [ "$REACHABLE" != "1" ] || [ "$ALIVE" != "yes" ]; then
@@ -511,7 +511,7 @@ if [ "$WAL_SETUP_OK" = "1" ]; then
   fi
 fi
 if [ "$WAL_SETUP_OK" = "1" ]; then
-  run_cli orchestration run-create --objective "mcode arm64 smoke wal" --from "$T1" --json > "$SMOKE_DIR/wal-run.json" 2>&1 || true
+  run_cli orchestration run-create --objective "orcam arm64 smoke wal" --from "$T1" --json > "$SMOKE_DIR/wal-run.json" 2>&1 || true
   RUN="$("$NODE_BIN" "$SMOKE_DIR/jget.cjs" "$SMOKE_DIR/wal-run.json" result.runId 2>/dev/null || "$NODE_BIN" "$SMOKE_DIR/jget.cjs" "$SMOKE_DIR/wal-run.json" result.run.id 2>/dev/null || true)"
   if [ -z "$RUN" ]; then
     WAL_SETUP_OK=0
@@ -540,8 +540,8 @@ if [ "$WAL_SETUP_OK" = "1" ]; then
   fi
 fi
 if [ "$WAL_SETUP_OK" = "1" ]; then
-  run_cli orchestration send --from "$T1" --to "run:$RUN" --type status --subject "smoke wal" --body "hello mcode wal mailbox" --run "$RUN" --json > "$SMOKE_DIR/wal-send1.json" 2>&1 || true
-  run_cli orchestration send --from "$T1" --to "$T2" --type status --subject "smoke t2" --body "hello mcode t2 mailbox" --json > "$SMOKE_DIR/wal-send2.json" 2>&1 || true
+  run_cli orchestration send --from "$T1" --to "run:$RUN" --type status --subject "smoke wal" --body "hello orcam wal mailbox" --run "$RUN" --json > "$SMOKE_DIR/wal-send1.json" 2>&1 || true
+  run_cli orchestration send --from "$T1" --to "$T2" --type status --subject "smoke t2" --body "hello orcam t2 mailbox" --json > "$SMOKE_DIR/wal-send2.json" 2>&1 || true
   SEND1_OK="$("$NODE_BIN" "$SMOKE_DIR/jget.cjs" "$SMOKE_DIR/wal-send1.json" ok 2>/dev/null || echo false)"
   SEND2_OK="$("$NODE_BIN" "$SMOKE_DIR/jget.cjs" "$SMOKE_DIR/wal-send2.json" ok 2>/dev/null || echo false)"
   if [ "$SEND1_OK" != "true" ] || [ "$SEND2_OK" != "true" ]; then
@@ -735,7 +735,7 @@ if [ "$CLI_OK" = "1" ]; then
   fi
 fi
 if [ "$CLI_OK" = "1" ]; then
-  run_cli orchestration run-create --objective "mcode arm64 smoke cli" --from "$CLI_T1" --json > "$SMOKE_DIR/cli-run.json" 2>&1 || true
+  run_cli orchestration run-create --objective "orcam arm64 smoke cli" --from "$CLI_T1" --json > "$SMOKE_DIR/cli-run.json" 2>&1 || true
   CLI_RUN="$("$NODE_BIN" "$SMOKE_DIR/jget.cjs" "$SMOKE_DIR/cli-run.json" result.runId 2>/dev/null || "$NODE_BIN" "$SMOKE_DIR/jget.cjs" "$SMOKE_DIR/cli-run.json" result.run.id 2>/dev/null || true)"
   if [ -z "$CLI_RUN" ]; then
     CLI_OK=0
@@ -817,4 +817,4 @@ else
 fi
 
 cleanup_stragglers
-echo "MCODE_SMOKE_DONE"
+echo "ORCAM_SMOKE_DONE"

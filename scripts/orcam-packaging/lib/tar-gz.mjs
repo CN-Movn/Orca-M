@@ -1,4 +1,4 @@
-// Zero-dependency deterministic tar.gz reader/writer used by MCode packaging and verification tools.
+// Zero-dependency deterministic tar.gz reader/writer used by Orca-M packaging and verification tools.
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
