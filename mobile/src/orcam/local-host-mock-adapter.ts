@@ -13,12 +13,12 @@ import {
 } from './local-host-contract'
 
 type LocalEnvKey =
-  | 'EXPO_PUBLIC_MCODE_LOCAL_DIRECT'
-  | 'EXPO_PUBLIC_MCODE_LOCAL_ENDPOINT'
-  | 'EXPO_PUBLIC_MCODE_LOCAL_DEVICE_TOKEN'
-  | 'EXPO_PUBLIC_MCODE_LOCAL_PUBLIC_KEY'
-  | 'EXPO_PUBLIC_MCODE_LOCAL_RUNTIME_ID'
-  | 'EXPO_PUBLIC_MCODE_LOCAL_PAIRING_URL'
+  | 'EXPO_PUBLIC_ORCAM_LOCAL_DIRECT'
+  | 'EXPO_PUBLIC_ORCAM_LOCAL_ENDPOINT'
+  | 'EXPO_PUBLIC_ORCAM_LOCAL_DEVICE_TOKEN'
+  | 'EXPO_PUBLIC_ORCAM_LOCAL_PUBLIC_KEY'
+  | 'EXPO_PUBLIC_ORCAM_LOCAL_RUNTIME_ID'
+  | 'EXPO_PUBLIC_ORCAM_LOCAL_PAIRING_URL'
 
 // Read literal process.env keys so Metro inlines EXPO_PUBLIC_* values in release bundles.
 function readLocalEnv(key: LocalEnvKey, env?: LocalHostEnv): string | undefined {
@@ -26,18 +26,18 @@ function readLocalEnv(key: LocalEnvKey, env?: LocalHostEnv): string | undefined 
     return env[key]
   }
   switch (key) {
-    case 'EXPO_PUBLIC_MCODE_LOCAL_DIRECT':
-      return process.env.EXPO_PUBLIC_MCODE_LOCAL_DIRECT
-    case 'EXPO_PUBLIC_MCODE_LOCAL_ENDPOINT':
-      return process.env.EXPO_PUBLIC_MCODE_LOCAL_ENDPOINT
-    case 'EXPO_PUBLIC_MCODE_LOCAL_DEVICE_TOKEN':
-      return process.env.EXPO_PUBLIC_MCODE_LOCAL_DEVICE_TOKEN
-    case 'EXPO_PUBLIC_MCODE_LOCAL_PUBLIC_KEY':
-      return process.env.EXPO_PUBLIC_MCODE_LOCAL_PUBLIC_KEY
-    case 'EXPO_PUBLIC_MCODE_LOCAL_RUNTIME_ID':
-      return process.env.EXPO_PUBLIC_MCODE_LOCAL_RUNTIME_ID
-    case 'EXPO_PUBLIC_MCODE_LOCAL_PAIRING_URL':
-      return process.env.EXPO_PUBLIC_MCODE_LOCAL_PAIRING_URL
+    case 'EXPO_PUBLIC_ORCAM_LOCAL_DIRECT':
+      return process.env.EXPO_PUBLIC_ORCAM_LOCAL_DIRECT
+    case 'EXPO_PUBLIC_ORCAM_LOCAL_ENDPOINT':
+      return process.env.EXPO_PUBLIC_ORCAM_LOCAL_ENDPOINT
+    case 'EXPO_PUBLIC_ORCAM_LOCAL_DEVICE_TOKEN':
+      return process.env.EXPO_PUBLIC_ORCAM_LOCAL_DEVICE_TOKEN
+    case 'EXPO_PUBLIC_ORCAM_LOCAL_PUBLIC_KEY':
+      return process.env.EXPO_PUBLIC_ORCAM_LOCAL_PUBLIC_KEY
+    case 'EXPO_PUBLIC_ORCAM_LOCAL_RUNTIME_ID':
+      return process.env.EXPO_PUBLIC_ORCAM_LOCAL_RUNTIME_ID
+    case 'EXPO_PUBLIC_ORCAM_LOCAL_PAIRING_URL':
+      return process.env.EXPO_PUBLIC_ORCAM_LOCAL_PAIRING_URL
   }
 }
 
@@ -61,7 +61,7 @@ export type MockLocalHostAdapterOptions = {
 }
 
 const DEV_PUBLIC_KEY_B64 = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
-const DEV_RUNTIME_ID = 'mcode-local-dev-runtime'
+const DEV_RUNTIME_ID = 'orcam-local-dev-runtime'
 
 function defaultAgents(): LocalAgentInfo[] {
   return [
@@ -86,11 +86,11 @@ function defaultAgents(): LocalAgentInfo[] {
 }
 
 export function isDirectLocalDebugConfigured(env?: LocalHostEnv): boolean {
-  const direct = readLocalEnv('EXPO_PUBLIC_MCODE_LOCAL_DIRECT', env)
+  const direct = readLocalEnv('EXPO_PUBLIC_ORCAM_LOCAL_DIRECT', env)
   if (direct !== undefined && ['1', 'true', 'yes', 'on'].includes(direct.trim().toLowerCase())) {
     return true
   }
-  return readLocalEnv('EXPO_PUBLIC_MCODE_LOCAL_ENDPOINT', env) !== undefined
+  return readLocalEnv('EXPO_PUBLIC_ORCAM_LOCAL_ENDPOINT', env) !== undefined
 }
 
 export function createMockLocalHostAdapter(
@@ -102,23 +102,23 @@ export function createMockLocalHostAdapter(
   const agentUpdateMs = instant ? 0 : (options.agentUpdateMs ?? 350)
   const endpoint =
     options.endpoint ??
-    readLocalEnv('EXPO_PUBLIC_MCODE_LOCAL_ENDPOINT', options.env) ??
+    readLocalEnv('EXPO_PUBLIC_ORCAM_LOCAL_ENDPOINT', options.env) ??
     `ws://127.0.0.1:${options.port ?? 6768}`
   const deviceToken =
     options.deviceToken ??
-    readLocalEnv('EXPO_PUBLIC_MCODE_LOCAL_DEVICE_TOKEN', options.env) ??
-    'mcode-local-dev-token'
+    readLocalEnv('EXPO_PUBLIC_ORCAM_LOCAL_DEVICE_TOKEN', options.env) ??
+    'orcam-local-dev-token'
   const publicKeyB64 =
     options.publicKeyB64 ??
-    readLocalEnv('EXPO_PUBLIC_MCODE_LOCAL_PUBLIC_KEY', options.env) ??
+    readLocalEnv('EXPO_PUBLIC_ORCAM_LOCAL_PUBLIC_KEY', options.env) ??
     DEV_PUBLIC_KEY_B64
   const runtimeId =
     options.runtimeId ??
-    readLocalEnv('EXPO_PUBLIC_MCODE_LOCAL_RUNTIME_ID', options.env) ??
+    readLocalEnv('EXPO_PUBLIC_ORCAM_LOCAL_RUNTIME_ID', options.env) ??
     DEV_RUNTIME_ID
   const pairingUrl =
     options.pairingUrl ??
-    readLocalEnv('EXPO_PUBLIC_MCODE_LOCAL_PAIRING_URL', options.env) ??
+    readLocalEnv('EXPO_PUBLIC_ORCAM_LOCAL_PAIRING_URL', options.env) ??
     'orca://pair?local=1'
   const directReady = options.directReady ?? isDirectLocalDebugConfigured(options.env)
   const rotatePort = options.rotatePortOnRestart === true
@@ -319,10 +319,10 @@ export function createMockLocalHostAdapter(
     refreshAgents,
     installOrUpdateAgent,
     getStoragePaths: (): LocalHostStoragePaths => ({
-      filesDir: '/data/user/0/com.mcode.mobile/files',
-      runtimeDir: '/data/user/0/com.mcode.mobile/files/mcode/runtime',
-      rootfsDir: '/data/user/0/com.mcode.mobile/files/mcode/rootfs',
-      orcadDataDir: '/data/user/0/com.mcode.mobile/files/mcode/orcad',
+      filesDir: '/data/user/0/com.movn.orcam/files',
+      runtimeDir: '/data/user/0/com.movn.orcam/files/orcam/runtime',
+      rootfsDir: '/data/user/0/com.movn.orcam/files/orcam/rootfs',
+      orcadDataDir: '/data/user/0/com.movn.orcam/files/orcam/orcad',
       defaultProjectDir: getLocalBrandConfig().defaultProjectDir
     }),
     subscribe: (listener) => {

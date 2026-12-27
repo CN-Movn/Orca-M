@@ -18,7 +18,7 @@ import { REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY } from '../../../src/shared/remo
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { WorkspaceServerContext } from '../worktree/execution-hosts/workspace-server-context'
-import { isRemoteOnlyFeatureHidden } from '../mcode/local-mode-config'
+import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
 
 export type HostUpdateNoticeTarget = {
   /** "Update Orca on <name>": the computer, or the server a workspace runs on. */

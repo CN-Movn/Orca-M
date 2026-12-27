@@ -8,7 +8,7 @@ import {
   type LocalAutoConnectDeps,
   type LocalAutoConnectReason
 } from './local-auto-connect'
-import { getLocalHostTitle, MCODE_LOCAL_HOST_ID } from './local-mode-config'
+import { getLocalHostTitle, ORCAM_LOCAL_HOST_ID } from './local-mode-config'
 
 function pairing(overrides: Partial<LocalHostPairingInfo> = {}): LocalHostPairingInfo {
   return {
@@ -207,7 +207,7 @@ describe('LocalAutoConnector', () => {
     expect(h.ensureCalls).toBe(1)
     expect(h.saved).toHaveLength(1)
     expect(h.saved[0]).toMatchObject({
-      id: MCODE_LOCAL_HOST_ID,
+      id: ORCAM_LOCAL_HOST_ID,
       name: getLocalHostTitle(),
       endpoint: 'ws://127.0.0.1:6768',
       deviceToken: 'owner-token-1',
@@ -216,11 +216,11 @@ describe('LocalAutoConnector', () => {
     })
     expect(h.connected).toHaveLength(1)
     expect(h.connected[0]?.reason).toBe('initial')
-    expect(h.connected[0]?.host.id).toBe(MCODE_LOCAL_HOST_ID)
+    expect(h.connected[0]?.host.id).toBe(ORCAM_LOCAL_HOST_ID)
     expect(connector.getSnapshot()).toMatchObject({
       status: 'connecting',
       hostSynced: true,
-      hostId: MCODE_LOCAL_HOST_ID
+      hostId: ORCAM_LOCAL_HOST_ID
     })
 
     await connector.start()
@@ -258,7 +258,7 @@ describe('LocalAutoConnector', () => {
     expect(h.timers.size).toBe(0)
     expect(h.saved).toHaveLength(2)
     expect(h.saved[1]).toMatchObject({
-      id: MCODE_LOCAL_HOST_ID,
+      id: ORCAM_LOCAL_HOST_ID,
       endpoint: 'ws://127.0.0.1:6799',
       deviceToken: 'owner-token-2'
     })
@@ -268,7 +268,7 @@ describe('LocalAutoConnector', () => {
     expect(connector.getSnapshot()).toMatchObject({
       status: 'connecting',
       pairing: nextPairing,
-      hostId: MCODE_LOCAL_HOST_ID
+      hostId: ORCAM_LOCAL_HOST_ID
     })
 
     h.emitState(readyState(nextPairing))
@@ -425,7 +425,7 @@ describe('localHostProfileFromPairing', () => {
   it('builds the fixed local owner host profile', () => {
     const profile = localHostProfileFromPairing(pairing(), 777)
     expect(profile).toEqual({
-      id: MCODE_LOCAL_HOST_ID,
+      id: ORCAM_LOCAL_HOST_ID,
       name: getLocalHostTitle(),
       endpoint: 'ws://127.0.0.1:6768',
       directEndpointOrigin: 'manual',

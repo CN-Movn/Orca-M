@@ -50,7 +50,7 @@ export function LocalAgentsScreen() {
       await getLocalHostBridge().refreshAgents()
     } catch (error) {
       Alert.alert(
-        t('mcode.agents.refreshFailed', '刷新 Agent 状态失败'),
+        t('orcam.agents.refreshFailed', '刷新 Agent 状态失败'),
         error instanceof Error ? error.message : String(error)
       )
     } finally {
@@ -67,7 +67,7 @@ export function LocalAgentsScreen() {
       await getLocalHostBridge().installOrUpdateAgent(agentId)
     } catch (error) {
       Alert.alert(
-        t('mcode.agents.installFailed', '操作失败'),
+        t('orcam.agents.installFailed', '操作失败'),
         error instanceof Error ? error.message : String(error)
       )
     } finally {
@@ -77,12 +77,12 @@ export function LocalAgentsScreen() {
 
   return (
     <SettingsScreen
-      title={t('mcode.agents.title', 'Agent 管理与更新')}
+      title={t('orcam.agents.title', 'Agent 管理与更新')}
       onBack={() => router.back()}
       trailing={
         <NavBarButton
           icon={RefreshCw}
-          accessibilityLabel={t('mcode.agents.refresh', '刷新 Agent 状态')}
+          accessibilityLabel={t('orcam.agents.refresh', '刷新 Agent 状态')}
           busy={refreshing}
           disabled={refreshing}
           onPress={() => void refresh()}
@@ -93,7 +93,7 @@ export function LocalAgentsScreen() {
         first
         separatorInset={LIST_LEADING_INSET}
         footer={t(
-          'mcode.agents.footer',
+          'orcam.agents.footer',
           'Agent 安装、登录与更新均在手机本机运行时内完成，无需连接远程电脑。'
         )}
       >
@@ -102,34 +102,34 @@ export function LocalAgentsScreen() {
           const name = AGENT_NAMES[agent.id]
           const statusParts: string[] = []
           if (updating) {
-            statusParts.push(t('mcode.agents.updating', '正在更新…'))
+            statusParts.push(t('orcam.agents.updating', '正在更新…'))
           } else if (agent.installed) {
             statusParts.push(
               agent.version
-                ? t('mcode.agents.version', 'v{{version}}', { version: agent.version })
-                : t('mcode.agents.installed', '已安装')
+                ? t('orcam.agents.version', 'v{{version}}', { version: agent.version })
+                : t('orcam.agents.installed', '已安装')
             )
           } else {
-            statusParts.push(t('mcode.agents.notInstalled', '未安装'))
+            statusParts.push(t('orcam.agents.notInstalled', '未安装'))
           }
           if (!updating && agent.installed) {
             if (agent.signedIn === true) {
               statusParts.push(
                 agent.accountSummary
-                  ? t('mcode.agents.signedInWith', '已登录 · {{account}}', {
+                  ? t('orcam.agents.signedInWith', '已登录 · {{account}}', {
                       account: agent.accountSummary
                     })
-                  : t('mcode.agents.signedIn', '已登录')
+                  : t('orcam.agents.signedIn', '已登录')
               )
             } else if (agent.signedIn === false) {
-              statusParts.push(t('mcode.agents.signedOut', '未登录'))
+              statusParts.push(t('orcam.agents.signedOut', '未登录'))
             }
           }
           const actionLabel = agent.updating
-            ? t('mcode.agents.updatingShort', '更新中')
+            ? t('orcam.agents.updatingShort', '更新中')
             : agent.installed
-              ? t('mcode.agents.update', '更新')
-              : t('mcode.agents.install', '安装')
+              ? t('orcam.agents.update', '更新')
+              : t('orcam.agents.install', '安装')
           return (
             <ListRow
               key={agent.id}
@@ -156,18 +156,18 @@ export function LocalAgentsScreen() {
         <SettingsNote error>
           {state.errorMessage ??
             snapshot.lastError ??
-            t('mcode.agents.runtimeUnavailable', '本机引擎尚未就绪，暂时无法安装或更新 Agent。')}
+            t('orcam.agents.runtimeUnavailable', '本机引擎尚未就绪，暂时无法安装或更新 Agent。')}
         </SettingsNote>
       ) : null}
       <SettingsSection
         separatorInset={LIST_LEADING_INSET}
         footer={t(
-          'mcode.agents.refreshHint',
+          'orcam.agents.refreshHint',
           '下拉或点击右上角刷新可重新检测本机 Agent 的安装与登录状态。'
         )}
       >
         <ListRow
-          title={t('mcode.agents.refreshRow', '重新检测本机 Agent')}
+          title={t('orcam.agents.refreshRow', '重新检测本机 Agent')}
           leading={<RefreshCw size={18} color={colors.textSecondary} />}
           disabled={refreshing}
           busy={refreshing}

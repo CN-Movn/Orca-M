@@ -27,47 +27,47 @@ function phaseCopy(
 ): { title: string; message: string } {
   if (failed) {
     return {
-      title: t('mcode.setup.errorTitle', '本机引擎启动失败'),
-      message: t('mcode.setup.errorMessage', '请检查设备存储空间后重试。')
+      title: t('orcam.setup.errorTitle', '本机引擎启动失败'),
+      message: t('orcam.setup.errorMessage', '请检查设备存储空间后重试。')
     }
   }
   if (state.phase === 'installing_runtime') {
     return {
-      title: t('mcode.setup.installingTitle', '正在安装本机运行时'),
+      title: t('orcam.setup.installingTitle', '正在安装本机运行时'),
       message:
         state.message ??
-        t('mcode.setup.installingMessage', '首次启动需要准备 PRoot 运行时与引擎文件。')
+        t('orcam.setup.installingMessage', '首次启动需要准备 PRoot 运行时与引擎文件。')
     }
   }
   if (state.phase === 'starting_orcad') {
     return {
-      title: t('mcode.setup.startingTitle', '正在启动本机引擎'),
-      message: state.message ?? t('mcode.setup.startingMessage', '正在启动本机 MCode 引擎服务…')
+      title: t('orcam.setup.startingTitle', '正在启动本机引擎'),
+      message: state.message ?? t('orcam.setup.startingMessage', '正在启动本机 Orca-M 引擎服务…')
     }
   }
   if (state.phase === 'ready' && !hostSynced) {
     return {
-      title: t('mcode.setup.syncingTitle', '正在配置本机连接'),
-      message: t('mcode.setup.syncingMessage', '正在写入本机配对信息并建立加密连接…')
+      title: t('orcam.setup.syncingTitle', '正在配置本机连接'),
+      message: t('orcam.setup.syncingMessage', '正在写入本机配对信息并建立加密连接…')
     }
   }
   if (state.phase === 'ready') {
     return {
-      title: t('mcode.setup.connectingTitle', '正在连接本机引擎'),
-      message: t('mcode.setup.connectingMessage', '正在通过端到端加密通道连接本机引擎…')
+      title: t('orcam.setup.connectingTitle', '正在连接本机引擎'),
+      message: t('orcam.setup.connectingMessage', '正在通过端到端加密通道连接本机引擎…')
     }
   }
   if (state.phase === 'stopping') {
     return {
-      title: t('mcode.setup.stoppingTitle', '正在停止本机引擎'),
-      message: state.message ?? t('mcode.setup.stoppingMessage', '正在安全关闭本机引擎…')
+      title: t('orcam.setup.stoppingTitle', '正在停止本机引擎'),
+      message: state.message ?? t('orcam.setup.stoppingMessage', '正在安全关闭本机引擎…')
     }
   }
   return {
-    title: t('mcode.setup.preparingTitle', '正在准备本机运行时'),
+    title: t('orcam.setup.preparingTitle', '正在准备本机运行时'),
     message:
       state.message ??
-      t('mcode.setup.preparingMessage', '首次启动将自动准备运行时，无需扫码或电脑。')
+      t('orcam.setup.preparingMessage', '首次启动将自动准备运行时，无需扫码或电脑。')
   }
 }
 
@@ -128,7 +128,7 @@ export function LocalHostSetupScreen() {
                 </View>
               ) : (
                 <IndeterminateProgressBar
-                  accessibilityLabel={t('mcode.setup.progressLabel', '本机运行时启动进度')}
+                  accessibilityLabel={t('orcam.setup.progressLabel', '本机运行时启动进度')}
                 />
               )}
               {progress !== null ? (
@@ -141,13 +141,13 @@ export function LocalHostSetupScreen() {
             <View style={styles.errorBox} accessibilityRole="alert">
               <Text style={styles.errorTitle}>
                 {errorCode
-                  ? t('mcode.setup.errorCode', '错误代码：{{code}}', { code: errorCode })
-                  : t('mcode.setup.errorFallbackTitle', '无法继续启动')}
+                  ? t('orcam.setup.errorCode', '错误代码：{{code}}', { code: errorCode })
+                  : t('orcam.setup.errorFallbackTitle', '无法继续启动')}
               </Text>
               {errorMessage ? <Text style={styles.errorDetail}>{errorMessage}</Text> : null}
               {snapshot.status === 'retrying' ? (
                 <Text style={styles.errorDetail}>
-                  {t('mcode.setup.autoRetrying', '正在自动重试（第 {{attempt}} 次）…', {
+                  {t('orcam.setup.autoRetrying', '正在自动重试（第 {{attempt}} 次）…', {
                     attempt: snapshot.attempts
                   })}
                 </Text>
@@ -160,7 +160,7 @@ export function LocalHostSetupScreen() {
           {failed ? (
             <SheetPrimaryButton
               icon={RefreshCw}
-              label={t('mcode.setup.retry', '重试')}
+              label={t('orcam.setup.retry', '重试')}
               busy={busyRetry}
               onPress={() => {
                 void retryLocalRuntime()
@@ -171,13 +171,13 @@ export function LocalHostSetupScreen() {
               <View style={styles.phaseDot} />
               <Text style={styles.phaseText}>
                 {state.phase === 'ready'
-                  ? t('mcode.setup.phaseConnecting', '连接本机引擎')
-                  : t('mcode.setup.phaseRunning', '正在准备本机环境')}
+                  ? t('orcam.setup.phaseConnecting', '连接本机引擎')
+                  : t('orcam.setup.phaseRunning', '正在准备本机环境')}
               </Text>
             </View>
           )}
           <Text style={styles.footnote}>
-            {t('mcode.setup.footnote', '本机运行，无需扫码或远程电脑')}
+            {t('orcam.setup.footnote', '本机运行，无需扫码或远程电脑')}
           </Text>
         </View>
       </ScrollView>

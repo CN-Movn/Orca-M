@@ -11,7 +11,7 @@ import { spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { MobileHomeAppMoveBanner } from './MobileHomeAppMoveBanner'
 import { MobileHomeTabEmpty } from './tabs/MobileHomeTabEmpty'
-import { getLocalBrandConfig, isRemoteOnlyFeatureHidden } from '../mcode/local-mode-config'
+import { getLocalBrandConfig, isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
 
 /** Feed with nothing paired: what to open on the computer, then Scan code or Paste code above the tabs. */
 export function MobileHomeEmptyState(props: {
@@ -39,7 +39,7 @@ export function MobileHomeEmptyState(props: {
           centred
           icon={Laptop}
           title={brand.localHostTitle}
-          message={t('mcode.home.localMessage', '正在准备本机引擎并建立加密连接…')}
+          message={t('orcam.home.localMessage', '正在准备本机引擎并建立加密连接…')}
         />
       </ScrollView>
     )

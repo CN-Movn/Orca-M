@@ -13,7 +13,7 @@ import {
   createMockLocalHostAdapter,
   createNativeLocalHostAdapter,
   LocalHostBridge,
-  MCODE_LOCAL_HOST_STATE_EVENT,
+  ORCAM_LOCAL_HOST_STATE_EVENT,
   normalizeLocalHostState,
   type LocalAgentInfo,
   type LocalHostPairingInfo,
@@ -115,8 +115,8 @@ describe('local host state normalization', () => {
   })
 })
 
-describe('LocalHostBridge with the native MCodeLocalHost adapter', () => {
-  it('forwards the exact contract methods and subscribes to mcodeLocalHostStateChanged', async () => {
+describe('LocalHostBridge with the native OrcaMLocalHost adapter', () => {
+  it('forwards the exact contract methods and subscribes to orcamLocalHostStateChanged', async () => {
     let nativeState: unknown = {
       phase: 'uninitialized',
       agents: [],
@@ -148,11 +148,11 @@ describe('LocalHostBridge with the native MCodeLocalHost adapter', () => {
         updating: false
       })),
       getStoragePaths: vi.fn(async () => ({
-        runtimeDir: '/data/mcode/runtime',
+        runtimeDir: '/data/orcam/runtime',
         defaultProjectDir: '/sdcard/Download'
       })),
       addListener: vi.fn((eventName: string, listener: (state: unknown) => void) => {
-        expect(eventName).toBe(MCODE_LOCAL_HOST_STATE_EVENT)
+        expect(eventName).toBe(ORCAM_LOCAL_HOST_STATE_EVENT)
         eventListener = listener
         return { remove: removeListener }
       })
@@ -192,7 +192,7 @@ describe('LocalHostBridge with the native MCodeLocalHost adapter', () => {
     const restarted = await bridge.restartOrcad()
     expect(restarted.orcadPid).toBe(5000)
     expect(await bridge.getStoragePaths()).toEqual({
-      runtimeDir: '/data/mcode/runtime',
+      runtimeDir: '/data/orcam/runtime',
       defaultProjectDir: '/sdcard/Download'
     })
 
@@ -267,11 +267,11 @@ describe('mock local host adapter for development fallback and direct debug mode
   it('supports env-driven direct mode against a local ws://127.0.0.1 endpoint', async () => {
     const adapter = createLocalHostAdapterFromModules({
       env: {
-        EXPO_PUBLIC_MCODE_LOCAL_DIRECT: '1',
-        EXPO_PUBLIC_MCODE_LOCAL_ENDPOINT: 'ws://127.0.0.1:7123',
-        EXPO_PUBLIC_MCODE_LOCAL_DEVICE_TOKEN: 'dev-owner-token',
-        EXPO_PUBLIC_MCODE_LOCAL_PUBLIC_KEY: 'dev-public-key',
-        EXPO_PUBLIC_MCODE_LOCAL_RUNTIME_ID: 'dev-runtime'
+        EXPO_PUBLIC_ORCAM_LOCAL_DIRECT: '1',
+        EXPO_PUBLIC_ORCAM_LOCAL_ENDPOINT: 'ws://127.0.0.1:7123',
+        EXPO_PUBLIC_ORCAM_LOCAL_DEVICE_TOKEN: 'dev-owner-token',
+        EXPO_PUBLIC_ORCAM_LOCAL_PUBLIC_KEY: 'dev-public-key',
+        EXPO_PUBLIC_ORCAM_LOCAL_RUNTIME_ID: 'dev-runtime'
       }
     })
     const bridge = new LocalHostBridge(adapter)

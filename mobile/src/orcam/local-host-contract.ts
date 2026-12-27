@@ -1,8 +1,8 @@
-// Unified native contract for MCodeLocalHost. android-host implements this exact module name,
+// Unified native contract for OrcaMLocalHost. android-host implements this exact module name,
 // event name, state shape, and method set so mobile-local can swap adapters without rewrites.
 
-export const MCODE_LOCAL_HOST_MODULE_NAME = 'MCodeLocalHost'
-export const MCODE_LOCAL_HOST_STATE_EVENT = 'mcodeLocalHostStateChanged'
+export const ORCAM_LOCAL_HOST_MODULE_NAME = 'OrcaMLocalHost'
+export const ORCAM_LOCAL_HOST_STATE_EVENT = 'orcamLocalHostStateChanged'
 
 export type LocalHostEnv = Record<string, string | undefined>
 

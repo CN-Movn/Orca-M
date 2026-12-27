@@ -3,7 +3,7 @@ import { loadHostCatalog, savePairedHost } from '../host-catalog/host-store'
 import type { HostClientAcquisition } from '../transport/connection/host-client-acquisition-registry'
 import { useRpcClientContext } from '../transport/connection/client-context'
 import { getLocalHostBridge } from './local-host-bridge'
-import { isLocalOnlyMode, MCODE_LOCAL_HOST_ID } from './local-mode-config'
+import { isLocalOnlyMode, ORCAM_LOCAL_HOST_ID } from './local-mode-config'
 import { startLocalRuntime, stopLocalRuntime } from './local-runtime'
 
 /** Runs the local runtime bootstrap once inside RpcClientProvider; draws nothing. */
@@ -34,7 +34,7 @@ export function LocalHostBootstrap() {
     return () => {
       stopLocalRuntime()
       if (acquisitionRef.current) {
-        clients.release(MCODE_LOCAL_HOST_ID, acquisitionRef.current)
+        clients.release(ORCAM_LOCAL_HOST_ID, acquisitionRef.current)
         acquisitionRef.current = null
       }
     }

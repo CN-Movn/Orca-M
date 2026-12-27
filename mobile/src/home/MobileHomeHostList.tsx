@@ -19,7 +19,7 @@ import {
 import { formatTimeAgo } from '../worktree/agent-lineage/agent-row-display'
 import { MobileHomeDesktopRow } from './MobileHomeDesktopRow'
 import { MobileHomeSectionHeading } from './MobileHomeSectionHeading'
-import { isRemoteOnlyFeatureHidden } from '../mcode/local-mode-config'
+import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
 
 // One you used today keeps its row, so a laptop that just went to sleep never drops out of sight.
 const AWAY_AFTER_MS = 24 * 60 * 60_000

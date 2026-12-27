@@ -46,7 +46,7 @@ import { useHomeAgentRefetch } from './use-home-agent-refetch'
 import { useHomeActiveAgents } from './use-home-active-agents'
 import { hydrateHomeTabHosts } from './tabs/home-tab-host'
 import { useHomeWorktreeInfo } from './use-home-wsl-agents'
-import { filterLocalModeHosts } from '../mcode/local-mode-config'
+import { filterLocalModeHosts } from '../orcam/local-mode-config'
 
 export type MobileHomeData = ReturnType<typeof useMobileHomeData>
 

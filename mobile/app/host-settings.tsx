@@ -35,8 +35,8 @@ import {
 } from '../src/transport/connection/connection-health'
 import { mobileConnectionPathLabel } from '../src/transport/connection/mobile-connection-path-label'
 import { hostEndpointLabel } from '../src/transport/hosts/host-endpoint-label'
-import { LocalRuntimeSettingsScreen } from '../src/mcode/LocalRuntimeSettingsScreen'
-import { isLocalOnlyMode } from '../src/mcode/local-mode-config'
+import { LocalRuntimeSettingsScreen } from '../src/orcam/LocalRuntimeSettingsScreen'
+import { isLocalOnlyMode } from '../src/orcam/local-mode-config'
 
 function useHostStatus(host: HostCatalogEntry) {
   const t = useMobileTranslation()

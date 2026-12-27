@@ -5,7 +5,7 @@ import {
   isLocalFeatureEnabled,
   isLocalOnlyMode,
   isRemoteOnlyFeatureHidden,
-  MCODE_LOCAL_HOST_ID,
+  ORCAM_LOCAL_HOST_ID,
   setLocalOnlyModeOverride,
   type LocalModeFeature
 } from './local-mode-config'
@@ -26,18 +26,18 @@ describe('local mode config', () => {
 
   it('defaults to local-only and honors explicit env switches', () => {
     expect(isLocalOnlyMode()).toBe(true)
-    vi.stubEnv('EXPO_PUBLIC_MCODE_LOCAL_ONLY', '0')
+    vi.stubEnv('EXPO_PUBLIC_ORCAM_LOCAL_ONLY', '0')
     expect(isLocalOnlyMode()).toBe(false)
-    vi.stubEnv('EXPO_PUBLIC_MCODE_LOCAL_ONLY', 'true')
+    vi.stubEnv('EXPO_PUBLIC_ORCAM_LOCAL_ONLY', 'true')
     expect(isLocalOnlyMode()).toBe(true)
-    vi.stubEnv('EXPO_PUBLIC_MCODE_LOCAL_ONLY', '')
-    vi.stubEnv('MCODE_LOCAL_ONLY', 'false')
+    vi.stubEnv('EXPO_PUBLIC_ORCAM_LOCAL_ONLY', '')
+    vi.stubEnv('ORCAM_LOCAL_ONLY', 'false')
     expect(isLocalOnlyMode()).toBe(false)
   })
 
-  it('keeps the MCode brand and single local host title centralized', () => {
+  it('keeps the Orca-M brand and single local host title centralized', () => {
     expect(getLocalBrandConfig()).toEqual({
-      appName: 'MCode',
+      appName: 'Orca-M',
       localHostTitle: '本机 / This Phone',
       defaultProjectDir: '/sdcard/Download'
     })
@@ -60,12 +60,12 @@ describe('local mode config', () => {
   })
 
   it('filters leftover remote hosts to the single local host only in local mode', () => {
-    const hosts = [{ id: MCODE_LOCAL_HOST_ID }, { id: 'remote-desktop' }]
-    expect(filterLocalModeHosts(hosts).map((host) => host.id)).toEqual([MCODE_LOCAL_HOST_ID])
+    const hosts = [{ id: ORCAM_LOCAL_HOST_ID }, { id: 'remote-desktop' }]
+    expect(filterLocalModeHosts(hosts).map((host) => host.id)).toEqual([ORCAM_LOCAL_HOST_ID])
 
     setLocalOnlyModeOverride(false)
     expect(filterLocalModeHosts(hosts).map((host) => host.id)).toEqual([
-      MCODE_LOCAL_HOST_ID,
+      ORCAM_LOCAL_HOST_ID,
       'remote-desktop'
     ])
   })

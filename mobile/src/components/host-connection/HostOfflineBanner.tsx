@@ -11,7 +11,7 @@ import { useCalmConnectionState } from '../../transport/connection/calm-connecti
 import { formatOfflineAsOfTime } from './offline-as-of-time'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { ConnectionState } from '../../transport/connection/connection-state'
-import { isRemoteOnlyFeatureHidden } from '../../mcode/local-mode-config'
+import { isRemoteOnlyFeatureHidden } from '../../orcam/local-mode-config'
 
 /** The banner's state for a screen that shows data, or null while it should stay hidden. */
 export function useHostOfflineBanner({

@@ -18,34 +18,34 @@ function engineStatusLabel(
   t: ReturnType<typeof useMobileTranslation>
 ): string {
   if (state.phase === 'error') {
-    return t('mcode.runtime.status.error', '启动失败')
+    return t('orcam.runtime.status.error', '启动失败')
   }
   if (connection === 'connected') {
-    return t('mcode.runtime.status.connected', '已连接')
+    return t('orcam.runtime.status.connected', '已连接')
   }
   if (state.phase === 'ready') {
-    return t('mcode.runtime.status.connecting', '正在连接')
+    return t('orcam.runtime.status.connecting', '正在连接')
   }
   if (state.phase === 'installing_runtime') {
-    return t('mcode.runtime.status.installing', '正在安装运行时')
+    return t('orcam.runtime.status.installing', '正在安装运行时')
   }
   if (state.phase === 'starting_orcad') {
-    return t('mcode.runtime.status.starting', '正在启动引擎')
+    return t('orcam.runtime.status.starting', '正在启动引擎')
   }
   if (state.phase === 'stopping') {
-    return t('mcode.runtime.status.stopping', '正在停止')
+    return t('orcam.runtime.status.stopping', '正在停止')
   }
-  return t('mcode.runtime.status.idle', '未启动')
+  return t('orcam.runtime.status.idle', '未启动')
 }
 
 function phaseLabel(state: LocalHostState, t: ReturnType<typeof useMobileTranslation>): string {
   if (state.orcadPid !== null) {
-    return t('mcode.runtime.pid', 'PID {{pid}}', { pid: state.orcadPid })
+    return t('orcam.runtime.pid', 'PID {{pid}}', { pid: state.orcadPid })
   }
   if (state.orcadReady) {
-    return t('mcode.runtime.engineRunning', '运行中')
+    return t('orcam.runtime.engineRunning', '运行中')
   }
-  return t('mcode.runtime.engineStopped', '未运行')
+  return t('orcam.runtime.engineStopped', '未运行')
 }
 
 export function LocalRuntimeSettingsScreen() {
@@ -86,7 +86,7 @@ export function LocalRuntimeSettingsScreen() {
       await getLocalRuntimeBridge().restartOrcad()
     } catch (error) {
       Alert.alert(
-        t('mcode.runtime.restartFailed', '重启本机引擎失败'),
+        t('orcam.runtime.restartFailed', '重启本机引擎失败'),
         error instanceof Error ? error.message : String(error)
       )
     } finally {
@@ -111,10 +111,10 @@ export function LocalRuntimeSettingsScreen() {
         first
         footer={
           state.phase === 'error' || snapshot.status === 'error'
-            ? (errorText ?? t('mcode.runtime.errorFallback', '本机引擎运行异常，请尝试重启。'))
+            ? (errorText ?? t('orcam.runtime.errorFallback', '本机引擎运行异常，请尝试重启。'))
             : t(
-                'mcode.runtime.footer',
-                'MCode 在本机 PRoot 环境中运行 Orca 引擎，无需连接远程电脑。'
+                'orcam.runtime.footer',
+                'Orca-M 在本机 PRoot 环境中运行 Orca 引擎，无需连接远程电脑。'
               )
         }
       >
@@ -125,12 +125,12 @@ export function LocalRuntimeSettingsScreen() {
           leading={<Smartphone size={18} color={colors.textSecondary} />}
         />
         <ListRow
-          title={t('mcode.runtime.version', '运行时版本')}
-          value={state.runtimeVersion ?? t('mcode.runtime.unknown', '未知')}
+          title={t('orcam.runtime.version', '运行时版本')}
+          value={state.runtimeVersion ?? t('orcam.runtime.unknown', '未知')}
           leading={<Cpu size={18} color={colors.textSecondary} />}
         />
         <ListRow
-          title={t('mcode.runtime.engine', '本机引擎')}
+          title={t('orcam.runtime.engine', '本机引擎')}
           subtitle={phaseLabel(state, t)}
           leading={<RefreshCw size={18} color={colors.textSecondary} />}
           disabled={busy}
@@ -140,11 +140,11 @@ export function LocalRuntimeSettingsScreen() {
           }
         />
         <ListRow
-          title={t('mcode.runtime.rootfs', 'PRoot 运行时')}
+          title={t('orcam.runtime.rootfs', 'PRoot 运行时')}
           value={
             state.rootfsReady
-              ? t('mcode.runtime.ready', '已就绪')
-              : t('mcode.runtime.notReady', '未就绪')
+              ? t('orcam.runtime.ready', '已就绪')
+              : t('orcam.runtime.notReady', '未就绪')
           }
           leading={<Cpu size={18} color={colors.textSecondary} />}
         />
@@ -153,19 +153,19 @@ export function LocalRuntimeSettingsScreen() {
       <SettingsSection
         separatorInset={LIST_LEADING_INSET}
         footer={t(
-          'mcode.runtime.defaultDirNote',
+          'orcam.runtime.defaultDirNote',
           '项目与工作区文件默认保存在 {{dir}}。新建工作区时仍可选择其他目录。',
           { dir: defaultProjectDir }
         )}
       >
         <ListRow
-          title={t('mcode.runtime.defaultDir', '项目默认目录')}
+          title={t('orcam.runtime.defaultDir', '项目默认目录')}
           value={defaultProjectDir}
           leading={<FolderOpen size={18} color={colors.textSecondary} />}
         />
         {paths?.runtimeDir ? (
           <ListRow
-            title={t('mcode.runtime.runtimeDir', '运行时目录')}
+            title={t('orcam.runtime.runtimeDir', '运行时目录')}
             subtitle={paths.runtimeDir}
             wrapTitle
             leading={<FolderOpen size={18} color={colors.textSecondary} />}
@@ -175,13 +175,13 @@ export function LocalRuntimeSettingsScreen() {
 
       <SettingsSection separatorInset={LIST_LEADING_INSET}>
         <ListRow
-          title={t('mcode.runtime.agents', 'Agent 管理与更新')}
+          title={t('orcam.runtime.agents', 'Agent 管理与更新')}
           leading={<Bot size={18} color={colors.textSecondary} />}
           navigates
-          onPress={() => router.push('/mcode-local-agents')}
+          onPress={() => router.push('/orcam-local-agents')}
         />
         <ListRow
-          title={t('mcode.runtime.restart', '重启本机引擎')}
+          title={t('orcam.runtime.restart', '重启本机引擎')}
           leading={<RefreshCw size={18} color={colors.accentBlue} />}
           accent
           disabled={busy}
@@ -192,7 +192,7 @@ export function LocalRuntimeSettingsScreen() {
 
       <SettingsNote>
         {t(
-          'mcode.runtime.localOnlyNote',
+          'orcam.runtime.localOnlyNote',
           '本机模式已隐藏二维码配对、多主机选择、云端 Relay 与远程电脑更新入口。'
         )}
       </SettingsNote>

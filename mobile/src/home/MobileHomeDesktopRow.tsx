@@ -18,7 +18,7 @@ import {
 import { homeListStylesSheet as stylesSheet } from './home-list-styles'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { spacing, type } from '../theme/mobile-theme'
-import { isRemoteOnlyFeatureHidden } from '../mcode/local-mode-config'
+import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
 
 const MACHINE_GLYPHS: Record<'laptop' | 'desktop' | 'server', LucideIcon> = {
   laptop: Laptop,

@@ -1,7 +1,7 @@
 import type { HostCatalogEntry, HostProfile } from '../host-catalog/host-profile'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import type { LocalHostBridge, LocalHostPairingInfo, LocalHostState } from './local-host-bridge'
-import { MCODE_LOCAL_HOST_ID, getLocalHostTitle } from './local-mode-config'
+import { ORCAM_LOCAL_HOST_ID, getLocalHostTitle } from './local-mode-config'
 
 export type LocalAutoConnectStatus =
   | 'idle'
@@ -87,7 +87,7 @@ export function localHostProfileFromPairing(
   now: number = Date.now()
 ): HostProfile {
   return {
-    id: MCODE_LOCAL_HOST_ID,
+    id: ORCAM_LOCAL_HOST_ID,
     name: getLocalHostTitle(),
     endpoint: pairing.endpoint,
     directEndpointOrigin: 'manual',
@@ -194,7 +194,7 @@ export class LocalAutoConnector {
       })
     })
     this.unsubHostConnection =
-      this.deps.subscribeHostConnection?.(MCODE_LOCAL_HOST_ID, (state) => {
+      this.deps.subscribeHostConnection?.(ORCAM_LOCAL_HOST_ID, (state) => {
         if (this.isCurrent(gen)) {
           this.handleHostConnectionState(state)
         }
@@ -287,7 +287,7 @@ export class LocalAutoConnector {
     if (!this.isCurrent(gen)) {
       return
     }
-    this.patch({ hostState: state, pairing: state.pairing, hostId: MCODE_LOCAL_HOST_ID })
+    this.patch({ hostState: state, pairing: state.pairing, hostId: ORCAM_LOCAL_HOST_ID })
     if (state.phase === 'error') {
       this.handleFailure(
         new Error(state.errorMessage ?? 'Local host runtime failed'),
@@ -341,7 +341,7 @@ export class LocalAutoConnector {
     if (!this.isCurrent(gen)) {
       return
     }
-    const existingEntry = catalog.find((entry) => entry.id === MCODE_LOCAL_HOST_ID)
+    const existingEntry = catalog.find((entry) => entry.id === ORCAM_LOCAL_HOST_ID)
     const existingProfile =
       existingEntry?.credentialStatus === 'ready' ? existingEntry.profile : null
     const desired = localHostProfileFromPairing(pairing, this.now())

@@ -4,8 +4,8 @@ import { getLocalBrandConfig } from './local-mode-config'
 import {
   isLocalAgentId,
   isRecord,
-  MCODE_LOCAL_HOST_MODULE_NAME,
-  MCODE_LOCAL_HOST_STATE_EVENT,
+  ORCAM_LOCAL_HOST_MODULE_NAME,
+  ORCAM_LOCAL_HOST_STATE_EVENT,
   normalizeLocalAgent,
   normalizeLocalAgents,
   normalizeLocalHostState,
@@ -41,19 +41,19 @@ export function createNativeLocalHostAdapter(module: NativeModuleLike): LocalHos
   const call = (method: string, ...args: unknown[]): Promise<unknown> | unknown => {
     const fn = module[method]
     if (typeof fn !== 'function') {
-      return Promise.reject(new Error(`MCodeLocalHost.${method} is unavailable`))
+      return Promise.reject(new Error(`OrcaMLocalHost.${method} is unavailable`))
     }
     return fn.apply(module, args)
   }
   const subscribe = (listener: (state: unknown) => void): (() => void) => {
     if (typeof module.addListener === 'function') {
-      const subscription = module.addListener(MCODE_LOCAL_HOST_STATE_EVENT, listener)
+      const subscription = module.addListener(ORCAM_LOCAL_HOST_STATE_EVENT, listener)
       return () => clearSubscription(subscription)
     }
     const emitter = DeviceEventEmitter as
       | { addListener?: (event: string, cb: (payload: unknown) => void) => { remove?: () => void } }
       | undefined
-    const subscription = emitter?.addListener?.(MCODE_LOCAL_HOST_STATE_EVENT, listener)
+    const subscription = emitter?.addListener?.(ORCAM_LOCAL_HOST_STATE_EVENT, listener)
     return () => clearSubscription(subscription)
   }
   return {
@@ -84,14 +84,14 @@ export function createLocalHostAdapterFromModules(args: {
 export function resolveLocalHostAdapter(env?: LocalHostEnv): LocalHostNativeAdapter {
   let expoModule: unknown = null
   try {
-    expoModule = requireOptionalNativeModule(MCODE_LOCAL_HOST_MODULE_NAME)
+    expoModule = requireOptionalNativeModule(ORCAM_LOCAL_HOST_MODULE_NAME)
   } catch {
     expoModule = null
   }
   const nativeModules = NativeModules as Record<string, unknown> | undefined
   return createLocalHostAdapterFromModules({
     expoModule,
-    classicModule: nativeModules?.[MCODE_LOCAL_HOST_MODULE_NAME],
+    classicModule: nativeModules?.[ORCAM_LOCAL_HOST_MODULE_NAME],
     env
   })
 }

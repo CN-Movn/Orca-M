@@ -1,4 +1,4 @@
-// Local-only MCode mode: one switch, one brand, and the remote-only UI guards that keep
+// Local-only Orca-M mode: one switch, one brand, and the remote-only UI guards that keep
 // upstream Orca screens out of the fork without touching their layout.
 
 export type LocalModeFeature =
@@ -16,15 +16,15 @@ export type LocalBrandConfig = {
   readonly defaultProjectDir: string
 }
 
-export const MCODE_LOCAL_HOST_ID = 'mcode-local-host'
+export const ORCAM_LOCAL_HOST_ID = 'orcam-local-host'
 
 const LOCAL_BRAND: LocalBrandConfig = {
-  appName: 'MCode',
+  appName: 'Orca-M',
   localHostTitle: '本机 / This Phone',
   defaultProjectDir: '/sdcard/Download'
 }
 
-const ENV_KEYS = ['EXPO_PUBLIC_MCODE_LOCAL_ONLY', 'MCODE_LOCAL_ONLY'] as const
+const ENV_KEYS = ['EXPO_PUBLIC_ORCAM_LOCAL_ONLY', 'ORCAM_LOCAL_ONLY'] as const
 
 let localModeOverride: boolean | null = null
 
@@ -52,7 +52,7 @@ function readLocalModeEnv(): string | undefined {
   return undefined
 }
 
-/** MCode ships local-only; an explicit `*MCODE_LOCAL_ONLY=0` restores upstream Orca behavior. */
+/** Orca-M ships local-only; an explicit `*ORCAM_LOCAL_ONLY=0` restores upstream Orca behavior. */
 export function isLocalOnlyMode(): boolean {
   if (localModeOverride !== null) {
     return localModeOverride
@@ -98,7 +98,7 @@ export function filterLocalModeHosts<T extends { id: string }>(hosts: readonly T
   if (!isLocalOnlyMode()) {
     return [...hosts]
   }
-  return hosts.filter((host) => host.id === MCODE_LOCAL_HOST_ID)
+  return hosts.filter((host) => host.id === ORCAM_LOCAL_HOST_ID)
 }
 
 export function filterLocalModeHostCatalog<T extends { id: string }>(catalog: readonly T[]): T[] {

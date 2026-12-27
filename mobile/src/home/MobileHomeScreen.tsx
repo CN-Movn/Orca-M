@@ -16,8 +16,8 @@ import { useMobileDictationClearance } from '../dictation/mobile-dictation-host-
 import { useAgentListRowActions } from '../agents/use-agent-list-row-actions'
 import { useOpenMobileAutomations } from '../automations/use-open-mobile-automations'
 import { spacing } from '../theme/mobile-theme'
-import { isRemoteOnlyFeatureHidden } from '../mcode/local-mode-config'
-import { retryLocalRuntime } from '../mcode/local-runtime'
+import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
+import { retryLocalRuntime } from '../orcam/local-runtime'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import {
   useDisconnectHostClient,

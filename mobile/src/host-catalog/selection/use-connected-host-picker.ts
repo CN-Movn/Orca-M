@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { hostEndpointLabel } from '../../transport/hosts/host-endpoint-label'
-import { isRemoteOnlyFeatureHidden, MCODE_LOCAL_HOST_ID } from '../../mcode/local-mode-config'
+import { isRemoteOnlyFeatureHidden, ORCAM_LOCAL_HOST_ID } from '../../orcam/local-mode-config'
 import type { HostProfile } from '../host-profile'
 
 /** Picker rows for desktops, telling apart two that share a name and endpoint. */
@@ -42,7 +42,7 @@ export function useConnectedHostPicker(connectedHosts: HostProfile[]) {
 
   function pickHost(action: (hostId: string) => void, hosts: HostProfile[] = connectedHosts) {
     if (isRemoteOnlyFeatureHidden('multiHostPicker')) {
-      const localHost = hosts.find((host) => host.id === MCODE_LOCAL_HOST_ID) ?? hosts[0]
+      const localHost = hosts.find((host) => host.id === ORCAM_LOCAL_HOST_ID) ?? hosts[0]
       if (localHost) {
         action(localHost.id)
       }

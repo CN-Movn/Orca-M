@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
-import { isRemoteOnlyFeatureHidden } from '../src/mcode/local-mode-config'
+import { isRemoteOnlyFeatureHidden } from '../src/orcam/local-mode-config'
 import { radii, spacing, typography, pressedStyle } from '../src/theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../src/theme/themed-styles'
 import { useMobileColors } from '../src/theme/use-mobile-color-scheme'

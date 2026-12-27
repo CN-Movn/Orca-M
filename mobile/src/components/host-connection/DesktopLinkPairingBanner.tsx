@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native'
 import { pressedStyle, spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useDesktopLinkPairingCopy } from './desktop-link-pairing-copy'
-import { isRemoteOnlyFeatureHidden } from '../../mcode/local-mode-config'
+import { isRemoteOnlyFeatureHidden } from '../../orcam/local-mode-config'
 
 /** A phone paired with a desktop link stays connected, but its host shows it no chats until it pairs again. */
 export function DesktopLinkPairingBanner({ onRepair }: { onRepair: () => void }) {

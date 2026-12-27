@@ -3,7 +3,7 @@ import type { ActionSheetAction } from './components/sheets/ActionSheetModal'
 import type { ConnectionState } from './transport/connection/connection-state'
 import type { HostProfile } from './host-catalog/host-profile'
 import type { Translate } from './i18n/mobile-i18n'
-import { isRemoteOnlyFeatureHidden } from './mcode/local-mode-config'
+import { isRemoteOnlyFeatureHidden } from './orcam/local-mode-config'
 
 // Defer navigation and new drawers until this native Modal unmounts; presenting into a live one freezes iOS (#8791).
 export function getHostListActionSheetActions(args: {

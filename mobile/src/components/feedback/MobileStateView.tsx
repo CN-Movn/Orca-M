@@ -6,7 +6,7 @@ import { feedback, radii, spacing, type, typography, pressedStyle } from '../../
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { describeLoadError } from './load-error-description'
-import { isRemoteOnlyFeatureHidden } from '../../mcode/local-mode-config'
+import { isRemoteOnlyFeatureHidden } from '../../orcam/local-mode-config'
 import { useMotionState } from '../motion/page-motion'
 import { MotionView } from '../motion/css-transition'
 import { EASE_OUT } from '../motion/sheet-motion-values'
@@ -230,7 +230,7 @@ export function MobileOfflineState({
       message={
         message ??
         (isRemoteOnlyFeatureHidden('remoteOfflineWake')
-          ? t('mcode.offline.localMessage', '本机引擎正在重新连接…')
+          ? t('orcam.offline.localMessage', '本机引擎正在重新连接…')
           : t('common.offline.message', 'Check that the host is awake and Orca is running.'))
       }
       action={

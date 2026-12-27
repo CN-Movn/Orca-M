@@ -24,8 +24,8 @@ import { navigationThemeForScheme } from '../src/theme/navigation-theme'
 import { OrcaLogo } from '../src/components/icons/OrcaLogo'
 import { RpcClientProvider } from '../src/transport/connection/client-context'
 import { OrcaQueryProvider } from '../src/query/orca-query-provider'
-import { LocalHostBootstrap } from '../src/mcode/LocalHostBootstrap'
-import { isRemoteOnlyFeatureHidden } from '../src/mcode/local-mode-config'
+import { LocalHostBootstrap } from '../src/orcam/LocalHostBootstrap'
+import { isRemoteOnlyFeatureHidden } from '../src/orcam/local-mode-config'
 import { getNotificationNavigationTarget } from '../src/notifications/navigation/notification-routing'
 import { useOpenNotificationRoute } from '../src/notifications/navigation/use-open-notification-route'
 import {
@@ -313,8 +313,8 @@ export default function RootLayout() {
                     <Stack.Screen name="pair-scan" options={{ headerShown: false }} />
                     <Stack.Screen name="pair" options={{ headerShown: false }} />
                     <Stack.Screen name="pair-confirm" options={{ headerShown: false }} />
-                    <Stack.Screen name="mcode-local-setup" options={{ headerShown: false }} />
-                    <Stack.Screen name="mcode-local-agents" options={{ headerShown: false }} />
+                    <Stack.Screen name="orcam-local-setup" options={{ headerShown: false }} />
+                    <Stack.Screen name="orcam-local-agents" options={{ headerShown: false }} />
                     <Stack.Screen
                       name="mobile-onboarding"
                       options={{ headerShown: false, presentation: 'modal', gestureEnabled: false }}

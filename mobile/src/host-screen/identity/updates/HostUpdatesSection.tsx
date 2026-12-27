@@ -53,7 +53,7 @@ import {
   useHostAgentCliUpdates
 } from './host-agent-cli-updates'
 import { triggerError, triggerSelection } from '../../../platform/haptics/haptics'
-import { isRemoteOnlyFeatureHidden } from '../../../mcode/local-mode-config'
+import { isRemoteOnlyFeatureHidden } from '../../../orcam/local-mode-config'
 
 type ListedCli = { row: AgentCliUpdateHostRow; updatedTo: string | undefined }
 
