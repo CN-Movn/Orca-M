@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "source": "D:/Workspace/Backups/MCode-v2-backup-20261227.zip :: MCode-v2-final-apk-20261227/app-github-release-debugsigned.apk :: lib/<abi>/",
+  "license": "Termux proot, libtalloc and libandroid-shmem (see legacy backup third-party licenses)",
+  "supportedAbis": ["arm64-v8a", "x86_64"],
+  "requiredFiles": [
+    "libopencode_android_proot.so",
+    "libopencode_android_proot_loader.so",
+    "libtalloc.so",
+    "libandroid-shmem.so"
+  ],
+  "optionalFiles": ["libopencode_android_proot_loader32.so"],
+  "abis": {
+    "arm64-v8a": {
+      "machine": 183,
+      "files": {
+        "libopencode_android_proot.so": {
+          "size": 295928,
+          "sha256": "052423fcc8a4c8c67f7b438ef9970f4c2360a37d9cb7c06f863aaeaa2473c2bd",
+          "machine": 183
+        },
+        "libopencode_android_proot_loader.so": {
+          "size": 18136,
+          "sha256": "1da54355333cca3fb6ee10e3b82a24df24fb230c99241ce83809bf9e240609b5",
+          "machine": 183
+        },
+        "libopencode_android_proot_loader32.so": {
+          "size": 6244,
+          "sha256": "c429996fee730e1a4fe12625b22dab5a5bc2847a4cae274d36fd4a19cd8299a8",
+          "machine": 40
+        },
+        "libtalloc.so": {
+          "size": 34096,
+          "sha256": "71983028b0c38e5e3efe635a3c249724d6af73dfee7c40731430b397599e6cb5",
+          "machine": 183
+        },
+        "libandroid-shmem.so": {
+          "size": 14432,
+          "sha256": "84475798e07c8174dbbfaec70a827fdb02f19ffa69a589380c13e7507fd0e731",
+          "machine": 183
+        }
+      }
+    },
+    "x86_64": {
+      "machine": 62,
+      "files": {
+        "libopencode_android_proot.so": {
+          "size": 313816,
+          "sha256": "0c08f4264430a1e0ad4c2ec4ee6f4342989d123b5a406672a052a7e3d6de0d26",
+          "machine": 62
+        },
+        "libopencode_android_proot_loader.so": {
+          "size": 18368,
+          "sha256": "a836b0569c84b1661333d16bacf6b396ff08fea816a5c936a82e08ddeeca8341",
+          "machine": 62
+        },
+        "libopencode_android_proot_loader32.so": {
+          "size": 6036,
+          "sha256": "fd5b394aa0801619e293b76fe6e830a3beb363aed4fa4b9a5a41f1388a0cb9b9",
+          "machine": 3
+        },
+        "libtalloc.so": {
+          "size": 33056,
+          "sha256": "55a7bca674cb1dc0ed5630d777684fab7a66831ad4550af5d11ddce242c4ff42",
+          "machine": 62
+        },
+        "libandroid-shmem.so": {
+          "size": 14368,
+          "sha256": "092926060298acd3778e6239033d7aef1280dcb59aebe021a3719612e6a3465f",
+          "machine": 62
+        }
+      }
+    }
+  }
+}

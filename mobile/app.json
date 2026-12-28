@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "Orca",
+    "name": "Orca-M",
     "slug": "orca-mobile",
     "version": "0.0.85",
     "orientation": "default",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/orcam-launcher/mipmap-xxxhdpi__ic_launcher.png",
     "userInterfaceStyle": "automatic",
     "scheme": "orca",
     "newArchEnabled": true,
@@ -79,9 +79,11 @@
       }
     },
     "android": {
+      "icon": "./assets/orcam-launcher/mipmap-xxxhdpi__ic_launcher.png",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#111111"
+        "foregroundImage": "./assets/orcam-launcher/drawable-xxxhdpi__mcode_icon_fg.png",
+        "backgroundColor": "#FFFFFF",
+        "monochromeImage": "./assets/orcam-launcher/drawable-xxxhdpi__mcode_icon_fg.png"
       },
       "usesCleartextTraffic": true,
       "allowBackup": false,
@@ -91,7 +93,7 @@
         "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT"
       ],
-      "package": "dev.orca.app",
+      "package": "com.movn.orcam",
       "versionCode": 49,
       "googleServicesFile": "./google-services.json"
     },
@@ -118,6 +120,7 @@
       "./plugins/android-websocket-writes.js",
       "./plugins/android-release-signing.js",
       "./plugins/android-dependency-constraints.js",
+      "./plugins/android-orcam-local-host.js",
       "./plugins/android-navigation-bar-theme.js",
       "./plugins/android-device-transfer-rules.js",
       "./plugins/android-retired-app-name.js",
