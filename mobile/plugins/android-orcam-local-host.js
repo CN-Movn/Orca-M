@@ -62,12 +62,49 @@ function launcherResourceEntries(moduleDir) {
     })
 }
 
+function removeConflict(directory, name) {
+  const target = path.join(directory, name)
+  if (fs.existsSync(target)) {
+    fs.rmSync(target, { force: true })
+  }
+}
+
+function pruneGeneratedExpoLauncherResources(resRoot, entries) {
+  const managedByQualifier = new Map()
+  for (const entry of entries) {
+    const list = managedByQualifier.get(entry.qualifier) ?? []
+    list.push(entry.resourceName)
+    managedByQualifier.set(entry.qualifier, list)
+  }
+  for (const [qualifier, names] of managedByQualifier) {
+    const directory = path.join(resRoot, qualifier)
+    if (!fs.existsSync(directory)) {
+      continue
+    }
+    const stems = new Set(names.map((name) => path.parse(name).name))
+    for (const existing of fs.readdirSync(directory)) {
+      const stem = path.parse(existing).name
+      if (stems.has(stem) && !names.includes(existing)) {
+        removeConflict(directory, existing)
+      }
+      if (
+        qualifier.startsWith('mipmap-') &&
+        (existing.startsWith('ic_launcher_foreground.') ||
+          existing.startsWith('ic_launcher_monochrome.'))
+      ) {
+        removeConflict(directory, existing)
+      }
+    }
+  }
+}
+
 function copyLauncherResources(projectRoot, moduleDir) {
   const resRoot = path.join(projectRoot, 'android', 'app', 'src', 'main', 'res')
   const entries = launcherResourceEntries(moduleDir)
   if (entries.length === 0) {
     throw new Error('android-orcam-local-host: no legacy Orca-M launcher resources found')
   }
+  pruneGeneratedExpoLauncherResources(resRoot, entries)
   for (const entry of entries) {
     const destinationDir = path.join(resRoot, entry.qualifier)
     fs.mkdirSync(destinationDir, { recursive: true })

@@ -94,8 +94,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.movn.orcam",
-      "versionCode": 49,
-      "googleServicesFile": "./google-services.json"
+      "versionCode": 49
     },
     "plugins": [
       "expo-router",
