@@ -1,6 +1,7 @@
 import { settleSessionPreferenceRead } from './session-preference-read'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import {
   loadDefaultSessionView,
   readSessionViewOverridesPreference,
@@ -89,7 +90,9 @@ export function useMobileSessionViewMode(args: {
     viewOverridesRuntimeRef.current = next
     return next
   }, [])
-  const [defaultView, setDefaultView] = useState<MobileSessionView>('terminal')
+  const [defaultView, setDefaultView] = useState<MobileSessionView>(() =>
+    isLocalOnlyMode() ? 'chat' : 'terminal'
+  )
   // Read default via ref so stable toggle callbacks cannot capture stale preferences.
   const defaultViewRef = useRef(defaultView)
   defaultViewRef.current = defaultView
@@ -134,6 +137,9 @@ export function useMobileSessionViewMode(args: {
 
   const isTabChatView = useCallback(
     (tabId: string): boolean => {
+      if (isLocalOnlyMode()) {
+        return true
+      }
       if (!isOverrideScope(viewOverridesState, hostId, worktreeId)) {
         return false
       }
@@ -146,6 +152,9 @@ export function useMobileSessionViewMode(args: {
 
   const setTabView = useCallback(
     (tabId: string, nextView: MobileSessionView) => {
+      if (isLocalOnlyMode()) {
+        return
+      }
       if (nextView === 'terminal') {
         onSelectTerminalView?.(tabId)
       }
@@ -207,6 +216,9 @@ export function useMobileSessionViewMode(args: {
 
   const toggleTabChatView = useCallback(
     (tabId: string) => {
+      if (isLocalOnlyMode()) {
+        return
+      }
       const current = viewOverridesStateRef.current
       const fallbackView = current.loaded ? defaultViewRef.current : 'terminal'
       const currentlyChat =

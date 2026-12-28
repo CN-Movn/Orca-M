@@ -43,6 +43,7 @@ import { useHomeTabs } from './tabs/use-home-tabs'
 import { useHomeSessionsSegment } from './tabs/use-home-sessions-segment'
 import { MobileHomeAutomationsTab } from './tabs/MobileHomeAutomationsTab'
 import { MobileHomeBotsTab } from './tabs/MobileHomeBotsTab'
+import { MobileHomeProjectsTab } from './tabs/MobileHomeProjectsTab'
 import { HomeNewBotSheet } from './bots/HomeNewBotSheet'
 import { homeNewBotComputers, type HomeBotRow } from './bots/home-bot-rows'
 import { botGroupRouteHref } from '../bots/bot-group-room-host'
@@ -307,6 +308,8 @@ export function MobileHomeScreen() {
                     onNewBot={canCreateBot ? openNewBot : undefined}
                     onOpenBot={openBot}
                   />
+                ) : id === 'projects' ? (
+                  <MobileHomeProjectsTab data={data} active={focused && id === tab} />
                 ) : id === 'agents' ? (
                   <MobileHomeAgentsTab
                     data={data}

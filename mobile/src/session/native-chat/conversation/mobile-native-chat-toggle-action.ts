@@ -1,6 +1,7 @@
 import { MessageSquare, SquareTerminal } from 'lucide-react-native'
 import type { ActionSheetAction } from '../../../components/sheets/ActionSheetModal'
 import type { Translate } from '../../../i18n/mobile-i18n'
+import { isLocalOnlyMode } from '../../../orcam/local-mode-config'
 import { resolveMobileNativeChat, type MobileNativeChatTab } from './mobile-native-chat-eligibility'
 
 type ToggleTab = MobileNativeChatTab & {
@@ -17,6 +18,9 @@ export function getMobileNativeChatToggleActions(args: {
   t: Translate
 }): ActionSheetAction[] {
   const { terminalHandle, tabs, isTabChatView, onToggle } = args
+  if (isLocalOnlyMode()) {
+    return []
+  }
   const tab = terminalHandle
     ? tabs.find((candidate) => candidate.terminal === terminalHandle)
     : null

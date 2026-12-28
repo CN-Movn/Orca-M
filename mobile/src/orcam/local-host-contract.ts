@@ -132,6 +132,24 @@ export type LocalHostLogs = {
   logsDir: string
 }
 
+export type LocalHostPhoneStorageAccess = {
+  granted: boolean
+  root: string
+  defaultPath: string
+}
+
+export type LocalHostPhoneDirectoryEntry = {
+  name: string
+  isDirectory: boolean
+  isGitRepo: boolean
+}
+
+export type LocalHostPhoneDirectory = {
+  path: string
+  entries: LocalHostPhoneDirectoryEntry[]
+  isGitRepo?: boolean
+}
+
 export type LocalHostEventSubscription = {
   remove(): void
 }
@@ -148,6 +166,10 @@ export type LocalHostNativeAdapter = {
   getInstalledBinaries(): Promise<unknown> | unknown
   installOrUpdateAgent(agentId: LocalAgentId): Promise<unknown> | unknown
   getStoragePaths(): Promise<unknown> | unknown
+  getPhoneStorageAccess?(): Promise<unknown> | unknown
+  openPhoneStorageSettings?(): Promise<unknown> | unknown
+  listPhoneDirectories?(path: string): Promise<unknown> | unknown
+  createPhoneDirectory?(parentPath: string, name: string): Promise<unknown> | unknown
   peekState?(): unknown
   subscribe(listener: (state: unknown) => void): () => void
   subscribeCliInstallProgress?(listener: (progress: unknown) => void): () => void

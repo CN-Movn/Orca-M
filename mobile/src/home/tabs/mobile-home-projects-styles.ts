@@ -1,0 +1,90 @@
+import { StyleSheet } from 'react-native'
+import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
+import { themedStyleSheet } from '../../theme/themed-styles'
+
+export const projectsStylesSheet = themedStyleSheet((colors) => ({
+  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xl },
+  treeGroup: {
+    backgroundColor: colors.sheetGroup,
+    borderRadius: radii.surface,
+    overflow: 'hidden'
+  },
+  repoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 56,
+    paddingHorizontal: spacing.md
+  },
+  rowText: { flex: 1, minWidth: 0 },
+  repoTitle: { ...type.rowTitle, color: colors.textPrimary, fontWeight: '600' },
+  repoPath: { ...type.meta, color: colors.textMuted },
+  count: { ...type.meta, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  worktreeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 52,
+    paddingRight: spacing.sm
+  },
+  worktreeMain: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm
+  },
+  worktreeTitle: { ...type.rowTitle, color: colors.textPrimary },
+  worktreeBranch: { ...type.meta, color: colors.textMuted },
+  moreButton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill
+  },
+  emptyProjectRow: { paddingLeft: 52, paddingVertical: spacing.sm },
+  emptyProjectText: { ...type.footnote, color: colors.textMuted },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.separator,
+    marginLeft: spacing.md
+  },
+  stateWrap: { flex: 1, paddingHorizontal: spacing.lg },
+  emptyCard: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingBottom: spacing.xxl
+  },
+  emptyTitle: {
+    ...type.rowTitle,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    marginTop: spacing.sm
+  },
+  emptyBody: { ...type.footnote, color: colors.textSecondary, textAlign: 'center' },
+  emptyActions: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg },
+  primaryButton: {
+    minWidth: 180,
+    minHeight: 46,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.control,
+    backgroundColor: colors.textPrimary,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  primaryButtonText: { ...type.button, color: colors.bgBase },
+  secondaryButton: {
+    minWidth: 180,
+    minHeight: 44,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.control,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  secondaryButtonText: { ...type.button, color: colors.accentBlue },
+  pressed: { opacity: feedback.pressedOpacity },
+  chooserGroup: { marginTop: spacing.md }
+}))

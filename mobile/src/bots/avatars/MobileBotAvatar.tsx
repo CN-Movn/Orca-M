@@ -1,5 +1,7 @@
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
+import { OrcaMBotAvatar } from '../../orcam/assets/avatars/OrcaMBotAvatar'
 import type { MobileBotAvatarSource } from '../host-bot-row-facts'
 import { useBotAvatarUpload } from './bot-avatar-uploads'
 import { mobileBotMascotAsset, mobileBotMascotRimAsset } from './mobile-bot-mascot-assets'
@@ -31,6 +33,7 @@ export function MobileBotAvatar({
   circular?: boolean
 }) {
   const styles = useThemedStyles(stylesSheet)
+  const colorScheme = useMobileColorScheme()
   const upload = useBotAvatarUpload(
     avatar.kind === 'upload' ? avatar.botId : null,
     avatar.kind === 'upload' ? avatar.avatar : null,
@@ -43,13 +46,35 @@ export function MobileBotAvatar({
   if (avatar.kind === 'image') {
     return picture(avatar.uri)
   }
+  if (avatar.kind === 'orcam') {
+    return (
+      <View style={[styles.tile, frame]}>
+        <OrcaMBotAvatar preset={avatar.preset} size={size} dark={colorScheme === 'dark'} />
+      </View>
+    )
+  }
   if (upload) {
     return picture(upload)
   }
-  if (avatar.kind !== 'mascot') {
+  if (avatar.kind === 'text' || avatar.kind === 'upload') {
+    const text = avatar.text
+    const color = avatar.kind === 'text' ? avatar.color : undefined
+    const dark = color !== undefined && isDarkBotAvatarColor(color)
+    const letterColor = color === undefined ? undefined : dark ? '#FFFFFF' : '#111317'
     return (
-      <View style={[styles.tile, frame]}>
-        <Text style={[styles.letter, { fontSize: Math.round(size * 0.6) }]}>{avatar.text}</Text>
+      <View style={[styles.tile, frame, color !== undefined && { backgroundColor: color }]}>
+        <Text
+          style={[
+            styles.letter,
+            {
+              fontSize: Math.round(size * (Array.from(text).length > 2 ? 0.36 : 0.52)),
+              ...(letterColor ? { color: letterColor } : {})
+            }
+          ]}
+          numberOfLines={1}
+        >
+          {text}
+        </Text>
       </View>
     )
   }

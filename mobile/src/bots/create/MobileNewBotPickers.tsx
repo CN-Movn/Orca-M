@@ -32,25 +32,39 @@ import {
 export function NewBotPicture(props: {
   avatar: MobileBotAvatarSource
   onShuffle: () => void
+  onPress?: () => void
   disabled?: boolean
 }) {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
   return (
-    <Pressable
-      style={({ pressed }) => pressed && styles.pressed}
-      onPress={props.onShuffle}
-      disabled={props.disabled}
-      hitSlop={spacing.sm}
-      accessibilityRole="button"
-      accessibilityLabel={t('bots.new.shuffle', 'Another picture')}
-    >
-      <MobileBotAvatar avatar={props.avatar} size={BOT_HERO_FACE} />
-      <View style={styles.shuffle}>
+    <View style={styles.pictureWrap}>
+      <Pressable
+        style={({ pressed }) => pressed && styles.pressed}
+        onPress={props.onPress ?? props.onShuffle}
+        disabled={props.disabled}
+        hitSlop={spacing.sm}
+        accessibilityRole="button"
+        accessibilityLabel={
+          props.onPress
+            ? t('bots.new.chooseAvatar', '选择头像')
+            : t('bots.new.shuffle', '随机一个头像')
+        }
+      >
+        <MobileBotAvatar avatar={props.avatar} size={BOT_HERO_FACE} />
+      </Pressable>
+      <Pressable
+        style={({ pressed }) => [styles.shuffle, pressed && styles.pressed]}
+        onPress={props.onShuffle}
+        disabled={props.disabled}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t('bots.new.shuffle', '随机一个头像')}
+      >
         <Shuffle size={14} color={colors.textSecondary} />
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   )
 }
 
@@ -246,6 +260,7 @@ export function NewBotAgentSheet(props: {
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
+  pictureWrap: { position: 'relative' },
   shuffle: {
     position: 'absolute',
     right: -spacing.sm,

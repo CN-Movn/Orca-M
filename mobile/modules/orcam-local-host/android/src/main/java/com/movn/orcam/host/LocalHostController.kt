@@ -91,6 +91,54 @@ class LocalHostController private constructor(context: Context) {
     return storage.storagePathsMap()
   }
 
+  fun phoneStorageAccess(): Map<String, Any?> {
+    val granted =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        runCatching { android.os.Environment.isExternalStorageManager() }.getOrDefault(false)
+      } else {
+        appContext.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+          android.content.pm.PackageManager.PERMISSION_GRANTED
+      }
+    return linkedMapOf(
+      "granted" to granted,
+      "root" to StoragePaths.EXTERNAL_STORAGE_GUEST_ROOT,
+      "defaultPath" to StoragePaths.DEFAULT_PROJECTS_ROOT,
+    )
+  }
+
+  fun openPhoneStorageSettings() {
+    val intent =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        android.content.Intent(
+          android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+          android.net.Uri.parse("package:${appContext.packageName}"),
+        )
+      } else {
+        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+          data = android.net.Uri.parse("package:${appContext.packageName}")
+        }
+      }
+    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { appContext.startActivity(intent) }
+      .onFailure {
+        val fallback =
+          android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+        runCatching { appContext.startActivity(fallback) }
+      }
+  }
+
+  fun listPhoneDirectories(path: String): Map<String, Any?> =
+    phoneStorage().listDirectories(path)
+
+  fun createPhoneDirectory(
+    parentPath: String,
+    name: String,
+  ): Map<String, Any?> = phoneStorage().createDirectory(parentPath, name)
+
+  private fun phoneStorage(): PhoneStorage = PhoneStorage(File(externalStorageRoot()))
+
   suspend fun getState(): Map<String, Any?> =
     withContext(Dispatchers.IO) {
       if (stateStore.snapshot().phase == LocalHostPhase.UNINITIALIZED) {

@@ -489,7 +489,11 @@ describe('OrcaMLocalHost thin host contract integration', () => {
         'uninstallAgentBinary',
         'getInstalledBinaries',
         'installOrUpdateAgent',
-        'getStoragePaths'
+        'getStoragePaths',
+        'getPhoneStorageAccess',
+        'openPhoneStorageSettings',
+        'listPhoneDirectories',
+        'createPhoneDirectory'
       ].sort()
     )
     expect(kotlin).toContain(`EVENT_STATE_CHANGED = "${ORCAM_LOCAL_HOST_STATE_EVENT}"`)

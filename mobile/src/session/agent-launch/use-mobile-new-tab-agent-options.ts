@@ -20,6 +20,7 @@ import type { AgentLaunchSurface } from '../../../../src/shared/agent-launch/con
 import { STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY } from '../../../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { useMobileRegisteredAgents } from '../native-chat/agent-session/use-mobile-registered-agent'
 import { useSerializedStoredState } from '../../storage/use-serialized-stored-state'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { loadNewAgentSurface, saveNewAgentSurface } from '../../storage/session-view-preferences'
 import { resolveNewTabAgentSurfaces } from './new-tab-agent-surface'
 
@@ -218,6 +219,7 @@ export function useMobileNewTabAgentOptions(args: {
       refresh()
     }
   }, [open, refresh])
+  const localOnly = isLocalOnlyMode()
   const hostDefaults = useMemo(() => nativeChatDefaultsOf(settings.data?.settings), [settings.data])
   const surfaces = useMemo(
     () =>
@@ -225,11 +227,11 @@ export function useMobileNewTabAgentOptions(args: {
         ? resolveNewTabAgentSurfaces({
             agents: listed.filter((option) => !option.chatOnly).map((option) => option.agent),
             chatAgents: registered && new Set(registered.map((row) => row.agent)),
-            picked: picked.value,
+            picked: localOnly ? 'chat' : picked.value,
             hostDefaults
           })
         : null,
-    [hostDefaults, listed, picked.value, registered, structuredHost]
+    [hostDefaults, listed, localOnly, picked.value, registered, structuredHost]
   )
   const options = useMemo(
     () =>
@@ -240,12 +242,12 @@ export function useMobileNewTabAgentOptions(args: {
               : {
                   ...option,
                   cliOnly: !surfaces.canChat(option.agent),
-                  nativeChatDefault: surfaces.nativeChatDefaultFor(option.agent),
-                  terminalView: picked.value === 'terminal'
+                  nativeChatDefault: localOnly ? true : surfaces.nativeChatDefaultFor(option.agent),
+                  terminalView: localOnly ? false : picked.value === 'terminal'
                 }
           )
         : listed,
-    [listed, picked.value, surfaces]
+    [listed, localOnly, picked.value, surfaces]
   )
   const onSelect = useCallback(
     (surface: AgentLaunchSurface) => {
@@ -255,8 +257,8 @@ export function useMobileNewTabAgentOptions(args: {
     [persist, setValue]
   )
   const surfaceChoice = useMemo(
-    () => (surfaces ? { selected: surfaces.selected, onSelect } : null),
-    [onSelect, surfaces]
+    () => (surfaces && !localOnly ? { selected: surfaces.selected, onSelect } : null),
+    [localOnly, onSelect, surfaces]
   )
   const waitingForAvailability =
     loadState === 'loaded' && options.length === 0 && waitingForChatAvailability

@@ -82,12 +82,16 @@ export function mobileSettingsMenuGroups({
       }
     ],
     [
-      {
-        id: 'terminal',
-        label: t('settings.menuItems.terminal', 'Terminal'),
-        icon: Terminal,
-        onPress: () => push('/terminal-settings')
-      },
+      ...(!isLocalOnlyMode()
+        ? [
+            {
+              id: 'terminal',
+              label: t('settings.menuItems.terminal', 'Terminal'),
+              icon: Terminal,
+              onPress: () => push('/terminal-settings')
+            }
+          ]
+        : []),
       {
         id: 'nativeChat',
         label: t('settings.menuItems.chat', 'Chat'),

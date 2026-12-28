@@ -11,6 +11,7 @@ import {
   normalizeLocalHostLogs,
   normalizeLocalHostState,
   ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT,
+  ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT,
   ORCAM_LOCAL_HOST_MODULE_NAME,
   ORCAM_LOCAL_HOST_STATE_EVENT,
   type LocalAgentId,
@@ -19,6 +20,9 @@ import {
   type LocalHostInstalledBinary,
   type LocalHostLogs,
   type LocalHostNativeAdapter,
+  type LocalHostPhoneDirectory,
+  type LocalHostPhoneDirectoryEntry,
+  type LocalHostPhoneStorageAccess,
   type LocalHostState,
   type LocalHostStoragePaths
 } from './local-host-contract'
@@ -84,6 +88,10 @@ export function createNativeLocalHostAdapter(module: NativeModuleLike): LocalHos
     getInstalledBinaries: () => call('getInstalledBinaries'),
     installOrUpdateAgent: (agentId) => call('installOrUpdateAgent', agentId),
     getStoragePaths: () => call('getStoragePaths'),
+    getPhoneStorageAccess: () => call('getPhoneStorageAccess'),
+    openPhoneStorageSettings: () => call('openPhoneStorageSettings'),
+    listPhoneDirectories: (path) => call('listPhoneDirectories', path),
+    createPhoneDirectory: (parentPath, name) => call('createPhoneDirectory', parentPath, name),
     subscribe: (listener) => subscribeModuleEvent(module, ORCAM_LOCAL_HOST_STATE_EVENT, listener),
     subscribeCliInstallProgress: (listener) =>
       subscribeModuleEvent(module, ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT, listener)
@@ -116,6 +124,45 @@ export function resolveLocalHostAdapter(env?: LocalHostEnv): LocalHostNativeAdap
     classicModule: nativeModules?.[ORCAM_LOCAL_HOST_MODULE_NAME],
     env
   })
+}
+
+function normalizePhoneStorageAccess(raw: unknown): LocalHostPhoneStorageAccess {
+  if (!isRecord(raw)) {
+    return { granted: true, root: '/sdcard', defaultPath: ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT }
+  }
+  return {
+    granted: raw.granted !== false,
+    root: typeof raw.root === 'string' && raw.root.trim() ? raw.root.trim() : '/sdcard',
+    defaultPath:
+      typeof raw.defaultPath === 'string' && raw.defaultPath.trim()
+        ? raw.defaultPath.trim()
+        : ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT
+  }
+}
+
+function normalizePhoneDirectory(raw: unknown, fallbackPath: string): LocalHostPhoneDirectory {
+  if (!isRecord(raw)) {
+    return { path: fallbackPath, entries: [] }
+  }
+  const entries = Array.isArray(raw.entries)
+    ? raw.entries.flatMap((entry): LocalHostPhoneDirectoryEntry[] => {
+        if (!isRecord(entry) || typeof entry.name !== 'string') {
+          return []
+        }
+        return [
+          {
+            name: entry.name,
+            isDirectory: entry.isDirectory !== false,
+            isGitRepo: entry.isGitRepo === true
+          }
+        ]
+      })
+    : []
+  return {
+    path: typeof raw.path === 'string' && raw.path.trim() ? raw.path.trim() : fallbackPath,
+    entries,
+    ...(typeof raw.isGitRepo === 'boolean' ? { isGitRepo: raw.isGitRepo } : {})
+  }
 }
 
 function normalizeStoragePaths(raw: unknown): LocalHostStoragePaths {
@@ -242,6 +289,38 @@ export class LocalHostBridge {
 
   async getStoragePaths(): Promise<LocalHostStoragePaths> {
     return normalizeStoragePaths(await this.adapter.getStoragePaths())
+  }
+
+  async getPhoneStorageAccess(): Promise<LocalHostPhoneStorageAccess> {
+    if (!this.adapter.getPhoneStorageAccess) {
+      return normalizePhoneStorageAccess(null)
+    }
+    return normalizePhoneStorageAccess(await this.adapter.getPhoneStorageAccess())
+  }
+
+  async openPhoneStorageSettings(): Promise<void> {
+    await this.adapter.openPhoneStorageSettings?.()
+  }
+
+  async listPhoneDirectories(path: string): Promise<LocalHostPhoneDirectory> {
+    if (!this.adapter.listPhoneDirectories) {
+      throw new Error('Phone storage browsing is unavailable')
+    }
+    return normalizePhoneDirectory(await this.adapter.listPhoneDirectories(path), path)
+  }
+
+  async createPhoneDirectory(
+    parentPath: string,
+    name: string
+  ): Promise<{ path: string; name: string }> {
+    if (!this.adapter.createPhoneDirectory) {
+      throw new Error('Phone storage folder creation is unavailable')
+    }
+    const raw = await this.adapter.createPhoneDirectory(parentPath, name)
+    if (isRecord(raw) && typeof raw.path === 'string' && typeof raw.name === 'string') {
+      return { path: raw.path, name: raw.name }
+    }
+    return { path: `${parentPath.replace(/\/+$/, '')}/${name}`, name }
   }
 
   private async runAgentMethod(

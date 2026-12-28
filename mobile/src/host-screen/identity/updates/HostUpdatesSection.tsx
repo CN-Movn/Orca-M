@@ -19,7 +19,7 @@ import { hasReachedAppVersion } from '../../../../../src/shared/app-lifecycle/id
 import { useRpcClientContext } from '../../../transport/connection/client-context'
 import { useHostProtocolGates } from '../../../components/host-connection/host-protocol-gates-context'
 import { LIST_LEADING_INSET, ListRow } from '../../../components/list/ListGroup'
-import { OrcaLogo } from '../../../components/icons/OrcaLogo'
+import { OrcaMAppLogo } from '../../../orcam/ui/orcam-icon-adapter'
 import { MobileBotTextButton } from '../../../bots/core/MobileBotTextButton'
 import { hostManualUpdateSteps } from '../../../host-descriptors/host-manual-update-steps'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
@@ -325,8 +325,8 @@ function RemoteHostUpdatesSection(props: {
         {installed ? (
           <ListRow
             key="orca"
-            title={t('host.updates.orca', 'Orca')}
-            leading={<OrcaLogo size={13} />}
+            title={t('host.updates.orca', 'Orca-M')}
+            leading={<OrcaMAppLogo size={18} />}
             subtitle={
               orcaDue
                 ? t('host.updates.versions', '{{installed}} → {{latest}}', {

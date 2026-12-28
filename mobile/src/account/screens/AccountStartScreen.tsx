@@ -1,7 +1,7 @@
 import { ScanQrCode, Settings } from 'lucide-react-native'
 import { Text, useWindowDimensions, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { OrcaLogo } from '../../components/icons/OrcaLogo'
+import { OrcaMAppLogo } from '../../orcam/ui/orcam-icon-adapter'
 import { NAV_BAR_HEIGHT } from '../../components/nav-bar/NavBar'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { MobileHomeTabHeader, useMobileHomeTabTitle } from '../../home/tabs/MobileHomeTabHeader'
@@ -51,13 +51,13 @@ export function AccountStartScreen() {
           />
           <Text style={styles.or}>{t('account.start.or', 'or')}</Text>
           <AccountButton
-            label={t('account.signIn.title', 'Sign in to Orca')}
+            label={t('account.signIn.title', 'Sign in to Orca-M')}
             onPress={() => router.push('/sign-in')}
           />
         </>
       }
     >
-      <OrcaLogo size={46} />
+      <OrcaMAppLogo size={46} />
       <Text style={[text.largeTitle, text.centred, styles.title]} accessibilityRole="header">
         {t('account.start.title', 'Your agents,\non your phone')}
       </Text>

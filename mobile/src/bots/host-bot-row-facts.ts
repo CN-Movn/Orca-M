@@ -1,5 +1,6 @@
 import { parseBotAvatar, type BotMascotId } from '../../../src/shared/bot-avatar'
 import type { Bot } from '../../../src/shared/bot-types'
+import { ORCAM_AVATARS, type OrcaMAvatarPreset } from '../orcam/assets/avatars/avatar-presets'
 import {
   wornBotOutfit,
   type BotAvatarOutfit
@@ -32,11 +33,46 @@ import { hostKeyOfBot } from './core/host-bot-store'
 export type MobileBotAvatarSource =
   /** `color` is its tile's, drawn behind the transparent picture; absent, the mascots' own sky blue. */
   | { kind: 'mascot'; id: BotMascotId; color?: string; outfit?: BotAvatarOutfit }
+  /** One of Orca-M's quiet geometric or animal marks, stored as `orcam:<preset>`. */
+  | { kind: 'orcam'; preset: OrcaMAvatarPreset }
   /** A picture in hand, such as one just picked. */
   | { kind: 'image'; uri: string }
   /** A bot's uploaded picture, drawn once read; until then, `text`. */
   | { kind: 'upload'; hostKey: string; botId: string; avatar: string; text: string }
-  | { kind: 'text'; text: string }
+  | { kind: 'text'; text: string; color?: string }
+
+export const ORCAM_AVATAR_PREFIX = 'orcam:'
+export const LETTER_AVATAR_PREFIX = 'letter:'
+export const MAX_LETTER_AVATAR_LENGTH = 4
+
+export function orcamPresetAvatar(preset: OrcaMAvatarPreset): string {
+  return `${ORCAM_AVATAR_PREFIX}${preset}`
+}
+
+export function letterAvatar(text: string): string {
+  const normalized = cleanLetterAvatarText(text)
+  return normalized ? `${LETTER_AVATAR_PREFIX}${normalized}` : `${LETTER_AVATAR_PREFIX}A`
+}
+
+export function cleanLetterAvatarText(value: string): string {
+  return Array.from(value.trim()).slice(0, MAX_LETTER_AVATAR_LENGTH).join('').toUpperCase()
+}
+
+export function parseOrcamPresetAvatar(value: string | null | undefined): OrcaMAvatarPreset | null {
+  if (!value?.startsWith(ORCAM_AVATAR_PREFIX)) {
+    return null
+  }
+  const id = value.slice(ORCAM_AVATAR_PREFIX.length)
+  return id in ORCAM_AVATARS ? (id as OrcaMAvatarPreset) : null
+}
+
+export function parseLetterAvatarText(value: string | null | undefined): string | null {
+  if (!value?.startsWith(LETTER_AVATAR_PREFIX)) {
+    return null
+  }
+  const text = cleanLetterAvatarText(value.slice(LETTER_AVATAR_PREFIX.length))
+  return text.length > 0 ? text : null
+}
 
 /** What a bot's row draws over its home folder's row. */
 export type MobileBotRowFacts = {
@@ -108,6 +144,14 @@ export function mobileBotAvatarSource(
   bot: Pick<Bot, 'name' | 'avatar' | 'avatarColor' | 'avatarOutfit'> & { id?: string },
   hostKey?: string
 ): MobileBotAvatarSource {
+  const orcam = parseOrcamPresetAvatar(bot.avatar)
+  if (orcam) {
+    return { kind: 'orcam', preset: orcam }
+  }
+  const letter = parseLetterAvatarText(bot.avatar)
+  if (letter) {
+    return { kind: 'text', text: letter, ...(bot.avatarColor ? { color: bot.avatarColor } : {}) }
+  }
   const parsed = parseBotAvatar(bot.avatar)
   const outfit = wornBotOutfit(bot.avatarOutfit)
   if (parsed?.kind === 'mascot') {
@@ -130,7 +174,18 @@ export function mobileBotAvatarSource(
       }
     }
   }
-  return { kind: 'text', text: botFallback(bot) }
+  if (parsed?.kind === 'emoji') {
+    return {
+      kind: 'text',
+      text: parsed.emoji,
+      ...(bot.avatarColor ? { color: bot.avatarColor } : {})
+    }
+  }
+  return {
+    kind: 'text',
+    text: botFallback(bot),
+    ...(bot.avatarColor ? { color: bot.avatarColor } : {})
+  }
 }
 
 /** A bot a room's face is drawn from: one this host lists, or a paired computer's member as saved. */

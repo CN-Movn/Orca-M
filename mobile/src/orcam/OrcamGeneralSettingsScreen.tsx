@@ -24,20 +24,10 @@ export function OrcamGeneralSettingsScreen() {
   const defaultProjectsRoot = resolveDefaultProjectsRoot(paths ?? undefined)
   const colors = useMobileColors()
   return (
-    <Page
-      title={t('orcam.settings.general.title', '基础')}
-      footer={t(
-        'orcam.settings.general.footer',
-        '桌面端专属的 Electron 窗口、托盘、卸载管理器、开发者工具与全局快捷键项已在本机模式裁剪；工作区与 CLI 设置直读 orcad。'
-      )}
-    >
+    <Page title={t('orcam.settings.general.title', '基础')}>
       <SettingsSection title={t('orcam.settings.general.workspace', '工作区')} first>
         <ListRow
           title={t('orcam.settings.general.defaultProjectsRoot', '项目默认父目录')}
-          subtitle={t(
-            'orcam.settings.general.defaultProjectsRootHint',
-            '新建与克隆项目默认落在该目录；系统运行数据保留在 App 内部安全存储'
-          )}
           value={defaultProjectsRoot}
           leading={<OrcaMIcon name="folder" size={18} color={colors.textSecondary} />}
           navigates
@@ -47,20 +37,12 @@ export function OrcamGeneralSettingsScreen() {
           host={host}
           settingKey="workspaceDir"
           title={t('orcam.settings.general.workspaceDir', '工作区目录')}
-          subtitle={t(
-            'orcam.settings.general.workspaceDirHint',
-            'PRoot 内工作区目录；留空使用本机默认目录'
-          )}
           placeholder={defaultProjectsRoot}
         />
         <HostSwitchRow
           host={host}
           settingKey="nestWorkspaces"
           title={t('orcam.settings.general.folderPerProject', '按项目分文件夹')}
-          subtitle={t(
-            'orcam.settings.general.folderPerProjectHint',
-            '在同一仓库名下创建工作区子目录'
-          )}
           fallback
         />
       </SettingsSection>
@@ -69,12 +51,10 @@ export function OrcamGeneralSettingsScreen() {
         <PreferenceSwitchRow
           prefKey="editorAutoSave"
           title={t('orcam.settings.general.autoSave', '自动保存')}
-          subtitle={t('orcam.settings.general.autoSaveHint', '编辑器自动保存改动')}
         />
         <PreferenceSwitchRow
           prefKey="editorFormatOnSave"
           title={t('orcam.settings.general.formatOnSave', '保存时格式化')}
-          subtitle={t('orcam.settings.general.formatOnSaveHint', '调用 PRoot 内项目 formatter')}
         />
         <PreferenceSwitchRow
           prefKey="editorInsertFinalNewline"
@@ -117,7 +97,6 @@ export function OrcamGeneralSettingsScreen() {
         <PreferenceChoiceRow
           prefKey="diffView"
           title={t('orcam.settings.general.diffView', '默认 Diff 视图')}
-          subtitle={t('orcam.settings.general.diffViewHint', '竖屏默认单列，横屏可并排')}
           options={[
             { value: 'inline', label: t('orcam.settings.general.diffInline', '单列 Inline') },
             {
@@ -155,14 +134,10 @@ export function OrcamGeneralSettingsScreen() {
         />
       </SettingsSection>
 
-      <SettingsSection title={t('orcam.settings.general.cli', '命令行与高级')}>
+      <SettingsSection title={t('orcam.settings.general.cli', '高级')}>
         <PreferenceSwitchRow
           prefKey="cliRegisterInProot"
-          title={t('orcam.settings.general.cliRegister', '在 PRoot 注册 orca 命令')}
-          subtitle={t(
-            'orcam.settings.general.cliRegisterHint',
-            '仅注册到 Debian PRoot PATH，不修改 Android 系统 PATH'
-          )}
+          title={t('orcam.settings.general.cliRegister', '注册 orca 命令')}
         />
         <PreferenceTextRow
           prefKey="proxyUrl"
@@ -180,10 +155,6 @@ export function OrcamGeneralSettingsScreen() {
         />
         <NavRow
           title={t('orcam.settings.general.engine', '本机引擎与更新')}
-          subtitle={t(
-            'orcam.settings.general.engineHint',
-            'PRoot 运行时、orcad 状态、GitHub Release 更新策略'
-          )}
           icon="engine"
           onPress={() => router.push('/orcam-settings/engine')}
         />

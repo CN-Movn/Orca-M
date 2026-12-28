@@ -5,7 +5,6 @@ import { isAgentCliUpdateAgent } from '../../../src/shared/agent-launch/installa
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { LIST_LEADING_INSET, ListRow } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { DefaultAgentViewCard } from '../settings/default-agent-view-card'
 import { SettingsNote, SettingsScreen, SettingsSection } from '../settings/settings-screen-frame'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
@@ -29,7 +28,6 @@ import {
   type OrcamOrcadUpdate
 } from './orcam-agent-merge'
 import {
-  HostChoiceRow,
   HostSwitchRow,
   PreferenceChoiceRow,
   PreferenceSwitchRow,
@@ -226,44 +224,29 @@ export function LocalAgentsScreen() {
         />
       }
     >
-      <SettingsSection
-        first
-        footer={t(
-          'orcam.agents.surfaceFooter',
-          '选择新会话默认使用的智能体界面：聊天界面更易读，终端 TUI 保留完整 CLI 交互。'
-        )}
-      >
-        <DefaultAgentViewCard />
-      </SettingsSection>
-
       {host.state !== 'connected' || error ? (
         <SettingsNote error>
-          {error ??
-            t('orcam.agents.orcadOffline', '本机 orcad 尚未连接，智能体列表将在连接后自动刷新。')}
+          {error ?? t('orcam.agents.notConnected', '本机引擎连接后将自动显示可用的智能体。')}
         </SettingsNote>
       ) : null}
 
       <SettingsSection
-        title={t('orcam.agents.installedHeading', '已安装 · 由 orcad 自动识别')}
+        title={t('orcam.agents.installedHeading', '已安装')}
         separatorInset={LIST_LEADING_INSET}
-        footer={t(
-          'orcam.agents.installedFooter',
-          '点击已安装卡片即可设为默认智能体；登录状态请前往 AI 提供商账户管理。'
-        )}
       >
         {snapshot === null && host.state === 'connected' ? (
           <ListRow
-            title={t('orcam.agents.loading', '正在读取 orcad 智能体状态…')}
+            title={t('orcam.agents.loading', '正在读取智能体状态…')}
             accessory={<ActivityIndicator size="small" color={colors.textSecondary} />}
           />
         ) : installedRows.length === 0 ? (
           <ListRow
-            title={t('orcam.agents.noneInstalled', '尚未检测到已安装的智能体 CLI')}
+            title={t('orcam.agents.noneInstalled', '尚未安装智能体')}
             subtitle={t(
               'orcam.agents.noneInstalledHint',
-              '可在下方选择 OpenCode、Codex 或 Antigravity 安装到本机 PRoot，安装后 orcad 会自动接管。'
+              '可在下方一键安装 OpenCode、Codex 或 Antigravity'
             )}
-            subtitleLines={3}
+            subtitleLines={1}
             wrapTitle
           />
         ) : (
@@ -286,17 +269,14 @@ export function LocalAgentsScreen() {
       </SettingsSection>
 
       <SettingsSection
-        title={t('orcam.agents.installableHeading', '可安装到本机 PRoot')}
+        title={t('orcam.agents.installableHeading', '可安装的智能体')}
         separatorInset={LIST_LEADING_INSET}
         footer={
           !runtimeReady
             ? (runtime.hostState.errorMessage ??
               runtime.lastError ??
-              t('orcam.agents.runtimeUnavailable', '本机引擎尚未就绪，暂时无法安装或更新 Agent。'))
-            : t(
-                'orcam.agents.installableFooter',
-                '只需一键安装 CLI 二进制到本机 Debian PRoot；检测、版本、登录与更新均由 orcad 原生能力负责。'
-              )
+              t('orcam.agents.runtimeUnavailable', '本机引擎尚未就绪，暂时无法安装或更新。'))
+            : undefined
         }
       >
         {installableRows.length === 0 ? (
@@ -308,10 +288,6 @@ export function LocalAgentsScreen() {
             <ListRow
               key={row.id}
               title={row.name}
-              subtitle={t(
-                'orcam.agents.installHint',
-                '未安装 · 安装到本机 Debian PRoot 后由 orcad 接管'
-              )}
               leading={
                 <OrcaMBrandMark brand={row.id as 'opencode' | 'codex' | 'antigravity'} size={24} />
               }
@@ -330,60 +306,41 @@ export function LocalAgentsScreen() {
         )}
       </SettingsSection>
 
-      <SettingsSection
-        title={t('orcam.agents.behaviorHeading', '权限与保活（对齐桌面端 Agents 设置）')}
-      >
+      <SettingsSection title={t('orcam.agents.behaviorHeading', '偏好与保活')}>
         <HostSwitchRow
           host={hostSettings}
           settingKey="codexShareHistoryAcrossAccounts"
           title={t('orcam.agents.shareCodexHistory', '跨 Codex 账号共享历史')}
-          subtitle={t('orcam.agents.shareCodexHistoryHint', '在 PRoot ~/.codex 中共享会话历史')}
+          subtitle={t('orcam.agents.shareCodexHistoryHint', '多个账号共用会话历史')}
           fallback
         />
         <HostSwitchRow
           host={hostSettings}
           settingKey="agentStatusHooksEnabled"
           title={t('orcam.agents.statusHooks', '智能体状态钩子')}
-          subtitle={t(
-            'orcam.agents.statusHooksHint',
-            '由 orcad 注入状态钩子以准确显示运行 / 等待状态'
-          )}
+          subtitle={t('orcam.agents.statusHooksHint', '准确显示运行与等待状态')}
           fallback
         />
         <PreferenceSwitchRow
           prefKey="keepScreenOn"
           title={t('orcam.agents.keepScreenOn', '保持屏幕常亮')}
-          subtitle={t('orcam.agents.keepScreenOnHint', '在本机智能体工作时保持屏幕点亮')}
         />
         <PreferenceSwitchRow
           prefKey="keepAwake"
           title={t('orcam.agents.keepAwake', '保持后台运行')}
-          subtitle={t('orcam.agents.keepAwakeHint', '使用 Android 前台保活防止系统挂起 orcad 会话')}
         />
         <PreferenceSwitchRow
           prefKey="autoTrustFolders"
           title={t('orcam.agents.autoTrust', '自动信任项目文件夹')}
-          subtitle={t('orcam.agents.autoTrustHint', '打开项目时跳过信任提示并加载 hooks')}
+          subtitle={t('orcam.agents.autoTrustHint', '打开项目时不再询问')}
         />
         <PreferenceSwitchRow
           prefKey="autoGenerateTitles"
           title={t('orcam.agents.autoTitles', '自动生成会话标题')}
-          subtitle={t('orcam.agents.autoTitlesHint', '根据首条消息生成会话标题')}
-        />
-        <HostChoiceRow
-          host={hostSettings}
-          settingKey="agentDefaultSurface"
-          title={t('orcam.agents.hostSurface', '宿主默认打开方式')}
-          options={[
-            { value: 'chat', label: t('orcam.agents.surfaceChat', '聊天界面 Chat UI') },
-            { value: 'terminal', label: t('orcam.agents.surfaceTui', '终端 TUI') }
-          ]}
-          fallback="terminal"
         />
         <PreferenceChoiceRow
           prefKey="cacheTimerMinutes"
           title={t('orcam.agents.cacheTimer', '提示缓存计时器')}
-          subtitle={t('orcam.agents.cacheTimerHint', 'Claude 空闲后的缓存倒计时时长')}
           options={[
             { value: 5, label: t('orcam.agents.cache5m', '5 分钟') },
             { value: 60, label: t('orcam.agents.cache60m', '1 小时') }
@@ -391,23 +348,14 @@ export function LocalAgentsScreen() {
         />
         <PreferenceChoiceRow
           prefKey="cliUpdatePolicy"
-          title={t('orcam.agents.cliUpdatePolicy', 'Agent CLI 自动更新策略')}
+          title={t('orcam.agents.cliUpdatePolicy', '智能体自动更新')}
           options={[
             { value: 'off', label: t('orcam.agents.cliUpdateOff', '关闭') },
-            { value: 'remind', label: t('orcam.agents.cliUpdateRemind', '提醒更新') },
-            { value: 'auto', label: t('orcam.agents.cliUpdateAuto', '自动更新') }
+            { value: 'remind', label: t('orcam.agents.cliUpdateRemind', '提醒') },
+            { value: 'auto', label: t('orcam.agents.cliUpdateAuto', '自动') }
           ]}
         />
       </SettingsSection>
-
-      {host.state === 'connected' ? (
-        <SettingsNote>
-          {t(
-            'orcam.agents.orcadSourceNote',
-            '列表、已安装状态、默认智能体与 CLI 更新均来自 orcad 单一事实源。'
-          )}
-        </SettingsNote>
-      ) : null}
     </SettingsScreen>
   )
 }

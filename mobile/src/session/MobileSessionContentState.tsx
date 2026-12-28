@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CircleAlert, SquareTerminal } from 'lucide-react-native'
+import { CircleAlert, MessageSquare, SquareTerminal } from 'lucide-react-native'
 import { MobileOfflineState, MobileStateView } from '../components/feedback/MobileStateView'
 import { describeLoadError } from '../components/feedback/load-error-description'
 import { formatOfflineAsOfTime } from '../components/host-connection/offline-as-of-time'
@@ -9,6 +9,7 @@ import { useLastSessionTabsAt } from './tabs/mobile-session-last-tabs'
 import { useRouteHandoff } from '../navigation/route-handoff'
 import { useDesktopLinkPairingCopy } from '../components/host-connection/desktop-link-pairing-copy'
 import { useOptionalHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 
 // Tab hydration retries on its own; past this a person needs to know it stalled and how to nudge it.
 const TABS_STALL_MS = 12_000
@@ -98,6 +99,7 @@ export function MobileSessionContentState({
     label: t('session.sheets.newTab', 'New tab'),
     onPress: onNewTab
   }
+  const localOnly = isLocalOnlyMode()
   // Terminals still work over a desktop link, so New tab stays beside Pair again.
   return chatsHidden ? (
     <MobileStateView
@@ -110,11 +112,13 @@ export function MobileSessionContentState({
     />
   ) : (
     <MobileStateView
-      icon={SquareTerminal}
+      icon={localOnly ? MessageSquare : SquareTerminal}
       title={t('session.activeContent.noTabs', 'No tabs open')}
       message={
         createFailure?.message ??
-        t('session.activeContent.noTabsStart', 'Start an agent or a terminal.')
+        (localOnly
+          ? t('session.activeContent.noTabsStartChat', 'Start an agent to begin a chat.')
+          : t('session.activeContent.noTabsStart', 'Start an agent or a terminal.'))
       }
       details={createFailure?.details}
       action={newTab}

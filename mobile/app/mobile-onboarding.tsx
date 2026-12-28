@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { Animated, BackHandler, Easing, Text, View, type LayoutChangeEvent } from 'react-native'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { OrcaLogo } from '../src/components/icons/OrcaLogo'
+import { OrcaMAppLogo } from '../src/orcam/ui/orcam-icon-adapter'
 import { ensureNotificationPermissions } from '../src/notifications/delivery-policy/notification-permissions'
 import {
   MobileOnboardingPage,
@@ -13,10 +13,6 @@ import { parseMobileOnboardingSteps } from '../src/onboarding/mobile-onboarding-
 import { PUSH_CURVE, PUSH_SLIDE_MS } from '../src/navigation/push-motion'
 import { useReduceMotion } from '../src/platform/accessibility/use-reduced-motion'
 import { mobileOnboardingStylesSheet } from '../src/onboarding/mobile-onboarding-styles'
-import {
-  saveDefaultSessionView,
-  type MobileSessionView
-} from '../src/storage/session-view-preferences'
 import { setRemotePushEnabled } from '../src/notifications/push-registration'
 import { useMobileTranslation } from '../src/i18n/use-mobile-translation'
 import { useThemedStyles } from '../src/theme/themed-styles'
@@ -91,29 +87,6 @@ function MobileOnboardingFlow({
     })
   }, [activeIndex, continueToApp, reducedMotionEnabled, slideProgress, steps.length])
 
-  const chooseSessionView = useCallback(
-    async (view: MobileSessionView) => {
-      // Ref prevents rapid taps persisting conflicting choices before state disables buttons.
-      if (choiceInFlightRef.current) {
-        return
-      }
-      choiceInFlightRef.current = true
-      setBusyChoice(view)
-      setError(null)
-      try {
-        await saveDefaultSessionView(view)
-        advanceOrContinue()
-      } catch {
-        setError(
-          t('app.mobileOnboarding.saveChoiceFailed', 'Your choice could not be saved. Try again.')
-        )
-        setBusyChoice(null)
-        choiceInFlightRef.current = false
-      }
-    },
-    [advanceOrContinue, t]
-  )
-
   const chooseNotifications = useCallback(
     async (choice: NotificationOnboardingChoice) => {
       if (choiceInFlightRef.current) {
@@ -155,8 +128,8 @@ function MobileOnboardingFlow({
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.brandRow}>
-        <OrcaLogo size={22} />
-        <Text style={styles.brandName}>Orca</Text>
+        <OrcaMAppLogo size={22} />
+        <Text style={styles.brandName}>Orca-M</Text>
         {steps.length > 1 ? (
           <View
             accessible
@@ -191,12 +164,10 @@ function MobileOnboardingFlow({
             {steps.map((step, index) => (
               <MobileOnboardingPage
                 key={step}
-                step={step}
                 width={width}
                 active={index === activeIndex}
                 busyChoice={busyChoice}
                 error={error}
-                onSessionChoice={(view) => void chooseSessionView(view)}
                 onNotificationChoice={(choice) => void chooseNotifications(choice)}
               />
             ))}

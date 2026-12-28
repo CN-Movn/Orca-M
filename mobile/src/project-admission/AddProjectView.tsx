@@ -9,7 +9,9 @@ import { ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
 import { middleClipName } from '../components/list/MiddleClippedText'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { HostFolderBrowserPage, type HostFolder } from '../host-folders/HostFolderBrowserPage'
+import { PhoneStorageBrowserPage } from '../host-folders/PhoneStorageBrowserPage'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import { AddProjectChoices } from './AddProjectChoices'
 import { CloneRepositoryView, NewRepositoryView } from './AddProjectFormViews'
 import type { AddProjectPage } from './add-project-flow-types'
@@ -63,6 +65,36 @@ export function AddProjectView<Tag>({ flow }: { flow: AddProjectFlow<Tag> }) {
         ? t('projectAdmission.addRepo', 'Add “{{name}}”', { name })
         : t('projectAdmission.addAsFolder', 'Add “{{name}}” as a folder', { name })
     }
+    const startPath =
+      page === 'cloneInto'
+        ? (flow.cloneForm.into ?? undefined)
+        : page === 'createIn'
+          ? (flow.createForm.parent ?? undefined)
+          : undefined
+    if (isLocalOnlyMode()) {
+      return (
+        <PhoneStorageBrowserPage
+          key={`local:${page}`}
+          startPath={startPath}
+          markingGitRepos={page === 'folder'}
+          onBack={() => flow.back(page)}
+          onPick={(folder) => {
+            if (page === 'folder') {
+              void flow.folder.addFolder(folder)
+            } else {
+              flow.pickParent(folder)
+            }
+          }}
+          {...(page === 'folder'
+            ? {
+                pickLabel: addLabel,
+                picking: flow.folder.adding,
+                pickError: flow.folder.addError
+              }
+            : {})}
+        />
+      )
+    }
     return (
       <HostFolderBrowserPage
         // A new host or purpose starts a fresh browse.
@@ -70,13 +102,7 @@ export function AddProjectView<Tag>({ flow }: { flow: AddProjectFlow<Tag> }) {
         client={host.client}
         hostLabel={host.label}
         markGitRepos={page === 'folder'}
-        startPath={
-          page === 'cloneInto'
-            ? (flow.cloneForm.into ?? undefined)
-            : page === 'createIn'
-              ? (flow.createForm.parent ?? undefined)
-              : undefined
-        }
+        startPath={startPath}
         onBack={() => flow.back(page)}
         {...(page === 'folder'
           ? {

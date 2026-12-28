@@ -21,7 +21,10 @@ export async function initializeCreatedGitRepo(
       (error: unknown) => !isFileMissing(error)
     )
     // Host Git on purpose: the new repo has no project yet, even inside one.
-    const { stdout } = await gitExecFileAsync(['init'], { cwd: targetPath, hostGit: true })
+    const { stdout } = await gitExecFileAsync(['init', '-b', 'main'], {
+      cwd: targetPath,
+      hostGit: true
+    })
     // Git prints "Reinitialized existing" for a repository that Windows' view of a WSL folder missed.
     madeRepo = !hadGit && /^Initialized /m.test(stdout)
     step = 'commit'

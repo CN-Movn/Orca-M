@@ -126,6 +126,24 @@ export type OrcaMLocalHostLogs = {
   logsDir: string
 }
 
+export type OrcaMLocalHostPhoneStorageAccess = {
+  granted: boolean
+  root: string
+  defaultPath: string
+}
+
+export type OrcaMLocalHostPhoneDirectoryEntry = {
+  name: string
+  isDirectory: boolean
+  isGitRepo: boolean
+}
+
+export type OrcaMLocalHostPhoneDirectory = {
+  path: string
+  entries: OrcaMLocalHostPhoneDirectoryEntry[]
+  isGitRepo?: boolean
+}
+
 export type OrcaMLocalHostEventSubscription = {
   remove(): void
 }
@@ -143,6 +161,10 @@ export type OrcaMLocalHostModule = {
   /** @deprecated alias of installAgentBinary kept for R1 callers. */
   installOrUpdateAgent(agentId: OrcaMLocalHostAgentId): Promise<OrcaMLocalHostState>
   getStoragePaths(): Promise<OrcaMLocalHostStoragePaths>
+  getPhoneStorageAccess(): Promise<OrcaMLocalHostPhoneStorageAccess>
+  openPhoneStorageSettings(): Promise<void>
+  listPhoneDirectories(path: string): Promise<OrcaMLocalHostPhoneDirectory>
+  createPhoneDirectory(parentPath: string, name: string): Promise<{ path: string; name: string }>
   addListener(
     eventName: string,
     listener: (event: unknown) => void

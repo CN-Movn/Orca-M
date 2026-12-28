@@ -11,15 +11,16 @@ const flatten = (groups: ReturnType<typeof filterOrcamSettings>) =>
   groups.flatMap((group) => group.items.map((item) => item.id))
 
 describe('full Orca-M settings tree', () => {
-  it('has 6 groups and exactly 20 locally applicable entries with unique ids and routes', () => {
+  it('has 6 groups and exactly 19 locally applicable entries with unique ids and routes', () => {
     expect(ORCAM_SETTINGS_GROUPS).toHaveLength(6)
-    expect(ORCAM_SETTINGS_ITEM_COUNT).toBe(20)
-    expect(ORCAM_SETTINGS_ITEMS).toHaveLength(20)
+    expect(ORCAM_SETTINGS_ITEM_COUNT).toBe(19)
+    expect(ORCAM_SETTINGS_ITEMS).toHaveLength(19)
     const ids = ORCAM_SETTINGS_ITEMS.map((item) => item.id)
-    expect(new Set(ids).size).toBe(20)
+    expect(new Set(ids).size).toBe(19)
     const routes = Object.values(ORCAM_SETTINGS_ROUTES)
-    expect(Object.keys(ORCAM_SETTINGS_ROUTES)).toHaveLength(20)
-    expect(new Set(routes).size).toBe(20)
+    expect(Object.keys(ORCAM_SETTINGS_ROUTES)).toHaveLength(19)
+    expect(new Set(routes).size).toBe(19)
+    expect(ids).not.toContain('terminal')
     for (const route of routes) {
       expect(route.startsWith('/')).toBe(true)
       expect(route).not.toContain('#')
@@ -44,7 +45,6 @@ describe('full Orca-M settings tree', () => {
       'skills-mcp',
       'stats',
       'workspace',
-      'terminal',
       'git',
       'projects',
       'integrations',
@@ -79,7 +79,7 @@ describe('full Orca-M settings tree', () => {
   it('returns all groups for an empty query and an empty result for no match', () => {
     const all = filterOrcamSettings('   ')
     expect(all).toHaveLength(6)
-    expect(all.reduce((sum, group) => sum + group.items.length, 0)).toBe(20)
+    expect(all.reduce((sum, group) => sum + group.items.length, 0)).toBe(19)
     expect(filterOrcamSettings('zzzz-no-such-setting')).toEqual([])
   })
 })

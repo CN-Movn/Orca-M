@@ -85,6 +85,22 @@ class OrcaMLocalHostModule : Module() {
     AsyncFunction("getStoragePaths") Coroutine { ->
       controller().storagePaths()
     }
+
+    AsyncFunction("getPhoneStorageAccess") Coroutine { ->
+      controller().phoneStorageAccess()
+    }
+
+    AsyncFunction("openPhoneStorageSettings") Coroutine { ->
+      controller().openPhoneStorageSettings()
+    }
+
+    AsyncFunction("listPhoneDirectories") Coroutine { path: String ->
+      controller().listPhoneDirectories(path)
+    }
+
+    AsyncFunction("createPhoneDirectory") Coroutine { parentPath: String, name: String ->
+      controller().createPhoneDirectory(parentPath, name)
+    }
   }
 
   companion object {

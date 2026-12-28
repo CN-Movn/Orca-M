@@ -19,7 +19,7 @@ import {
 import { formatTimeAgo } from '../worktree/agent-lineage/agent-row-display'
 import { MobileHomeDesktopRow } from './MobileHomeDesktopRow'
 import { MobileHomeSectionHeading } from './MobileHomeSectionHeading'
-import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
+import { isLocalOnlyMode, isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
 
 // One you used today keeps its row, so a laptop that just went to sleep never drops out of sight.
 const AWAY_AFTER_MS = 24 * 60 * 60_000
@@ -93,7 +93,11 @@ export function MobileHomeHostList(props: MobileHomeHostListProps) {
     <>
       <MobileHomeSectionHeading
         prominent
-        title={t('home.listHeader.computersHeading', 'Computers')}
+        title={
+          isLocalOnlyMode()
+            ? t('home.listHeader.localEngineHeading', '本机引擎')
+            : t('home.listHeader.computersHeading', 'Computers')
+        }
         first={props.first}
       />
       {props.placeholderHidden ? props.placeholder : null}

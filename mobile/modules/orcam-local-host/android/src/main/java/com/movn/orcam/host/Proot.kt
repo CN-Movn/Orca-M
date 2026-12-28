@@ -198,11 +198,17 @@ object ProotCommandBuilder {
         "ORCA_USER_DATA_PATH" to ORCAD_DATA_GUEST_DIR,
         "ORCA_DEFAULT_PROJECTS_ROOT" to defaultProjectsRoot,
         "ORCA_MOBILE_DEFAULT_PROJECTS_ROOT" to defaultProjectsRoot,
-        "GIT_CONFIG_COUNT" to "2",
+        "GIT_CONFIG_COUNT" to "5",
         "GIT_CONFIG_KEY_0" to "safe.directory",
         "GIT_CONFIG_VALUE_0" to "*",
         "GIT_CONFIG_KEY_1" to "core.filemode",
         "GIT_CONFIG_VALUE_1" to "false",
+        "GIT_CONFIG_KEY_2" to "init.defaultBranch",
+        "GIT_CONFIG_VALUE_2" to "main",
+        "GIT_CONFIG_KEY_3" to "user.name",
+        "GIT_CONFIG_VALUE_3" to "Orca-M",
+        "GIT_CONFIG_KEY_4" to "user.email",
+        "GIT_CONFIG_VALUE_4" to "orca-m@localhost",
       )
   }
 }

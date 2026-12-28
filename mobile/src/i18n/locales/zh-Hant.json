@@ -3224,7 +3224,8 @@
       "openTasksOn": "選擇開啟任務的主機"
     },
     "listHeader": {
-      "computersHeading": "電腦"
+      "computersHeading": "電腦",
+      "localEngineHeading": "本機引擎"
     },
     "screen": {
       "pairingCheckFailed": "無法檢查配對狀態",
@@ -3258,7 +3259,8 @@
       "chooseComputer": "{{desktop}}，選擇其他電腦",
       "more": "更多",
       "activity": "活動",
-      "sessions": "工作階段"
+      "sessions": "工作階段",
+      "projects": "專案"
     },
     "usage": {
       "active": "使用中",
@@ -3743,7 +3745,7 @@
       "sessionViewTitle": "如何開啟工作階段？",
       "skipNotifications": "暫不啟用通知",
       "sessionViewLine": "你可以隨時在「設定」→「聊天」中變更此設定。",
-      "notificationsLine": "電腦閒置時，若代理程式完成工作或需要你，Orca 的推播服務會通知此手機。",
+      "notificationsLine": "電腦閒置時，若代理程式完成工作或需要你，Orca-M 的推播服務會通知此手機。",
       "useChatUi": "使用聊天"
     }
   },
@@ -4160,6 +4162,7 @@
       "loadingTerminal": "正在載入終端機",
       "noTabs": "沒有開啟的分頁",
       "noTabsStart": "啟動代理程式或終端機。",
+      "noTabsStartChat": "選擇代理程式開始對話",
       "terminalTakingLonger": "終端機載入時間超出預期"
     },
     "agentChildRow": {
@@ -10647,7 +10650,7 @@
   "account": {
     "title": "帳戶",
     "signIn": {
-      "title": "登入 Orca",
+      "title": "登入 Orca-M",
       "apple": "使用 Apple 帳戶繼續",
       "google": "使用 Google 帳戶繼續",
       "github": "使用 GitHub 帳戶繼續",
@@ -10693,7 +10696,7 @@
       "scan": "掃描 QR Code",
       "or": "或",
       "title": "你的代理程式，\n就在你的手機上",
-      "message": "掃描電腦上 Orca 顯示的 QR Code，或直接登入。"
+      "message": "掃描電腦上 Orca-M 顯示的 QR Code，或直接登入。"
     },
     "workEmail": {
       "placeholder": "電子郵件",

@@ -38,10 +38,7 @@ function engineStatusLabel(
 }
 
 function phaseLabel(state: LocalHostState, t: ReturnType<typeof useMobileTranslation>): string {
-  if (state.orcadPid !== null) {
-    return t('orcam.runtime.pid', 'PID {{pid}}', { pid: state.orcadPid })
-  }
-  if (state.orcadReady) {
+  if (state.orcadReady || state.orcadPid !== null) {
     return t('orcam.runtime.engineRunning', '运行中')
   }
   return t('orcam.runtime.engineStopped', '未运行')
@@ -128,10 +125,7 @@ export function LocalRuntimeCard({
         footer={
           state.phase === 'error' || snapshot.status === 'error'
             ? (errorText ?? t('orcam.runtime.errorFallback', '本机引擎运行异常，请尝试重启。'))
-            : t(
-                'orcam.runtime.footer',
-                'Orca-M 在本机 PRoot 环境中运行 Orca 引擎，无需连接远程电脑。'
-              )
+            : undefined
         }
       >
         <ListRow
@@ -156,7 +150,7 @@ export function LocalRuntimeCard({
           }
         />
         <ListRow
-          title={t('orcam.runtime.rootfs', 'PRoot 运行时')}
+          title={t('orcam.runtime.rootfs', '本机运行时')}
           value={
             state.rootfsReady
               ? t('orcam.runtime.ready', '已就绪')
@@ -177,11 +171,9 @@ export function LocalRuntimeCard({
       {showPaths ? (
         <SettingsSection
           separatorInset={LIST_LEADING_INSET}
-          footer={t(
-            'orcam.runtime.defaultDirNote',
-            '项目与克隆仓库默认保存在 {{dir}}；系统运行数据保留在 App 内部安全存储。',
-            { dir: defaultProjectsRoot }
-          )}
+          footer={t('orcam.runtime.defaultDirNote', '项目默认保存在 {{dir}}。', {
+            dir: defaultProjectsRoot
+          })}
         >
           <ListRow
             title={t('orcam.runtime.defaultDir', '项目默认目录')}
@@ -202,7 +194,6 @@ export function LocalRuntimeCard({
       <SettingsSection
         title={t('orcam.runtime.logsHeading', '运行日志')}
         separatorInset={LIST_LEADING_INSET}
-        footer={t('orcam.runtime.logsFooter', '显示本机运行时最近一次状态与错误摘要。')}
       >
         {logLines.length > 0 ? (
           logLines.map((line, index) => (

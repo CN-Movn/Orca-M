@@ -1,6 +1,6 @@
 // Ten quiet-paper Bot badges on a 48 grid: Swiss geometry, ink seals and minimal animal outlines.
 export const ORCAM_AVATAR_PRESETS = [
-  'orca',
+  'summit',
   'fox',
   'crane',
   'moth',
@@ -38,20 +38,17 @@ const circle = (cx: number, cy: number, r: number): string => {
 }
 
 export const ORCAM_AVATARS: Record<OrcaMAvatarPreset, OrcaMAvatarDef> = {
-  orca: {
-    id: 'orca',
-    label: 'Orca fin',
-    labelZh: '虎鲸背鳍',
-    background: { light: '#DCE7EF', dark: '#22303B' },
-    ink: { light: '#16242E', dark: '#E6EEF4' },
-    accent: { light: '#FFFFFF', dark: '#A9C9DC' },
+  summit: {
+    id: 'summit',
+    label: 'Quiet summit',
+    labelZh: '远山',
+    background: { light: '#E7E3DA', dark: '#2A2C2E' },
+    ink: { light: '#252A2E', dark: '#ECE8DF' },
+    accent: { light: '#B0785B', dark: '#D0A084' },
     shapes: [
-      {
-        d: 'M12 33C19 32 24 26 25 13C29 19 31 25 36 28C30 33.5 20 36.5 12 33Z',
-        role: 'ink',
-        fill: true
-      },
-      { d: 'M11 36.5c4-1.8 8-1.8 13 0s9 1.8 13 0', role: 'accent' }
+      { d: 'M8 36L19 17l6 10 5-8 10 17', role: 'ink' },
+      { d: 'M9 38h30', role: 'accent' },
+      { d: circle(33, 14, 2.4), role: 'accent', fill: true }
     ]
   },
   fox: {

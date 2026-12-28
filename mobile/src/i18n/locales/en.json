@@ -985,7 +985,8 @@
       "openTasksOn": "Open Tasks on"
     },
     "listHeader": {
-      "computersHeading": "Computers"
+      "computersHeading": "Computers",
+      "localEngineHeading": "This Phone"
     },
     "screen": {
       "pairingCheckFailed": "Could not check pairing",
@@ -1030,7 +1031,8 @@
       "chooseComputer": "{{desktop}}, choose another computer",
       "more": "More",
       "activity": "Activity",
-      "sessions": "Sessions"
+      "sessions": "Sessions",
+      "projects": "Projects"
     },
     "usage": {
       "refresh": "Refresh usage",
@@ -1419,7 +1421,7 @@
       "notNow": "Not now",
       "skipNotifications": "Skip notifications for now",
       "sessionViewLine": "You can change this any time in Settings → Chat.",
-      "notificationsLine": "Orca’s push service tells this phone when an agent finishes or needs you while your computer is idle."
+      "notificationsLine": "Orca-M can alert this phone when an agent finishes or needs you."
     },
     "notificationOnboardingPreview": {
       "codexFinished": "Codex finished",
@@ -3115,7 +3117,8 @@
       "terminalTakingLonger": "Terminal is taking longer than expected",
       "loadingTerminal": "Loading terminal",
       "noTabs": "No tabs open",
-      "noTabsStart": "Start an agent or a terminal."
+      "noTabsStart": "Start an agent or a terminal.",
+      "noTabsStartChat": "Choose an agent to start a chat."
     },
     "commandDock": {
       "liveInputLabel": "Live terminal input",
@@ -10648,7 +10651,7 @@
   "account": {
     "title": "Account",
     "signIn": {
-      "title": "Sign in to Orca",
+      "title": "Sign in to Orca-M",
       "apple": "Continue with Apple",
       "google": "Continue with Google",
       "github": "Continue with GitHub",
@@ -10694,7 +10697,7 @@
       "scan": "Scan QR code",
       "or": "or",
       "title": "Your agents,\non your phone",
-      "message": "Scan the code in Orca on your computer, or sign in."
+      "message": "Scan the code in Orca-M on your computer, or sign in."
     },
     "workEmail": {
       "placeholder": "Email",

@@ -15,6 +15,7 @@ import {
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -107,6 +108,7 @@ export function MobileNewTabSheet({
     action()
   }
   const showAgentRows = bot === null && agentStatusRow === null && agentOptions.length > 0
+  const localOnly = isLocalOnlyMode()
   const iconColor = colors.textSecondary
   return (
     <BottomDrawer
@@ -138,7 +140,7 @@ export function MobileNewTabSheet({
           />
         </>
       ) : null}
-      {showAgentRows && surfaceChoice ? (
+      {showAgentRows && surfaceChoice && !localOnly ? (
         <MobileSegmentedControl
           segments={[
             { value: 'chat', label: t('session.sheets.chat', 'Chat') },
@@ -157,7 +159,11 @@ export function MobileNewTabSheet({
       <ListGroup
         separatorInset={LIST_LEADING_INSET}
         style={
-          bot ? undefined : showAgentRows && surfaceChoice ? styles.underChoice : styles.actions
+          bot
+            ? undefined
+            : showAgentRows && surfaceChoice && !localOnly
+              ? styles.underChoice
+              : styles.actions
         }
       >
         {bot === null && agentStatusRow ? (
@@ -196,25 +202,27 @@ export function MobileNewTabSheet({
               />
             ))
           : null}
-        {terminalShells.length > 0 ? (
-          terminalShells.map((shell) => (
+        {!localOnly ? (
+          terminalShells.length > 0 ? (
+            terminalShells.map((shell) => (
+              <ListRow
+                key={shell}
+                title={t('session.sheets.terminalWithShell', 'Terminal: {{shell}}', {
+                  shell: windowsShellLabel(shell, t)
+                })}
+                leading={<SquareTerminal size={16} color={iconColor} />}
+                onPress={() => closeAndRun(() => onCreateTerminal(shell))}
+              />
+            ))
+          ) : (
             <ListRow
-              key={shell}
-              title={t('session.sheets.terminalWithShell', 'Terminal: {{shell}}', {
-                shell: windowsShellLabel(shell, t)
-              })}
+              key="terminal"
+              title={t('session.sheets.terminal', 'Terminal')}
               leading={<SquareTerminal size={16} color={iconColor} />}
-              onPress={() => closeAndRun(() => onCreateTerminal(shell))}
+              onPress={() => closeAndRun(() => onCreateTerminal())}
             />
-          ))
-        ) : (
-          <ListRow
-            key="terminal"
-            title={t('session.sheets.terminal', 'Terminal')}
-            leading={<SquareTerminal size={16} color={iconColor} />}
-            onPress={() => closeAndRun(() => onCreateTerminal())}
-          />
-        )}
+          )
+        ) : null}
         {canCreateBrowser ? (
           <ListRow
             key="browser"

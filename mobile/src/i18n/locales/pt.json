@@ -23,7 +23,7 @@
     "title": "Conta",
     "signedInAs": "Conectado como",
     "signIn": {
-      "title": "Entrar no Orca",
+      "title": "Entrar no Orca-M",
       "apple": "Continuar com Apple",
       "google": "Continuar com Google",
       "github": "Continuar com GitHub",
@@ -48,7 +48,7 @@
       "scan": "Ler código QR",
       "or": "ou",
       "title": "Seus agentes,\nno seu telefone",
-      "message": "Leia o código no Orca do seu computador ou entre."
+      "message": "Leia o código no Orca-M do seu computador ou entre."
     },
     "workEmail": {
       "placeholder": "E-mail",
@@ -3882,7 +3882,7 @@
       "sessionViewTitle": "Como as sessões devem ser abertas?",
       "skipNotifications": "Pular notificações por enquanto",
       "sessionViewLine": "Você pode mudar isso a qualquer momento em Configurações → Chat.",
-      "notificationsLine": "O serviço de notificações push do Orca avisa este celular quando um agente termina ou precisa de você enquanto seu computador está inativo.",
+      "notificationsLine": "O serviço de notificações push do Orca-M avisa este celular quando um agente termina ou precisa de você enquanto seu computador está inativo.",
       "useChatUi": "Usar interface de chat"
     }
   },

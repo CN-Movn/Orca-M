@@ -2,7 +2,7 @@
   "account": {
     "title": "アカウント",
     "signIn": {
-      "title": "Orca にサインイン",
+      "title": "Orca-M にサインイン",
       "apple": "Apple で続行",
       "google": "Google で続行",
       "github": "GitHub で続行",
@@ -48,7 +48,7 @@
       "scan": "QR コードをスキャン",
       "or": "または",
       "title": "Agent を\nスマートフォンで",
-      "message": "コンピュータの Orca に表示されたコードをスキャンするか、サインインしてください。"
+      "message": "コンピュータの Orca-M に表示されたコードをスキャンするか、サインインしてください。"
     },
     "workEmail": {
       "placeholder": "メールアドレス",
@@ -3786,7 +3786,7 @@
       "sessionViewTitle": "セッションの表示方法は？",
       "skipNotifications": "今は通知を有効にしない",
       "sessionViewLine": "「設定」→「チャット」でいつでも変更できます。",
-      "notificationsLine": "コンピュータがアイドル状態のときに Agent の作業が完了するか、対応が必要になると、Orca のプッシュサービスがこのスマートフォンに通知します。",
+      "notificationsLine": "コンピュータがアイドル状態のときに Agent の作業が完了するか、対応が必要になると、Orca-M のプッシュサービスがこのスマートフォンに通知します。",
       "useChatUi": "チャット UI を使用"
     }
   },

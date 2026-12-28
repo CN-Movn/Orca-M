@@ -38,7 +38,7 @@ function phaseCopy(
       title: t('orcam.setup.installingTitle', '正在安装本机运行时'),
       message:
         state.message ??
-        t('orcam.setup.installingMessage', '首次启动需要准备 PRoot 运行时与引擎文件。')
+        t('orcam.setup.installingMessage', '首次启动需要准备本机运行时与引擎文件。')
     }
   }
   if (state.phase === 'starting_orcad') {

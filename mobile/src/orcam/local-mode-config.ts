@@ -20,7 +20,7 @@ export const ORCAM_LOCAL_HOST_ID = 'orcam-local-host'
 
 const LOCAL_BRAND: LocalBrandConfig = {
   appName: 'Orca-M',
-  localHostTitle: '本机 / This Phone',
+  localHostTitle: '本机',
   defaultProjectDir: '/sdcard/Download'
 }
 

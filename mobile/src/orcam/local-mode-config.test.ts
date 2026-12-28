@@ -38,7 +38,7 @@ describe('local mode config', () => {
   it('keeps the Orca-M brand and single local host title centralized', () => {
     expect(getLocalBrandConfig()).toEqual({
       appName: 'Orca-M',
-      localHostTitle: '本机 / This Phone',
+      localHostTitle: '本机',
       defaultProjectDir: '/sdcard/Download'
     })
   })

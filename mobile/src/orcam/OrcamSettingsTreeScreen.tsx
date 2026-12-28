@@ -9,7 +9,7 @@ import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-tran
 import { radii, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import { filterOrcamSettings, ORCAM_SETTINGS_ITEM_COUNT } from './settings-tree'
+import { filterOrcamSettings } from './settings-tree'
 import { OrcaMEmptyIllustration, OrcaMIcon, type OrcaMIconName } from './ui/orcam-icon-adapter'
 
 export function OrcamSettingsTreeScreen() {
@@ -22,10 +22,6 @@ export function OrcamSettingsTreeScreen() {
   const [query, setQuery] = useState('')
   const zh = locale.startsWith('zh')
   const filtered = useMemo(() => filterOrcamSettings(query), [query])
-  const totalVisible = useMemo(
-    () => filtered.reduce((sum, group) => sum + group.items.length, 0),
-    [filtered]
-  )
 
   const goBack = useCallback(() => {
     if (query) {
@@ -67,17 +63,6 @@ export function OrcamSettingsTreeScreen() {
           returnKeyType="search"
           style={styles.searchField}
         />
-        <View style={styles.metaRow}>
-          <Text style={styles.metaText}>
-            {query.trim()
-              ? t('orcam.settings.searchCount', '找到 {{count}} 项匹配', {
-                  count: totalVisible
-                })
-              : t('orcam.settings.allCount', '{{count}} 项本机适用设置 · 中英文与别名实时搜索', {
-                  count: ORCAM_SETTINGS_ITEM_COUNT
-                })}
-          </Text>
-        </View>
       </View>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
@@ -114,8 +99,6 @@ export function OrcamSettingsTreeScreen() {
                   <ListRow
                     key={item.id}
                     title={zh ? item.titleZh : item.titleEn}
-                    subtitle={zh ? item.descriptionZh : item.descriptionEn}
-                    subtitleLines={2}
                     leading={
                       <OrcaMIcon
                         name={item.icon as OrcaMIconName}
@@ -152,8 +135,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     shadowOpacity: 0,
     elevation: 0
   },
-  metaRow: { paddingTop: spacing.xs, paddingHorizontal: spacing.xs },
-  metaText: { ...type.meta, color: colors.textMuted },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.lg },
   groupBlock: { gap: spacing.xs },
   groupTitle: {

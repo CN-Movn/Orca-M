@@ -128,8 +128,6 @@ export function MobileHomeNavigation(props: {
       router.push('/settings')
     } else if (id === 'engine') {
       router.push('/host-settings')
-    } else if (id === 'projects') {
-      router.push('/orcam-projects')
     } else if (id === 'skills') {
       router.push('/orcam-skills')
     } else if (id === 'tasks') {
@@ -167,7 +165,6 @@ export function MobileHomeNavigation(props: {
         id === 'tasks' ||
         id === 'artifacts' ||
         id === 'skills' ||
-        id === 'projects' ||
         id === 'engine'
       ) {
         // A picker, alert or screen follows, and iOS can't present it over the sheet.
@@ -213,7 +210,6 @@ export function MobileHomeNavigation(props: {
             next &&
             next.id !== 'settings' &&
             next.id !== 'skills' &&
-            next.id !== 'projects' &&
             next.id !== 'engine' &&
             next.hostIds !== hostIds
           ) {

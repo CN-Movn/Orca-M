@@ -39,6 +39,7 @@ import {
 import { AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY } from '../../../src/shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
 import { isOwnBotHome } from '../../../src/shared/bots/chats/bot-home-of'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 
 type Props = {
   controller: MobileSessionHeaderMoreMenuController
@@ -184,23 +185,25 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
       return []
     }
     // Open a copy in terminal for a chat, resume in new chat for a terminal: [] for any other tab.
-    const continueIn: ActionSheetAction[] = [
-      ...getMobileNativeChatCliForkActions({
-        controller,
-        tab: tab.type === 'agent-session' ? tab : null,
-        workspaceOnPairedHost,
-        t
-      }).map((action) => ({ ...action, disabled: tabActionsDisabled })),
-      ...getMobileTerminalChatContinuationActions({
-        continuation: resolveMobileTerminalChatContinuation({
-          tab,
-          hostCapabilities: controller.connection.hostCapabilities
-        }),
-        onContinue: (continuation) =>
-          void continueMobileTerminalInChat(controller, continuation, hostUpdateLine),
-        t
-      }).map((action) => ({ ...action, disabled: tabActionsDisabled }))
-    ]
+    const continueIn: ActionSheetAction[] = isLocalOnlyMode()
+      ? []
+      : [
+          ...getMobileNativeChatCliForkActions({
+            controller,
+            tab: tab.type === 'agent-session' ? tab : null,
+            workspaceOnPairedHost,
+            t
+          }).map((action) => ({ ...action, disabled: tabActionsDisabled })),
+          ...getMobileTerminalChatContinuationActions({
+            continuation: resolveMobileTerminalChatContinuation({
+              tab,
+              hostCapabilities: controller.connection.hostCapabilities
+            }),
+            onContinue: (continuation) =>
+              void continueMobileTerminalInChat(controller, continuation, hostUpdateLine),
+            t
+          }).map((action) => ({ ...action, disabled: tabActionsDisabled }))
+        ]
     switch (tab.type) {
       case 'terminal':
         return typeof tab.terminal === 'string'

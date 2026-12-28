@@ -442,6 +442,30 @@ export function createMockLocalHostAdapter(
       defaultProjectsDir: getLocalBrandConfig().defaultProjectDir,
       defaultProjectDir: getLocalBrandConfig().defaultProjectDir
     }),
+    getPhoneStorageAccess: () => ({
+      granted: true,
+      root: '/sdcard',
+      defaultPath: '/sdcard/Download'
+    }),
+    openPhoneStorageSettings: () => Promise.resolve(),
+    listPhoneDirectories: (path: string) => {
+      const normalized = path.replace(/\/+$/, '') || '/sdcard'
+      const known: Record<string, { name: string; isDirectory: boolean; isGitRepo: boolean }[]> = {
+        '/sdcard': [
+          { name: 'Download', isDirectory: true, isGitRepo: false },
+          { name: 'Documents', isDirectory: true, isGitRepo: false }
+        ],
+        '/sdcard/Download': [],
+        '/sdcard/Documents': []
+      }
+      return Promise.resolve({
+        path: normalized,
+        entries: known[normalized] ?? [],
+        isGitRepo: false
+      })
+    },
+    createPhoneDirectory: (parentPath: string, name: string) =>
+      Promise.resolve({ path: `${parentPath.replace(/\/+$/, '')}/${name}`, name }),
     subscribe: (listener) => {
       listeners.add(listener)
       return () => {

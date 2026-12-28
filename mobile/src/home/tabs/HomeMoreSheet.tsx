@@ -275,8 +275,8 @@ const DestinationList = memo(function DestinationList({
             ? t('orcam.more.engineInstalling', '安装运行时')
             : t('orcam.more.engineIdle', '未启动')
   const engineVersion = runtime.hostState.runtimeVersion
-    ? `orcad ${runtime.hostState.runtimeVersion}`
-    : 'orcad'
+    ? `本机引擎 ${runtime.hostState.runtimeVersion}`
+    : '本机引擎'
   return (
     <Animated.ScrollView
       ref={scrollRef}
@@ -333,11 +333,6 @@ const DestinationList = memo(function DestinationList({
       <ListGroup>
         <ListRow
           title={t('home.more.settings', '设置')}
-          subtitle={
-            localMode
-              ? t('orcam.more.settingsSubtitle', '全量对齐 Orca 桌面端 20 项设置 · 实时搜索')
-              : undefined
-          }
           leading={<OrcaMIcon name="general" size={22} color={colors.textPrimary} />}
           navigates
           onPress={() => onOpen('settings')}

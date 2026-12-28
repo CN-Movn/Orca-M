@@ -8,6 +8,8 @@ import { useProjectClone } from './use-project-clone'
 import { useCloneTargetCheck } from './use-clone-target-check'
 import { useHostPlaces } from './use-host-places'
 import { errorMessage } from '../../../src/shared/errors/error-message'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
+import { DEFAULT_PROJECTS_ROOT } from '../orcam/orcam-project-path'
 
 export function useAddProjectFlow<Tag = undefined>(args: {
   hosts: readonly ProjectAdmissionHost[]
@@ -130,7 +132,9 @@ export function useAddProjectFlow<Tag = undefined>(args: {
 
   const { hostPlaces, placesError } = useHostPlaces(host, page === 'clone' || page === 'create')
 
-  const overrideParent = args.defaultParentOverride?.trim() || null
+  const overrideParent = isLocalOnlyMode()
+    ? DEFAULT_PROJECTS_ROOT
+    : args.defaultParentOverride?.trim() || null
   const defaultParent = overrideParent ?? hostPlaces?.defaultParent ?? null
   const into = onHost(cloneInto) ?? defaultParent
   const parent = onHost(createIn) ?? defaultParent

@@ -27,22 +27,12 @@ export function OrcamBotsSettingsScreen() {
   const t = useMobileTranslation()
   const host = useOrcamHostSettings()
   return (
-    <Page
-      title={t('orcam.settings.bots.title', 'Bots')}
-      footer={t(
-        'orcam.settings.bots.footer',
-        '单个 Bot 的身世、模型、权限、定时巡检、Soul / Memory / Tools / Skills 与通知，请在 Bots 中打开对应 Bot 的设置；团队共享与公网链接在本机模式裁剪。'
-      )}
-    >
+    <Page title={t('orcam.settings.bots.title', 'Bots')}>
       <SettingsSection first>
         <HostSwitchRow
           host={host}
           settingKey="botsEnabled"
           title={t('orcam.settings.bots.enabled', '启用 Bots')}
-          subtitle={t(
-            'orcam.settings.bots.enabledHint',
-            '允许本机 orcad 接收消息、运行自动化并在 Backstage 展示 Bots'
-          )}
           fallback
         />
         <HostChoiceRow
@@ -78,31 +68,20 @@ export function OrcamChatVoiceSettingsScreen() {
   const host = useOrcamHostSettings()
   const router = useRouter()
   return (
-    <Page
-      title={t('orcam.settings.chatVoice.title', '对话与语音')}
-      footer={t(
-        'orcam.settings.chatVoice.footer',
-        '桌面端云端 Claude Artifacts 发布与团队策略在本机模式裁剪；听写优先使用手机本地语音，也可回退到 PRoot 内模型。'
-      )}
-    >
+    <Page title={t('orcam.settings.chatVoice.title', '对话与语音')}>
       <SettingsSection first>
         <NavRow
           title={t('orcam.settings.chatVoice.chatLayout', '聊天文字与排版')}
-          subtitle={t(
-            'orcam.settings.chatVoice.chatLayoutHint',
-            '字号、字体、行距、代码字体与聊天显示'
-          )}
           icon="chat-voice"
           onPress={() => router.push('/native-chat-settings')}
         />
         <NavRow
           title={t('orcam.settings.chatVoice.voice', '语音与听写')}
-          subtitle={t('orcam.settings.chatVoice.voiceHint', '听写模式、模型与转写位置')}
           icon="mic"
           onPress={() => router.push('/voice-settings')}
         />
       </SettingsSection>
-      <SettingsSection title={t('orcam.settings.chatVoice.hostSettings', 'orcad 原生对话设置')}>
+      <SettingsSection title={t('orcam.settings.chatVoice.hostSettings', '对话')}>
         <HostSwitchRow
           host={host}
           settingKey="nativeChatAutoName"
@@ -125,7 +104,7 @@ export function OrcamChatVoiceSettingsScreen() {
           host={host}
           settingKey="nativeChatIdleStopMinutes"
           title={t('orcam.settings.chatVoice.idleStop', '空闲自动停止（分钟）')}
-          subtitle={t('orcam.settings.chatVoice.idleStopHint', '0 表示不自动停止；默认 30 分钟')}
+          subtitle={t('orcam.settings.chatVoice.idleStopHint', '0 表示不自动停止')}
           fallback={30}
         />
         <HostSwitchRow
@@ -144,10 +123,6 @@ export function OrcamChatVoiceSettingsScreen() {
           host={host}
           settingKey="nativeChatClaudeArtifactTool"
           title={t('orcam.settings.chatVoice.claudeArtifactTool', 'Claude Artifacts 工具')}
-          subtitle={t(
-            'orcam.settings.chatVoice.claudeArtifactToolHint',
-            '仅本地工具桥接，不依赖云端发布'
-          )}
           fallback={false}
         />
         <HostSwitchRow
@@ -172,19 +147,13 @@ export function OrcamOrchestrationSettingsScreen() {
   const host = useOrcamHostSettings()
   const router = useRouter()
   return (
-    <Page
-      title={t('orcam.settings.orchestration.title', '编排')}
-      footer={t(
-        'orcam.settings.orchestration.footer',
-        '嵌套 Worker 深度与审批策略由本机 orcad 读写；跨远程主机共享进程与团队策略裁剪为单机。'
-      )}
-    >
+    <Page title={t('orcam.settings.orchestration.title', '编排')}>
       <SettingsSection first>
         <HostNumberRow
           host={host}
           settingKey="nestedWorkerMaxDepth"
           title={t('orcam.settings.orchestration.maxDepth', 'Worker 最大嵌套深度')}
-          subtitle={t('orcam.settings.orchestration.maxDepthHint', '默认 4；1 表示禁止子 Worker')}
+          subtitle={t('orcam.settings.orchestration.maxDepthHint', '1 表示禁止子 Worker')}
           fallback={4}
         />
         <HostSwitchRow
@@ -200,10 +169,6 @@ export function OrcamOrchestrationSettingsScreen() {
             'orcam.settings.orchestration.coordinatorApprovals',
             '协调者代答 Worker 权限审批'
           )}
-          subtitle={t(
-            'orcam.settings.orchestration.coordinatorApprovalsHint',
-            '仅桌面端可修改；本机只读显示 orcad 当前配置'
-          )}
           fallback={false}
           readOnly
         />
@@ -211,19 +176,11 @@ export function OrcamOrchestrationSettingsScreen() {
       <SettingsSection>
         <NavRow
           title={t('orcam.settings.orchestration.automations', '自动化')}
-          subtitle={t(
-            'orcam.settings.orchestration.automationsHint',
-            'Cron 调度、运行历史与后台守护'
-          )}
           icon="automations"
           onPress={() => router.push(`/h/${ORCAM_LOCAL_HOST_ID}/automations`)}
         />
         <NavRow
           title={t('orcam.settings.orchestration.agents', '智能体')}
-          subtitle={t(
-            'orcam.settings.orchestration.agentsHint',
-            'Worker 使用的 CLI 与默认打开方式'
-          )}
           icon="agents"
           onPress={() => router.push('/orcam-agents')}
         />
@@ -250,13 +207,7 @@ export function OrcamStatsSettingsScreen() {
   const usageDisplay = useUsagePercentageDisplay()
   const colors = useMobileColors()
   return (
-    <Page
-      title={t('orcam.settings.stats.title', '用量统计')}
-      footer={t(
-        'orcam.settings.stats.footer',
-        '统计与账户额度来自本机 orcad 的 stats.summary 与 Provider Accounts；公网分享图裁剪为本地截图分享。'
-      )}
-    >
+    <Page title={t('orcam.settings.stats.title', '用量统计')}>
       <SettingsSection title={t('orcam.settings.stats.summary', '智能体统计')} first>
         {stats ? (
           <>
@@ -283,26 +234,15 @@ export function OrcamStatsSettingsScreen() {
                 ? t('orcam.settings.stats.loading', '正在读取统计…')
                 : t('orcam.settings.stats.unavailable', '暂无统计数据')
             }
-            subtitle={t('orcam.settings.stats.unavailableHint', '连接本机引擎并运行智能体后显示')}
           />
         )}
         <NavRow
           title={t('orcam.settings.stats.accounts', 'AI 提供商账户与额度')}
-          subtitle={t(
-            'orcam.settings.stats.accountsHint',
-            '查看各提供商登录、余额、配额与用量刷新'
-          )}
           icon="accounts"
           onPress={() => router.push(`/orcam-accounts?hostId=${ORCAM_LOCAL_HOST_ID}`)}
         />
       </SettingsSection>
-      <SettingsSection
-        title={t('orcam.settings.stats.display', '用量条显示')}
-        footer={t(
-          'orcam.settings.stats.displayFooter',
-          '与「外观 → 用量百分比」共用同一本机偏好。'
-        )}
-      >
+      <SettingsSection title={t('orcam.settings.stats.display', '用量条显示')}>
         <ListRow
           title={t('orcam.settings.stats.showUsed', '显示已用百分比')}
           selected={usageDisplay === 'used'}
@@ -316,7 +256,7 @@ export function OrcamStatsSettingsScreen() {
       </SettingsSection>
       {connected ? null : (
         <SettingsNote error>
-          {t('orcam.settings.stats.offline', '本机 orcad 尚未连接，统计将在连接后刷新。')}
+          {t('orcam.settings.stats.offline', '本机引擎尚未连接，统计将在连接后刷新。')}
         </SettingsNote>
       )}
     </Page>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Alert, View } from 'react-native'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { BottomDrawerModalHost } from '../../components/bottom-drawer/bottom-drawer-modal-host'
 import { MessageBox } from '../../components/composer-input/MessageBox'
@@ -8,11 +8,17 @@ import { ListGroup } from '../../components/list/ListGroup'
 import { MobileBotFormHeader } from '../core/MobileBotFormHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { triggerError, triggerSuccess } from '../../platform/haptics/haptics'
+import { ImageLibraryPermissionError } from '../../platform/media-picking/media-picker-contract'
+import { useMediaPicker } from '../../platform/media-picking/media-picker'
 import { SettingsNote } from '../../settings/settings-screen-frame'
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import { isBotMascotId, mascotAvatar, randomMascotAvatar } from '../../../../src/shared/bot-avatar'
+import {
+  isBotMascotId,
+  randomMascotAvatar,
+  type BotMascotId
+} from '../../../../src/shared/bot-avatar'
 import {
   BOT_PURPOSE_MAX_LENGTH,
   proposalCreateParams,
@@ -26,12 +32,19 @@ import { MobileBotImportSheet, type BotImportFrom } from './MobileBotImportSheet
 import { MobileBotShareReceiveSheet } from '../sharing/MobileBotShareReceiveSheet'
 import { useBotImportSources } from './bot-import-host-reads'
 import { BOT_NAME_MAX_LENGTH, type BotAgent } from '../../../../src/shared/bot-types'
-import { botCreate } from '../core/bot-sheet-operations'
+import { botAvatarUpload, botCreate } from '../core/bot-sheet-operations'
 import { sendBotCreate } from '../core/send-bot-create'
 import type { ListedBot, PhoneBot } from '../core/host-bots-operations'
-import { mobileBotAvatarSource } from '../host-bot-row-facts'
 import type { NewBotComputer } from './new-bot-computers'
 import { groupFieldStylesSheet } from '../../components/composer-input/composer-input-styles'
+import { BotAvatarPhotoError, botAvatarPngFromPhoto } from '../avatars/bot-avatar-photo'
+import {
+  choiceToAvatarFields,
+  previewOfAvatarChoice,
+  randomMascotChoice,
+  type BotAvatarChoice
+} from '../avatars/bot-avatar-studio'
+import { MobileNewBotAvatarSheet } from './MobileNewBotAvatarSheet'
 import {
   newBotComputerNote,
   NewBotAgentRow,
@@ -96,25 +109,60 @@ function NewBotForm(props: NewBotSheetProps) {
   const [computerId, setComputerId] = useState(props.computerId)
   // The owner's own pick; until then the seed's agent (`keptAgent`).
   const [picked, setPicked] = useState<BotAgent | undefined>()
-  const [draftAvatar, setDraftAvatar] = useState(() =>
-    seed?.proposal.mascot && isBotMascotId(seed.proposal.mascot)
-      ? mascotAvatar(seed.proposal.mascot)
-      : randomMascotAvatar(null)
-  )
+  const picker = useMediaPicker()
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [draftAvatarChoice, setDraftAvatarChoice] = useState<BotAvatarChoice>(() => {
+    const seedMascot =
+      seed?.proposal.mascot && isBotMascotId(seed.proposal.mascot) ? seed.proposal.mascot : null
+    const id = (seedMascot ?? randomMascotAvatar(null).slice('mascot:'.length)) as BotMascotId
+    return { kind: 'mascot', id, color: null, outfit: null }
+  })
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // The computer refused a longer purpose because its Orca is older: the update notice, not an error.
   const [purposeRefusedBy, setPurposeRefusedBy] = useState<string | null>(null)
   // Keep the draft intact while trying a template. An offer or handover stays pinned.
-  const [choice, setChoice] = useState<{ proposal: BotProposal; avatar: string } | null>(null)
+  const [choice, setChoice] = useState<{ proposal: BotProposal; avatar: BotAvatarChoice } | null>(
+    null
+  )
   const proposal = seed?.proposal ?? choice?.proposal
   const name = typedName ?? proposal?.name ?? ''
-  const avatar = choice?.avatar ?? draftAvatar
-  const [picking, setPicking] = useState<'template' | 'computer' | 'agent' | null>(null)
+  const avatarChoice = choice?.avatar ?? draftAvatarChoice
+  const setAvatarChoice = (next: BotAvatarChoice) => {
+    if (choice) {
+      setChoice({ ...choice, avatar: next })
+    } else {
+      setDraftAvatarChoice(next)
+    }
+  }
+  const avatarPreview = previewOfAvatarChoice(avatarChoice)
+  const [picking, setPicking] = useState<'template' | 'computer' | 'agent' | 'avatar' | null>(null)
   // While the computer makes the bot the form stays as it is, as the desktop dialog does.
-  const pick = (next: 'template' | 'computer' | 'agent') => {
+  const pick = (next: 'template' | 'computer' | 'agent' | 'avatar') => {
     if (!creating) {
       setPicking(next)
+    }
+  }
+  const choosePhoto = async () => {
+    setPhotoBusy(true)
+    try {
+      const picked = await picker.pickImage('library')
+      if (!picked) {
+        return
+      }
+      const png = await botAvatarPngFromPhoto(picked)
+      setAvatarChoice({ kind: 'photo', png })
+    } catch (reason) {
+      Alert.alert(
+        t('bots.photo.pickFailed', '无法读取图片'),
+        reason instanceof BotAvatarPhotoError
+          ? reason.message
+          : reason instanceof ImageLibraryPermissionError
+            ? t('bots.picture.permissionDenied', '需要相册权限才能选择图片')
+            : t('bots.picture.unreadable', '无法读取该图片，请尝试 PNG 或 JPEG')
+      )
+    } finally {
+      setPhotoBusy(false)
     }
   }
   // Import from another app stays under the computer and agent pickers it opens.
@@ -162,13 +210,22 @@ function NewBotForm(props: NewBotSheetProps) {
     setPurposeRefusedBy(null)
     // A typed purpose seeds SOUL.md as a template's does.
     const made = proposal ?? { name: trimmed, purpose: purpose.trim() }
+    const fields = choiceToAvatarFields(avatarChoice)
+    const png = avatarChoice.kind === 'photo' ? avatarChoice.png : null
     try {
-      const { bot } = botCreate.interpret(
+      const created = botCreate.interpret(
         await sendBotCreate(client, botCreate.operation.method, (host, clientWriteId) =>
           botCreate.request(host, {
             clientWriteId,
             ...(imported
-              ? { name: imported.name, agent, avatar, importFrom: imported.importFrom }
+              ? {
+                  name: imported.name,
+                  agent,
+                  ...(fields.avatar !== null ? { avatar: fields.avatar } : {}),
+                  ...(fields.avatarColor ? { avatarColor: fields.avatarColor } : {}),
+                  ...(fields.avatarOutfit ? { avatarOutfit: fields.avatarOutfit } : {}),
+                  importFrom: imported.importFrom
+                }
               : {
                   // A workspace with no note or branch words seeds no purpose: a plain bot, as on the desktop.
                   ...(made.purpose.trim()
@@ -180,18 +237,32 @@ function NewBotForm(props: NewBotSheetProps) {
                         ...(seed?.fromOffer ? { fromOffer: seed.fromOffer } : {})
                       })
                     : { name: trimmed, agent }),
-                  avatar,
+                  ...(fields.avatar !== null ? { avatar: fields.avatar } : {}),
+                  ...(fields.avatarColor ? { avatarColor: fields.avatarColor } : {}),
+                  ...(fields.avatarOutfit ? { avatarOutfit: fields.avatarOutfit } : {}),
                   ...(seed?.takingOver ? { takingOver: true as const } : {})
                 })
           })
         )
       )
+      let madeBot = created.bot
+      if (png) {
+        try {
+          const uploaded = botAvatarUpload.interpret(
+            await botAvatarUpload.request(client, { botId: madeBot.id, png })
+          )
+          madeBot = uploaded.bot
+        } catch (uploadError) {
+          const message = uploadError instanceof Error ? uploadError.message : String(uploadError)
+          setError(t('bots.avatar.uploadFailed', '头像上传失败：{{message}}', { message }))
+        }
+      }
       setTypedName(null)
       setPurpose('')
       setChoice(null)
-      setDraftAvatar(randomMascotAvatar(null))
+      setDraftAvatarChoice(randomMascotChoice(avatarChoice))
       triggerSuccess()
-      props.onCreated(bot, computer)
+      props.onCreated(madeBot, computer)
     } catch (error) {
       triggerError()
       if (isOlderHostPurposeRefusal(error, made.purpose)) {
@@ -217,16 +288,10 @@ function NewBotForm(props: NewBotSheetProps) {
   }
   const pictureView = (
     <NewBotPicture
-      avatar={mobileBotAvatarSource({ name, avatar })}
+      avatar={avatarPreview}
       disabled={creating}
-      onShuffle={() => {
-        const next = randomMascotAvatar(avatar)
-        if (choice) {
-          setChoice({ ...choice, avatar: next })
-        } else {
-          setDraftAvatar(next)
-        }
-      }}
+      onPress={() => pick('avatar')}
+      onShuffle={() => setAvatarChoice(randomMascotChoice(avatarChoice))}
     />
   )
   const pickerRows = [
@@ -282,7 +347,14 @@ function NewBotForm(props: NewBotSheetProps) {
           }
           setChoice({
             proposal: pick.proposal,
-            avatar: pick.proposal.mascot ? mascotAvatar(pick.proposal.mascot) : draftAvatar
+            avatar: pick.proposal.mascot
+              ? {
+                  kind: 'mascot',
+                  id: pick.proposal.mascot as BotMascotId,
+                  color: null,
+                  outfit: null
+                }
+              : draftAvatarChoice
           })
         }}
       />
@@ -303,6 +375,15 @@ function NewBotForm(props: NewBotSheetProps) {
         chosen={agent}
         onPick={setPicked}
         onClose={() => setPicking(null)}
+      />
+      <MobileNewBotAvatarSheet
+        visible={props.visible && picking === 'avatar'}
+        value={avatarChoice}
+        onChange={setAvatarChoice}
+        disabled={creating}
+        photoBusy={photoBusy}
+        onClose={() => setPicking(null)}
+        onPickPhoto={() => void choosePhoto()}
       />
       <MobileBotImportSheet
         // A folder or pick from one computer never goes to another.

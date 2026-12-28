@@ -3224,7 +3224,8 @@
       "openTasksOn": "选择打开任务的主机"
     },
     "listHeader": {
-      "computersHeading": "电脑"
+      "computersHeading": "电脑",
+      "localEngineHeading": "本机引擎"
     },
     "screen": {
       "pairingCheckFailed": "无法检查配对状态",
@@ -3258,7 +3259,8 @@
       "chooseComputer": "{{desktop}}，选择其他电脑",
       "more": "更多",
       "activity": "活动",
-      "sessions": "会话"
+      "sessions": "会话",
+      "projects": "项目"
     },
     "usage": {
       "active": "使用中",
@@ -3743,7 +3745,7 @@
       "sessionViewTitle": "以何种方式打开会话？",
       "skipNotifications": "暂不启用通知",
       "sessionViewLine": "你可以随时在“设置” → “聊天”中更改。",
-      "notificationsLine": "电脑空闲时，如果智能体已完成或需要你处理，Orca 的推送服务会通知这部手机",
+      "notificationsLine": "智能体完成或需要你处理时，Orca-M 会及时通知这部手机",
       "useChatUi": "使用聊天界面"
     }
   },
@@ -4160,6 +4162,7 @@
       "loadingTerminal": "正在加载终端",
       "noTabs": "没有打开的标签页",
       "noTabsStart": "启动智能体或终端",
+      "noTabsStartChat": "选择智能体开始对话",
       "terminalTakingLonger": "终端加载时间超出预期"
     },
     "agentChildRow": {
@@ -10647,7 +10650,7 @@
   "account": {
     "title": "账户",
     "signIn": {
-      "title": "登录 Orca",
+      "title": "登录 Orca-M",
       "apple": "使用 Apple 继续",
       "google": "使用 Google 继续",
       "github": "使用 GitHub 继续",
@@ -10693,7 +10696,7 @@
       "scan": "扫描二维码",
       "or": "或",
       "title": "你的智能体，\n就在手机上",
-      "message": "扫描电脑上 Orca 中的二维码，或直接登录"
+      "message": "扫描电脑上 Orca-M 中的二维码，或直接登录"
     },
     "workEmail": {
       "placeholder": "邮箱",

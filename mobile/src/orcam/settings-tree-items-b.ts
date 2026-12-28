@@ -26,33 +26,6 @@ export const ORCAM_SETTINGS_ITEMS_B: readonly OrcamSettingsItem[] = [
     route: '/orcam-settings/workspace'
   },
   {
-    id: 'terminal',
-    group: 'workspace',
-    icon: 'terminal',
-    titleZh: '终端',
-    titleEn: 'Terminal',
-    descriptionZh: '预测回显、手机按键行、字体字号、快捷命令、回滚与 PRoot Shell / 会话管理',
-    descriptionEn:
-      'Predictive echo, mobile keys, font, quick commands, scrollback and PRoot shell/sessions',
-    keywords: [
-      'terminal',
-      '终端',
-      'shell',
-      'pty',
-      'font',
-      '字体',
-      'keys',
-      '按键',
-      'keyboard',
-      'quick commands',
-      '快捷命令',
-      'scrollback',
-      '回滚',
-      'echo'
-    ],
-    route: '/terminal-settings'
-  },
-  {
     id: 'git',
     group: 'workspace',
     icon: 'git-review',
@@ -86,8 +59,8 @@ export const ORCAM_SETTINGS_ITEMS_B: readonly OrcamSettingsItem[] = [
     id: 'projects',
     group: 'workspace',
     icon: 'project-settings',
-    titleZh: '项目设置 Hub（8 子页）',
-    titleEn: 'Project Settings (8 pages)',
+    titleZh: '项目设置',
+    titleEn: 'Project Settings',
     descriptionZh:
       '通用、成员与仓库、密钥与环境、Hooks、工作树与格式化、信任、项目 MCP、GitHub 与 AI 食谱',
     descriptionEn:

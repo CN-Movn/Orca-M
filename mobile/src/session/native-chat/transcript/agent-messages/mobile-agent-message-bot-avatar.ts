@@ -29,6 +29,8 @@ function sameAvatarSource(
   switch (a.kind) {
     case 'mascot':
       return b.kind === 'mascot' && a.id === b.id && a.color === b.color && a.outfit === b.outfit
+    case 'orcam':
+      return b.kind === 'orcam' && a.preset === b.preset
     case 'image':
       return b.kind === 'image' && a.uri === b.uri
     case 'upload':
@@ -40,7 +42,7 @@ function sameAvatarSource(
         a.text === b.text
       )
     case 'text':
-      return b.kind === 'text' && a.text === b.text
+      return b.kind === 'text' && a.text === b.text && a.color === b.color
   }
 }
 

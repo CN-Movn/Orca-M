@@ -43,7 +43,9 @@ export function OrcamSkillsScreen() {
             setSkills(result.value.skills)
           }
         } else {
-          setError(t('orcam.skills.unavailable', '本机引擎暂不支持列出技能，请确认 orcad 已更新。'))
+          setError(
+            t('orcam.skills.unavailable', '本机引擎暂不支持列出技能，请确认已更新到最新版本。')
+          )
         }
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : String(reason))
@@ -90,24 +92,15 @@ export function OrcamSkillsScreen() {
         />
       }
     >
-      <SettingsSection
-        first
-        separatorInset={LIST_LEADING_INSET}
-        footer={t(
-          'orcam.skills.mcpFooter',
-          'MCP 服务器目录、添加、OAuth、Agent 与工作区开关均由本机 orcad 管理；项目级继承/覆盖在项目设置中配置。'
-        )}
-      >
+      <SettingsSection first separatorInset={LIST_LEADING_INSET}>
         <ListRow
           title={t('orcam.skills.mcpServers', 'MCP 服务器')}
-          subtitle={t('orcam.skills.mcpServersHint', '打开宿主 MCP 设置页（orcad 原生能力）')}
           leading={<OrcaMIcon name="integrations" size={19} color={colors.textSecondary} />}
           navigates
           onPress={() => router.push(`/h/${ORCAM_LOCAL_HOST_ID}/mcp`)}
         />
         <ListRow
           title={t('orcam.skills.projectMcp', '项目级 MCP 配置')}
-          subtitle={t('orcam.skills.projectMcpHint', '继承全局、项目覆盖或关闭')}
           leading={<OrcaMIcon name="projects" size={19} color={colors.textSecondary} />}
           navigates
           onPress={() =>
@@ -119,10 +112,6 @@ export function OrcamSkillsScreen() {
       <SettingsSection
         title={t('orcam.skills.localHeading', '本机技能')}
         separatorInset={LIST_LEADING_INSET}
-        footer={t(
-          'orcam.skills.localFooter',
-          '列表来自本机 orcad 的 skills.discover；本地技能包导入与删除可在智能体的 /skills 或桌面端完成，公网分享链接已裁剪。'
-        )}
       >
         <MobileSearchField
           value={query}
@@ -131,10 +120,7 @@ export function OrcamSkillsScreen() {
           style={{ marginHorizontal: 0 }}
         />
         {host.state !== 'connected' ? (
-          <ListRow
-            title={t('orcam.skills.offline', '正在等待本机 orcad 连接…')}
-            subtitle={t('orcam.skills.offlineHint', '连接后自动读取本机技能目录')}
-          />
+          <ListRow title={t('orcam.skills.offline', '正在等待本机引擎连接…')} />
         ) : loading && skills === null ? (
           <ListRow
             title={t('orcam.skills.loading', '正在扫描本机技能…')}
@@ -158,7 +144,7 @@ export function OrcamSkillsScreen() {
             subtitle={
               query.trim()
                 ? t('orcam.skills.noMatchHint', '换一个关键词或清除搜索')
-                : t('orcam.skills.emptyHint', '在项目 .agents / .claude 目录或主目录放置技能后刷新')
+                : t('orcam.skills.emptyHint', '放入项目技能目录后刷新即可')
             }
             wrapTitle
           />

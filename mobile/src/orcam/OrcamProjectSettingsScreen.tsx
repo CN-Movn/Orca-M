@@ -112,10 +112,7 @@ export function OrcamProjectSettingsScreen() {
         {page === 'mcp' ? <McpPage /> : null}
         {page === 'source-control' ? <SourceControlPage /> : null}
         <SettingsNote>
-          {t(
-            'orcam.projectSettings.localNote',
-            '桌面端第 9 项 Windows / WSL 运行时子页在 Android 本机 PRoot 模式下裁剪；以上偏好保存在本机配置，项目文件与 hooks 由 PRoot 内 orcad 执行。'
-          )}
+          {t('orcam.projectSettings.localNote', '以上偏好仅保存在本机。')}
         </SettingsNote>
       </SettingsScreen>
     )
@@ -123,23 +120,14 @@ export function OrcamProjectSettingsScreen() {
 
   return (
     <SettingsScreen
-      title={t('orcam.projectSettings.title', '项目设置 Hub（8 子页）')}
+      title={t('orcam.projectSettings.title', '项目设置')}
       onBack={() => router.back()}
     >
-      <SettingsSection
-        first
-        separatorInset={LIST_LEADING_INSET}
-        footer={t(
-          'orcam.projectSettings.hubFooter',
-          '与 Orca 桌面端项目设置对应的 8 个本机适用子页；图标、仓库成员与 MCP 配置在 PRoot 项目目录中生效。'
-        )}
-      >
+      <SettingsSection first separatorInset={LIST_LEADING_INSET}>
         {ORCAM_PROJECT_SETTING_PAGES.map((item) => (
           <ListRow
             key={item.id}
             title={t(`orcam.projectSettings.${item.id}.title`, item.titleZh)}
-            subtitle={t(`orcam.projectSettings.${item.id}.desc`, item.descriptionZh)}
-            subtitleLines={2}
             leading={
               <OrcaMIcon
                 name={
@@ -173,7 +161,6 @@ export function OrcamProjectSettingsScreen() {
       <SettingsSection>
         <ListRow
           title={t('orcam.projectSettings.openProjects', '打开项目与工作区')}
-          subtitle={t('orcam.projectSettings.openProjectsHint', '新建、克隆或打开本机 PRoot 项目')}
           navigates
           onPress={() => router.push('/orcam-projects')}
         />
@@ -189,7 +176,6 @@ function GeneralPage() {
       <PreferenceTextRow
         prefKey="projectDisplayName"
         title={t('orcam.projectSettings.general.displayName', '显示名称')}
-        subtitle={t('orcam.projectSettings.general.displayNameHint', '保存后用于项目标识')}
       />
       <PreferenceTextRow
         prefKey="projectIconColor"
@@ -213,25 +199,15 @@ function RepositoriesPage() {
   const t = useMobileTranslation()
   const router = useRouter()
   return (
-    <SettingsSection
-      first
-      footer={t(
-        'orcam.projectSettings.repositories.footer',
-        '桌面端多主机与远程仓库成员在本机模式收口为仅本机 PRoot 项目目录；添加与移除项目请在项目页完成。'
-      )}
-    >
+    <SettingsSection first>
       <ListRow
         title={t('orcam.projectSettings.repositories.open', '管理本机项目与仓库')}
-        subtitle={t('orcam.projectSettings.repositories.openHint', '打开、新建、克隆或移除项目')}
         navigates
         onPress={() => router.push('/orcam-projects')}
       />
       <ListRow
         title={t('orcam.projectSettings.repositories.location', '项目默认落盘目录')}
-        subtitle={t(
-          'orcam.projectSettings.repositories.locationHint',
-          '默认 /sdcard/Download；可在新建 / 克隆表单中切换父目录'
-        )}
+        value="/sdcard/Download"
       />
     </SettingsSection>
   )
@@ -240,13 +216,7 @@ function RepositoriesPage() {
 function SecretsPage() {
   const t = useMobileTranslation()
   return (
-    <SettingsSection
-      first
-      footer={t(
-        'orcam.projectSettings.secrets.footer',
-        '环境变量与 Secret 按 KEY=VALUE 校验后保存在本机偏好 / Android 安全存储；AWS Secrets Manager 与 1Password 通过 PRoot CLI 可用性检查。'
-      )}
-    >
+    <SettingsSection first>
       <PreferenceTextRow
         prefKey="projectEnvVars"
         title={t('orcam.projectSettings.secrets.envVars', '环境变量')}
@@ -320,13 +290,7 @@ function HooksPage() {
 function WorktreesPage() {
   const t = useMobileTranslation()
   return (
-    <SettingsSection
-      first
-      footer={t(
-        'orcam.projectSettings.worktrees.footer',
-        '工作树位置留空时沿用 PRoot 默认目录；Formatter 命令在 PRoot 内执行（stdin → stdout）。'
-      )}
-    >
+    <SettingsSection first>
       <PreferenceTextRow
         prefKey="projectWorktreeLocation"
         title={t('orcam.projectSettings.worktrees.location', '工作树位置')}
@@ -344,13 +308,7 @@ function WorktreesPage() {
 function TrustPage() {
   const t = useMobileTranslation()
   return (
-    <SettingsSection
-      first
-      footer={t(
-        'orcam.projectSettings.trust.footer',
-        '信任仓库后跳过智能体信任提示并加载 hooks；桌面浏览器配置文件 / Cookie / 扩展在本机模式裁剪，改用手机 WebView。'
-      )}
-    >
+    <SettingsSection first>
       <PreferenceChoiceRow
         prefKey="projectTrustMode"
         title={t('orcam.projectSettings.trust.mode', '智能体信任')}
@@ -367,13 +325,7 @@ function McpPage() {
   const t = useMobileTranslation()
   const router = useRouter()
   return (
-    <SettingsSection
-      first
-      footer={t(
-        'orcam.projectSettings.mcp.footer',
-        '项目级 .mcp.json 由 orcad 扫描；服务器登录、添加、启用与工作区范围在 MCP 页面管理。'
-      )}
-    >
+    <SettingsSection first>
       <PreferenceChoiceRow
         prefKey="projectMcpMode"
         title={t('orcam.projectSettings.mcp.mode', '项目 MCP 策略')}
@@ -385,10 +337,6 @@ function McpPage() {
       />
       <ListRow
         title={t('orcam.projectSettings.mcp.open', '打开 MCP 服务器')}
-        subtitle={t(
-          'orcam.projectSettings.mcp.openHint',
-          '管理本机 orcad MCP 目录、自定义服务器与 OAuth'
-        )}
         navigates
         onPress={() => router.push('/orcam-skills')}
       />
@@ -411,18 +359,10 @@ function SourceControlPage() {
         <PreferenceSwitchRow
           prefKey="projectSourceControlAi"
           title={t('orcam.projectSettings.sourceControl.ai', '显示源代码管理 AI 操作')}
-          subtitle={t(
-            'orcam.projectSettings.sourceControl.aiHint',
-            '生成提交信息、PR 详情、分支名、冲突解决与审阅回复'
-          )}
         />
         <PreferenceSwitchRow
           prefKey="projectForkSync"
           title={t('orcam.projectSettings.sourceControl.forkSync', '保持 Fork 同步')}
-          subtitle={t(
-            'orcam.projectSettings.sourceControl.forkSyncHint',
-            'fast-forward 同步上游 fork'
-          )}
         />
         <PreferenceSwitchRow
           prefKey="projectPrDraftByDefault"
@@ -430,13 +370,7 @@ function SourceControlPage() {
         />
       </SettingsSection>
       <SettingsSection>
-        <ListRow
-          title={t('orcam.projectSettings.sourceControl.githubAccount', 'GitHub 账号')}
-          subtitle={t(
-            'orcam.projectSettings.sourceControl.githubAccountHint',
-            '使用 PRoot 内 gh CLI 登录态；支持刷新账号'
-          )}
-        />
+        <ListRow title={t('orcam.projectSettings.sourceControl.githubAccount', 'GitHub 账号')} />
         <ListRow
           title={t('orcam.projectSettings.sourceControl.openGit', '打开 Git 与审查设置')}
           navigates

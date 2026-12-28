@@ -76,9 +76,7 @@ export function InstalledAgentCard({
           <ActivityIndicator size="small" color={colors.textSecondary} />
         ) : null}
       </View>
-      <Text style={styles.agentMeta}>
-        {t('orcam.agents.unifiedSource', 'orcad 原生识别 · 权限继承全局')}
-      </Text>
+      <Text style={styles.agentMeta}>{t('orcam.agents.unifiedSource', '本机已识别')}</Text>
       <View style={styles.agentActions}>
         <Pressable
           accessibilityRole="button"
@@ -120,7 +118,7 @@ export function InstalledAgentCard({
         <View style={styles.manualNote}>
           <OrcaMIcon name="alert" size={13} color={colors.statusAmber} />
           <Text style={styles.manualNoteText}>
-            {t('orcam.agents.manualUpdate', '该 CLI 需要在 PRoot 终端中手动更新')}
+            {t('orcam.agents.manualUpdate', '请在智能体设置中手动更新')}
           </Text>
         </View>
       ) : null}

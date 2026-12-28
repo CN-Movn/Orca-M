@@ -327,7 +327,7 @@ function RemoteHostSettingsScreen() {
           sortHostsByLastConnected(catalog).map((item) => <HostRow key={item.id} host={item} />)
         ) : localMode ? (
           <SettingsEmptyRow>
-            {t('orcam.host.awaitingPairing', '正在等待本机 orcad 运行时配对信息…')}
+            {t('orcam.host.awaitingPairing', '正在等待本机引擎连接…')}
           </SettingsEmptyRow>
         ) : (
           <SettingsEmptyRow>

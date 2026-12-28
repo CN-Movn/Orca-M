@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { persistMirrored } from './mirrored-storage-keys'
 import type { AgentLaunchSurface } from '../../../src/shared/agent-launch/contracts/agent-launch-surface'
 import { isNativeChatSupportedAgent } from '../../../src/shared/native-chat/native-chat-agent-support'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import { PAGE_STORAGE_MAX_VALUE_CHARS } from '../mobile-web-shell/page-storage/page-storage-keys'
 
 export type MobileSessionView = 'terminal' | 'chat'
@@ -33,6 +34,9 @@ type DefaultSessionViewPreference = {
 }
 
 export async function readDefaultSessionViewPreference(): Promise<DefaultSessionViewPreference> {
+  if (isLocalOnlyMode()) {
+    return { value: 'chat', loaded: true, hasStoredValue: true }
+  }
   await defaultViewWriteBarrier
   try {
     const raw = await AsyncStorage.getItem(DEFAULT_SESSION_VIEW_KEY)
@@ -47,6 +51,9 @@ export async function readDefaultSessionViewPreference(): Promise<DefaultSession
 }
 
 export async function loadDefaultSessionView(): Promise<MobileSessionView> {
+  if (isLocalOnlyMode()) {
+    return 'chat'
+  }
   return (await readDefaultSessionViewPreference()).value ?? DEFAULT_SESSION_VIEW
 }
 
@@ -57,17 +64,24 @@ export async function hostViewModeForNewAgentTab(
   if (!isNativeChatSupportedAgent(agent)) {
     return undefined
   }
+  if (isLocalOnlyMode()) {
+    return 'chat'
+  }
   return (await loadDefaultSessionView()) === 'chat' ? 'chat' : undefined
 }
 
 export function saveDefaultSessionView(view: MobileSessionView): Promise<void> {
-  return enqueueDefaultViewWrite(() => persistMirrored(DEFAULT_SESSION_VIEW_KEY, view))
+  const next = isLocalOnlyMode() ? 'chat' : view
+  return enqueueDefaultViewWrite(() => persistMirrored(DEFAULT_SESSION_VIEW_KEY, next))
 }
 
 export const NEW_AGENT_SURFACE_KEY = 'orca:newAgentSurface'
 
 /** An unset launch pick inherits the host's defaults. */
 export async function loadNewAgentSurface(): Promise<AgentLaunchSurface | null> {
+  if (isLocalOnlyMode()) {
+    return 'chat'
+  }
   await defaultViewWriteBarrier
   try {
     const raw = await AsyncStorage.getItem(NEW_AGENT_SURFACE_KEY)
@@ -78,17 +92,22 @@ export async function loadNewAgentSurface(): Promise<AgentLaunchSurface | null> 
 }
 
 export function saveNewAgentSurface(surface: AgentLaunchSurface | null): Promise<void> {
-  return enqueueDefaultViewWrite(() => persistMirrored(NEW_AGENT_SURFACE_KEY, surface))
+  const next = isLocalOnlyMode() ? 'chat' : surface
+  return enqueueDefaultViewWrite(() => persistMirrored(NEW_AGENT_SURFACE_KEY, next))
 }
 
 export async function loadSettingsDefaultSessionView(): Promise<MobileSessionView> {
+  if (isLocalOnlyMode()) {
+    return 'chat'
+  }
   return (await loadNewAgentSurface()) ?? loadDefaultSessionView()
 }
 
 export function saveSettingsDefaultSessionView(view: MobileSessionView): Promise<void> {
+  const next = isLocalOnlyMode() ? 'chat' : view
   return enqueueDefaultViewWrite(async () => {
-    await persistMirrored(NEW_AGENT_SURFACE_KEY, view)
-    await persistMirrored(DEFAULT_SESSION_VIEW_KEY, view)
+    await persistMirrored(NEW_AGENT_SURFACE_KEY, next)
+    await persistMirrored(DEFAULT_SESSION_VIEW_KEY, next)
   })
 }
 

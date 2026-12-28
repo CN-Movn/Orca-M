@@ -4,7 +4,7 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { MobileConnectorLogo } from '../../bots/connectors/MobileConnectorSourceIcon'
-import { OrcaLogo } from '../../components/icons/OrcaLogo'
+import { OrcaMAppLogo } from '../../orcam/ui/orcam-icon-adapter'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { pressedStyle, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -104,9 +104,9 @@ export function AccountSignInScreen() {
       }
     >
       <View style={styles.space} />
-      <OrcaLogo size={38} />
+      <OrcaMAppLogo size={38} />
       <Text style={[text.title, text.centred, styles.title]} accessibilityRole="header">
-        {t('account.signIn.title', 'Sign in to Orca')}
+        {t('account.signIn.title', 'Sign in to Orca-M')}
       </Text>
       {/* Room for the message is always there, so nothing moves when it appears. */}
       <View style={[styles.space, { minHeight: PROBLEM_HEIGHT * fontScale }]}>

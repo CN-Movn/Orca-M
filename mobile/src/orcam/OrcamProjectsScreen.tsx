@@ -5,7 +5,7 @@ import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { LIST_LEADING_INSET, ListRow } from '../components/list/ListGroup'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { SettingsNote, SettingsScreen, SettingsSection } from '../settings/settings-screen-frame'
+import { SettingsScreen, SettingsSection } from '../settings/settings-screen-frame'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useHostClient } from '../transport/connection/host-client-hooks'
 import {
@@ -110,7 +110,7 @@ export function OrcamProjectsScreen() {
   return (
     <>
       <SettingsScreen
-        title={t('orcam.projects.title', '项目与工作区')}
+        title={t('orcam.projects.title', '项目')}
         onBack={() => router.back()}
         trailing={
           <NavBarButton
@@ -122,15 +122,7 @@ export function OrcamProjectsScreen() {
           />
         }
       >
-        <SettingsSection
-          first
-          separatorInset={LIST_LEADING_INSET}
-          footer={t(
-            'orcam.projects.storageNote',
-            '项目与克隆仓库默认保存到 {{dir}}（可在表单中切换父目录）；系统运行数据保留在 App 内部安全存储。',
-            { dir: defaultProjectsRoot }
-          )}
-        >
+        <SettingsSection first separatorInset={LIST_LEADING_INSET}>
           <ListRow
             title={t('orcam.projects.defaultRoot', '项目默认父目录')}
             value={defaultProjectsRoot}
@@ -160,16 +152,9 @@ export function OrcamProjectsScreen() {
         <SettingsSection
           title={t('orcam.projects.listHeading', '本机项目')}
           separatorInset={LIST_LEADING_INSET}
-          footer={t(
-            'orcam.projects.listFooter',
-            '点击项目打开本机 Orca-M 工作区；项目匹配与工作树由 orcad 管理。'
-          )}
         >
           {!connected ? (
-            <ListRow
-              title={t('orcam.projects.offline', '正在等待本机 orcad 连接…')}
-              subtitle={t('orcam.projects.offlineHint', '连接后自动读取项目列表')}
-            />
+            <ListRow title={t('orcam.projects.offline', '正在等待本机引擎连接…')} />
           ) : loading && repos === null ? (
             <ListRow
               title={t('orcam.projects.loading', '正在读取项目…')}
@@ -203,19 +188,13 @@ export function OrcamProjectsScreen() {
               title={t('orcam.projects.empty', '还没有项目')}
               subtitle={t(
                 'orcam.projects.emptyHint',
-                '使用上方「新建项目」或「克隆 GitHub 仓库」开始，默认保存到 /sdcard/Download'
+                '使用上方「新建项目」或「克隆 GitHub 仓库」开始'
               )}
-              subtitleLines={3}
+              subtitleLines={2}
               wrapTitle
             />
           )}
         </SettingsSection>
-        <SettingsNote>
-          {t(
-            'orcam.projects.projectSettingsHint',
-            '需要配置项目 Hooks、密钥、MCP 或 Formatter？前往 设置 → 项目设置 Hub。'
-          )}
-        </SettingsNote>
       </SettingsScreen>
       <BottomDrawer
         visible={drawer !== null && flow.page !== null}

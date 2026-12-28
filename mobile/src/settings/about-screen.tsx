@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Pressable, View, Text } from 'react-native'
 import { Globe } from 'lucide-react-native'
 import Svg, { Path } from 'react-native-svg'
-import { OrcaLogo } from '../components/icons/OrcaLogo'
+import { OrcaMAppLogo } from '../orcam/ui/orcam-icon-adapter'
 import { LIST_LEADING_INSET, ListRow } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { spacing, type, typography } from '../theme/mobile-theme'
@@ -56,7 +56,7 @@ export default function AboutScreen({
   return (
     <SettingsScreen title={t('settings.aboutScreen.title', 'About')} onBack={onBack}>
       <View style={styles.brand}>
-        <OrcaLogo size={28} />
+        <OrcaMAppLogo size={28} />
         <Text style={styles.brandName}>
           {isLocalOnlyMode() ? getLocalBrandConfig().appName : 'Orca'}
         </Text>
