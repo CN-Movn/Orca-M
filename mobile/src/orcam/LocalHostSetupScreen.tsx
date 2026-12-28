@@ -10,6 +10,7 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalHostState } from './local-host-bridge'
 import { getLocalBrandConfig } from './local-mode-config'
 import { retryLocalRuntime, useLocalRuntimeSnapshot } from './local-runtime'
+import { OrcaMAppLogo } from './ui/orcam-icon-adapter'
 
 export function localProgressFraction(progress: number | null): number | null {
   if (progress === null || !Number.isFinite(progress)) {
@@ -95,7 +96,7 @@ export function LocalHostSetupScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.brand}>
           <View style={styles.brandTile}>
-            <Text style={styles.brandMark}>M</Text>
+            <OrcaMAppLogo size={44} />
           </View>
           <Text style={styles.brandName}>{brand.appName}</Text>
           <Text style={styles.hostName}>{brand.localHostTitle}</Text>
@@ -177,7 +178,9 @@ export function LocalHostSetupScreen() {
             </View>
           )}
           <Text style={styles.footnote}>
-            {t('orcam.setup.footnote', '本机运行，无需扫码或远程电脑')}
+            {t('orcam.setup.footnote', '本机运行，无需扫码或远程电脑 · 项目默认保存到 {{dir}}', {
+              dir: brand.defaultProjectDir
+            })}
           </Text>
         </View>
       </ScrollView>
@@ -204,7 +207,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderWidth: 1,
     borderColor: colors.borderSubtle
   },
-  brandMark: { ...type.pageTitle, color: colors.textPrimary },
   brandName: { ...type.sectionHeaderProminent, color: colors.textPrimary, marginTop: spacing.sm },
   hostName: { ...type.meta, color: colors.textMuted },
   center: {

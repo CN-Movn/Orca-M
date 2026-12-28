@@ -17,7 +17,7 @@ import { useAgentListRowActions } from '../agents/use-agent-list-row-actions'
 import { useOpenMobileAutomations } from '../automations/use-open-mobile-automations'
 import { spacing } from '../theme/mobile-theme'
 import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
-import { retryLocalRuntime } from '../orcam/local-runtime'
+import { retryLocalRuntime, useLocalRuntimeSnapshot } from '../orcam/local-runtime'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import {
   useDisconnectHostClient,
@@ -66,6 +66,10 @@ export function MobileHomeScreen() {
   // A list that could not be read is empty too, but not proof that nothing is paired.
   const atStart = signInFirst && data.hostCatalogAuthoritative && data.hostCatalog.length === 0
   const { sortedHosts, applyAgentActivity } = data
+  const localRuntime = useLocalRuntimeSnapshot()
+  const hostProblems =
+    sortedHosts.filter((host) => data.hostStates[host.id] === 'auth-failed').length +
+    (localRuntime.hostState.phase === 'error' || localRuntime.status === 'error' ? 1 : 0)
   useHomeSparePage(data.hostCatalogLoaded ? sortedHosts.map((host) => host.id) : [])
   const insets = useSafeAreaInsets()
   const openMobileHostEdit = useOpenMobileHostEdit()
@@ -370,6 +374,7 @@ export function MobileHomeScreen() {
               agentsBadge={data.agentsNeedingYou.length}
               botsBadge={data.botAsks}
               activityBadge={data.activityNeedsYou}
+              problemCount={hostProblems}
               connectedHosts={data.connectedHosts}
               onSelect={selectTab}
             />

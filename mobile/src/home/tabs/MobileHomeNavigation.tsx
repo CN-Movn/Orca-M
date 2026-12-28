@@ -9,10 +9,16 @@ import { useConnectedHostPicker } from '../../host-catalog/selection/use-connect
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useOpenMobileTasks } from '../../tasks/use-open-mobile-tasks'
 import { lastVisitedHostId } from '../../worktree/navigation/last-visited-worktree-by-host'
+import {
+  resolveTabNotificationDot,
+  type NotificationDotSignal
+} from '../../orcam/notification-dots'
 import { HOME_BAR_SLOTS, useHomeTabOrder } from './home-tab-order'
 import type { HomeBarItemId, HomeTabId } from './home-tabs'
 import { HomeMoreSheet } from './HomeMoreSheet'
-import { MobileHomeTabBar, type HomeTabBadges } from './MobileHomeTabBar'
+import { MobileHomeTabBar, type HomeTabBadges, type HomeTabSignals } from './MobileHomeTabBar'
+
+type DeferredMoreItem = 'tasks' | 'settings' | 'artifacts' | 'skills' | 'projects' | 'engine'
 
 /** Home's tab bar, its More sheet, and what each destination opens. */
 export function MobileHomeNavigation(props: {
@@ -22,16 +28,19 @@ export function MobileHomeNavigation(props: {
   agentsBadge: number
   botsBadge: number
   activityBadge: number
+  /** Errors, broken connections or failed local runtime. */
+  problemCount?: number
   connectedHosts: HostProfile[]
   onSelect: (tab: HomeTabId) => void
 }) {
   const { agentsBadge, botsBadge, activityBadge, connectedHosts, onSelect } = props
+  const problemCount = props.problemCount ?? 0
   const t = useMobileTranslation()
   const router = useRouter()
   const order = useHomeTabOrder()
   const [moreOpen, setMoreOpen] = useState(false)
   const afterMore = useRef<{
-    id: 'tasks' | 'settings' | 'artifacts'
+    id: DeferredMoreItem
     hostIds: string
     offer: ArtifactOffer
   } | null>(null)
@@ -53,6 +62,32 @@ export function MobileHomeNavigation(props: {
     () => ({ agents: agentsBadge, bots: botsBadge, activity: activityBadge }),
     [agentsBadge, botsBadge, activityBadge]
   )
+  const signals = useMemo<HomeTabSignals>(() => {
+    const signal = (
+      tab: HomeBarItemId,
+      input: Parameters<typeof resolveTabNotificationDot>[1]
+    ): NotificationDotSignal => resolveTabNotificationDot(tab, input)
+    return {
+      feed: signal('feed', { problems: problemCount }),
+      bots: signal('bots', {
+        problems: problemCount,
+        needsYou: botsBadge,
+        seen: props.active === 'bots'
+      }),
+      agents: signal('agents', {
+        problems: problemCount,
+        needsYou: agentsBadge,
+        seen: props.active === 'agents'
+      }),
+      activity: signal('activity', {
+        problems: problemCount,
+        needsYou: activityBadge,
+        seen: props.active === 'activity'
+      }),
+      // Projects and More never draw a dot.
+      projects: 'none'
+    }
+  }, [agentsBadge, activityBadge, botsBadge, problemCount, props.active])
 
   const showArtifacts = (offer: ArtifactOffer) => {
     const unavailable = () => {
@@ -87,10 +122,16 @@ export function MobileHomeNavigation(props: {
     [props.focused, props.active, hostIds]
   )
 
-  const open = (id: HomeBarItemId | 'settings') => {
+  const open = (id: HomeBarItemId | 'settings' | 'engine') => {
     const request = ++navigationRequest.current
     if (id === 'settings') {
       router.push('/settings')
+    } else if (id === 'engine') {
+      router.push('/host-settings')
+    } else if (id === 'projects') {
+      router.push('/orcam-projects')
+    } else if (id === 'skills') {
+      router.push('/orcam-skills')
     } else if (id === 'tasks') {
       if (connectedHosts.length === 0) {
         Alert.alert(t('home.more.tasksNeedsComputer', 'Connect a computer to see its tasks'))
@@ -120,8 +161,15 @@ export function MobileHomeNavigation(props: {
   }
 
   const openFromMore = useCallback(
-    (id: HomeBarItemId | 'settings') => {
-      if (id === 'settings' || id === 'tasks' || id === 'artifacts') {
+    (id: HomeBarItemId | 'settings' | 'engine') => {
+      if (
+        id === 'settings' ||
+        id === 'tasks' ||
+        id === 'artifacts' ||
+        id === 'skills' ||
+        id === 'projects' ||
+        id === 'engine'
+      ) {
         // A picker, alert or screen follows, and iOS can't present it over the sheet.
         afterMore.current = { id, hostIds, offer: currentOffer.current }
       } else {
@@ -140,6 +188,7 @@ export function MobileHomeNavigation(props: {
         active={props.active}
         bottomInset={props.bottomInset}
         badges={badges}
+        signals={signals}
         moreOpen={moreOpen}
         onSelect={open}
         onMore={() => {
@@ -153,13 +202,21 @@ export function MobileHomeNavigation(props: {
         active={props.active}
         bottomInset={props.bottomInset}
         badges={badges}
+        signals={signals}
         showArtifacts={artifactsInBar || artifacts.offer.hosts.length > 0}
         onOpen={openFromMore}
         onClose={closeMore}
         onAfterClose={() => {
           const next = afterMore.current
           afterMore.current = null
-          if (next && next.id !== 'settings' && next.hostIds !== hostIds) {
+          if (
+            next &&
+            next.id !== 'settings' &&
+            next.id !== 'skills' &&
+            next.id !== 'projects' &&
+            next.id !== 'engine' &&
+            next.hostIds !== hostIds
+          ) {
             Alert.alert(t('home.more.hostsChanged', 'Connected computers changed. Try again.'))
           } else if (next?.id === 'artifacts' && next.offer.hosts.length > 0) {
             showArtifacts(next.offer)

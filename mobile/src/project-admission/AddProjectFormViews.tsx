@@ -17,6 +17,7 @@ import { spacing, typography } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { isGitAccessFailure } from '../../../src/shared/git/remotes/git-access-failure'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import type { AddProjectFlow } from './use-add-project-flow'
 
 function elapsedLabel(ms: number): string {
@@ -55,8 +56,9 @@ export function CloneRepositoryView<Tag>(props: { flow: AddProjectFlow<Tag>; sub
   const { flow } = props
   const form = flow.cloneForm
   const { job, check } = form
+  const localMode = isLocalOnlyMode()
   const home = flow.hostPlaces?.home ?? null
-  const shown = (path: string) => hostHomeRelativePath(path, home)
+  const shown = (path: string) => (localMode ? path : hostHomeRelativePath(path, home))
   const elapsed = useElapsed(job.status === 'cloning' ? job.startedAt : null)
   const free = check?.status === 'checked' && check.check.status === 'free'
   // Where the clone lands, spelled as the computer spells paths.
@@ -228,6 +230,14 @@ export function CloneRepositoryView<Tag>(props: { flow: AddProjectFlow<Tag>; sub
           {t('projectAdmission.clonesTo', 'Clones to {{path}}', { path: shown(clonePath) })}
         </SettingsNote>
       ) : null}
+      {localMode ? (
+        <SettingsNote>
+          {t(
+            'projectAdmission.localStorageNote',
+            '系统运行数据保留在 App 内部安全存储；克隆的项目文件保存到所选父目录。'
+          )}
+        </SettingsNote>
+      ) : null}
     </>
   )
 }
@@ -238,7 +248,9 @@ export function NewRepositoryView<Tag>(props: { flow: AddProjectFlow<Tag>; subti
   const fieldStyles = useThemedStyles(groupFieldStylesSheet)
   const { flow } = props
   const form = flow.createForm
+  const localMode = isLocalOnlyMode()
   const home = flow.hostPlaces?.home ?? null
+  const shown = (path: string) => (localMode ? path : hostHomeRelativePath(path, home))
   const ready = form.name.trim() !== '' && form.parent !== null
   const createPath =
     form.parent && form.name.trim() && flow.hostPlaces
@@ -281,7 +293,7 @@ export function NewRepositoryView<Tag>(props: { flow: AddProjectFlow<Tag>; subti
         <ListRow
           key="in"
           title={t('projectAdmission.in', 'In')}
-          value={form.parent ? hostHomeRelativePath(form.parent, home) : undefined}
+          value={form.parent ? shown(form.parent) : undefined}
           navigates
           disabled={!form.parent || form.creating}
           onPress={() => flow.go('createIn')}
@@ -294,8 +306,16 @@ export function NewRepositoryView<Tag>(props: { flow: AddProjectFlow<Tag>; subti
       ) : createPath ? (
         <SettingsNote>
           {t('projectAdmission.createsWithGit', 'Creates {{path}} with Git.', {
-            path: hostHomeRelativePath(createPath, home)
+            path: shown(createPath)
           })}
+        </SettingsNote>
+      ) : null}
+      {localMode ? (
+        <SettingsNote>
+          {t(
+            'projectAdmission.localStorageNote',
+            '系统运行数据保留在 App 内部安全存储；项目文件保存到所选父目录。'
+          )}
         </SettingsNote>
       ) : null}
     </>

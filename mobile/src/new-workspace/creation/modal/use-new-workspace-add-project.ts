@@ -44,6 +44,7 @@ export function useNewWorkspaceAddProject(args: {
   visible: boolean
   client: RpcClient | null
   hostId: string | undefined
+  defaultParentOverride?: string | null
   hostCapabilities: readonly string[] | undefined
   serverClients: ReadonlyMap<ExecutionHostId, RpcClient> | undefined
   hostLabelById: ReadonlyMap<ExecutionHostId, string> | undefined
@@ -87,6 +88,7 @@ export function useNewWorkspaceAddProject(args: {
   const { drawerView, transitionDrawer, admitRepo, relist, hostId } = args
   const flow = useAddProjectFlow({
     hosts,
+    defaultParentOverride: args.defaultParentOverride,
     onAdded: (repo, host, _tag, current) => {
       // A clone that lands after another add opened is listed, but doesn't take the pick from what the user chose since.
       if (current) {

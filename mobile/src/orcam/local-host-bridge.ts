@@ -99,14 +99,23 @@ export function resolveLocalHostAdapter(env?: LocalHostEnv): LocalHostNativeAdap
 function normalizeStoragePaths(raw: unknown): LocalHostStoragePaths {
   const fallback = getLocalBrandConfig().defaultProjectDir
   if (!isRecord(raw)) {
-    return { defaultProjectDir: fallback }
+    return { defaultProjectsRoot: fallback, defaultProjectDir: fallback }
   }
-  const paths: LocalHostStoragePaths = { defaultProjectDir: fallback }
+  const paths: LocalHostStoragePaths = {
+    defaultProjectsRoot: fallback,
+    defaultProjectDir: fallback
+  }
   for (const [key, value] of Object.entries(raw)) {
     if (typeof value === 'string') {
       paths[key] = value
     }
   }
+  const root =
+    (typeof raw.defaultProjectsRoot === 'string' && raw.defaultProjectsRoot.trim()) ||
+    (typeof raw.defaultProjectDir === 'string' && raw.defaultProjectDir.trim()) ||
+    fallback
+  paths.defaultProjectsRoot = root
+  paths.defaultProjectDir = paths.defaultProjectDir?.trim() || root
   return paths
 }
 

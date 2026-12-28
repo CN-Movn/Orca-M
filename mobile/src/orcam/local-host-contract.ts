@@ -54,6 +54,9 @@ export type LocalHostStoragePaths = {
   runtimeDir?: string
   rootfsDir?: string
   orcadDataDir?: string
+  /** OrcaMLocalHost contract: default parent for new/cloned projects, `/sdcard/Download`. */
+  defaultProjectsRoot?: string
+  /** Legacy alias kept so older native modules still resolve the same root. */
   defaultProjectDir?: string
   [key: string]: string | undefined
 }

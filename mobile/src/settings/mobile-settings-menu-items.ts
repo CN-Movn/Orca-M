@@ -45,9 +45,9 @@ export function mobileSettingsMenuGroups({
         },
         {
           id: 'localAgents',
-          label: t('orcam.menu.agents', 'Agent 管理与更新'),
+          label: t('orcam.menu.agents', '智能体'),
           icon: Bot,
-          onPress: () => push('/orcam-local-agents')
+          onPress: () => push('/orcam-agents')
         }
       ]
     : [

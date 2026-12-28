@@ -193,6 +193,7 @@ describe('LocalHostBridge with the native OrcaMLocalHost adapter', () => {
     expect(restarted.orcadPid).toBe(5000)
     expect(await bridge.getStoragePaths()).toEqual({
       runtimeDir: '/data/orcam/runtime',
+      defaultProjectsRoot: '/sdcard/Download',
       defaultProjectDir: '/sdcard/Download'
     })
 
@@ -260,6 +261,7 @@ describe('mock local host adapter for development fallback and direct debug mode
     expect(stopped.pairing).toBeNull()
 
     const paths = await bridge.getStoragePaths()
+    expect(paths.defaultProjectsRoot).toBe('/sdcard/Download')
     expect(paths.defaultProjectDir).toBe('/sdcard/Download')
     unsubscribe()
   })

@@ -5,12 +5,14 @@ import { createListenerSet } from '../../../../src/shared/collections/listener-s
 /** Everything the owner can place after Feed, in the default order. */
 export const HOME_DESTINATIONS = [
   'bots',
-  'agents',
+  'projects',
   'activity',
+  'agents',
   'usage',
   'automations',
   'tasks',
-  'artifacts'
+  'artifacts',
+  'skills'
 ] as const
 export type HomeDestinationId = (typeof HOME_DESTINATIONS)[number]
 
@@ -44,7 +46,28 @@ export function withListedOrder(
   return order.map((id) => (listed.includes(id) ? listed[at++]! : id))
 }
 
+/** Moves one destination by `delta` (-1 up, +1 down), clamped to the list bounds. */
+export function moveHomeDestination(
+  order: readonly HomeDestinationId[],
+  id: HomeDestinationId,
+  delta: number
+): HomeDestinationId[] {
+  const index = order.indexOf(id)
+  if (index === -1 || delta === 0) {
+    return [...order]
+  }
+  const target = Math.max(0, Math.min(order.length - 1, index + delta))
+  if (target === index) {
+    return [...order]
+  }
+  const next = [...order]
+  next.splice(index, 1)
+  next.splice(target, 0, id)
+  return next
+}
+
 export const isDefaultHomeTabOrder = (order: readonly HomeDestinationId[]): boolean =>
+  order.length === HOME_DESTINATIONS.length &&
   order.every((id, index) => id === HOME_DESTINATIONS[index])
 
 let current: readonly HomeDestinationId[] = HOME_DESTINATIONS

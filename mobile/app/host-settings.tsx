@@ -35,8 +35,12 @@ import {
 } from '../src/transport/connection/connection-health'
 import { mobileConnectionPathLabel } from '../src/transport/connection/mobile-connection-path-label'
 import { hostEndpointLabel } from '../src/transport/hosts/host-endpoint-label'
-import { LocalRuntimeSettingsScreen } from '../src/orcam/LocalRuntimeSettingsScreen'
-import { isLocalOnlyMode } from '../src/orcam/local-mode-config'
+import { LocalRuntimeCard } from '../src/orcam/LocalRuntimeCard'
+import {
+  getLocalBrandConfig,
+  isLocalOnlyMode,
+  isRemoteOnlyFeatureHidden
+} from '../src/orcam/local-mode-config'
 
 function useHostStatus(host: HostCatalogEntry) {
   const t = useMobileTranslation()
@@ -114,6 +118,7 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
   const router = useRouter()
   const navigation = useNavigation()
   const colors = useMobileColors()
+  const localMode = isLocalOnlyMode()
   const clients = useRpcClientContext()
   const queryClient = useQueryClient()
   const edit = useOpenMobileHostEdit()
@@ -189,10 +194,16 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
           <ListRow title={t('common.retry', 'Retry')} accent disabled={removing} onPress={retry} />
         ) : verdict.kind === 'auth-failed' ? (
           <ListRow
-            title={t('components.desktopLinkPairing.repair', 'Pair again')}
+            title={
+              localMode
+                ? t('hostScreen.hostListActionSheetActions.reconnect', 'Reconnect')
+                : t('components.desktopLinkPairing.repair', 'Pair again')
+            }
             accent
             disabled={removing}
-            onPress={() => router.push('/pair-scan')}
+            onPress={() =>
+              localMode ? void clients.forceReconnect?.(id) : router.push('/pair-scan')
+            }
           />
         ) : (
           <ListRow
@@ -228,23 +239,25 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
           />
         ) : null}
       </SettingsSection>
-      <SettingsSection>
-        <ListRow
-          title={t('host.edit.removeComputer', 'Remove computer')}
-          destructive
-          leading={removing ? <ActivityIndicator /> : <Trash2 size={18} color={colors.statusRed} />}
-          disabled={removing}
-          onPress={() => setConfirm(true)}
-        />
-      </SettingsSection>
+      <LocalRuntimeCard />
+      {localMode ? null : (
+        <SettingsSection>
+          <ListRow
+            title={t('host.edit.removeComputer', 'Remove computer')}
+            destructive
+            leading={
+              removing ? <ActivityIndicator /> : <Trash2 size={18} color={colors.statusRed} />
+            }
+            disabled={removing}
+            onPress={() => setConfirm(true)}
+          />
+        </SettingsSection>
+      )}
     </SettingsScreen>
   )
 }
 
 export default function HostSettingsScreen() {
-  if (isLocalOnlyMode()) {
-    return <LocalRuntimeSettingsScreen />
-  }
   return <RemoteHostSettingsScreen />
 }
 
@@ -283,9 +296,14 @@ function RemoteHostSettingsScreen() {
   if (host) {
     return <HostDetails key={host.id} host={host} retry={refresh} />
   }
+  const localMode = isLocalOnlyMode()
   return (
     <SettingsScreen
-      title={t('diagnostics.useTroubleshootDiagnostics.hosts', 'Hosts')}
+      title={
+        localMode
+          ? getLocalBrandConfig().localHostTitle
+          : t('diagnostics.useTroubleshootDiagnostics.hosts', 'Hosts')
+      }
       onBack={() => router.back()}
     >
       <SettingsSection first separatorInset={LIST_LEADING_INSET}>
@@ -307,13 +325,18 @@ function RemoteHostSettingsScreen() {
           </SettingsEmptyRow>
         ) : catalog.length ? (
           sortHostsByLastConnected(catalog).map((item) => <HostRow key={item.id} host={item} />)
+        ) : localMode ? (
+          <SettingsEmptyRow>
+            {t('orcam.host.awaitingPairing', '正在等待本机 orcad 运行时配对信息…')}
+          </SettingsEmptyRow>
         ) : (
           <SettingsEmptyRow>
             {t('app.terminalSettings.noComputers', 'No computers paired yet.')}
           </SettingsEmptyRow>
         )}
       </SettingsSection>
-      {!id ? (
+      {localMode ? <LocalRuntimeCard /> : null}
+      {!id && !isRemoteOnlyFeatureHidden('qrPairing') ? (
         <SettingsSection>
           <ListRow
             title={t('home.computers.pairComputer', 'Pair a computer')}

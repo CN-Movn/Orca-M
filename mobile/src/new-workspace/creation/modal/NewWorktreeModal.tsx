@@ -44,6 +44,9 @@ import {
 import { useNewWorkspaceAddProject } from './use-new-workspace-add-project'
 import { groupRunTarget, useGroupWorkspaceCreate } from './use-new-workspace-group-target'
 import { resolveFormHost, formHostRepos } from './new-workspace-form-host'
+import { isLocalOnlyMode, ORCAM_LOCAL_HOST_ID } from '../../../orcam/local-mode-config'
+import { resolveDefaultProjectsRoot } from '../../../orcam/orcam-project-path'
+import { useLocalStoragePaths } from '../../../orcam/LocalRuntimeCard'
 
 export function NewWorktreeModal(props: NewWorktreeModalProps) {
   // A reconnect swaps clients. Keep the form on the same host until the modal closes.
@@ -79,10 +82,16 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
   const { repos, selectedRepo, lockAutoSelection, lockWith } = repoCatalog
   const navigation = useNewWorktreeDrawerNavigation(visible)
   // A folder's form adds to that folder's repos only, so it offers no new project.
+  const localStoragePaths = useLocalStoragePaths()
+  const localDefaultParent =
+    isLocalOnlyMode() && hostId === ORCAM_LOCAL_HOST_ID
+      ? resolveDefaultProjectsRoot(localStoragePaths ?? undefined)
+      : null
   const addProject = useNewWorkspaceAddProject({
     visible: visible && !folderLaunch,
     client: desktopClient,
     hostId,
+    defaultParentOverride: localDefaultParent,
     hostCapabilities: folderLaunch ? undefined : props.hostCapabilities,
     serverClients,
     hostLabelById,

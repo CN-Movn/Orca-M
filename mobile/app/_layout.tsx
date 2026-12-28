@@ -26,6 +26,7 @@ import { RpcClientProvider } from '../src/transport/connection/client-context'
 import { OrcaQueryProvider } from '../src/query/orca-query-provider'
 import { LocalHostBootstrap } from '../src/orcam/LocalHostBootstrap'
 import { isRemoteOnlyFeatureHidden } from '../src/orcam/local-mode-config'
+import { runOrcamLaunchUpdateCheck } from '../src/orcam/orcam-update-policy'
 import { getNotificationNavigationTarget } from '../src/notifications/navigation/notification-routing'
 import { useOpenNotificationRoute } from '../src/notifications/navigation/use-open-notification-route'
 import {
@@ -173,6 +174,10 @@ export default function RootLayout() {
   useEffect(() => startPushTokenSync(), [])
   // Cold start, then foreground and timer checks on the desktop updater's cadence.
   useEffect(() => appUpdateChecker.start(), [])
+  // Orca-M GitHub Release policy: daily or every launch, chosen in Settings → Local Engine & Updates.
+  useEffect(() => {
+    void runOrcamLaunchUpdateCheck()
+  }, [])
   useEffect(() => startAndroidForegroundPushPresentation(), [])
   useEffect(() => startJsStallWatch(), [])
   useEffect(() => phoneAccount.start(), [])
@@ -315,6 +320,14 @@ export default function RootLayout() {
                     <Stack.Screen name="pair-confirm" options={{ headerShown: false }} />
                     <Stack.Screen name="orcam-local-setup" options={{ headerShown: false }} />
                     <Stack.Screen name="orcam-local-agents" options={{ headerShown: false }} />
+                    <Stack.Screen name="orcam-agents" options={{ headerShown: false }} />
+                    <Stack.Screen name="orcam-accounts" options={{ headerShown: false }} />
+                    <Stack.Screen name="orcam-skills" options={{ headerShown: false }} />
+                    <Stack.Screen name="orcam-projects" options={{ headerShown: false }} />
+                    <Stack.Screen
+                      name="orcam-settings/[section]"
+                      options={{ headerShown: false }}
+                    />
                     <Stack.Screen
                       name="mobile-onboarding"
                       options={{ headerShown: false, presentation: 'modal', gestureEnabled: false }}

@@ -323,6 +323,7 @@ export function createMockLocalHostAdapter(
       runtimeDir: '/data/user/0/com.movn.orcam/files/orcam/runtime',
       rootfsDir: '/data/user/0/com.movn.orcam/files/orcam/rootfs',
       orcadDataDir: '/data/user/0/com.movn.orcam/files/orcam/orcad',
+      defaultProjectsRoot: getLocalBrandConfig().defaultProjectDir,
       defaultProjectDir: getLocalBrandConfig().defaultProjectDir
     }),
     subscribe: (listener) => {
