@@ -11,6 +11,8 @@ import { errorMessage } from '../../../src/shared/errors/error-message'
 
 export function useAddProjectFlow<Tag = undefined>(args: {
   hosts: readonly ProjectAdmissionHost[]
+  /** Local Android mode: OrcaMLocalHost defaultProjectsRoot wins over the host's own default parent. */
+  defaultParentOverride?: string | null
   /** The project is on its host: pick it. Runs even after the sheets closed, for a clone left running.
    *  `tag` is what `open` was given when that add started, so a late clone answers its own opener. */
   onAdded: (
@@ -128,8 +130,10 @@ export function useAddProjectFlow<Tag = undefined>(args: {
 
   const { hostPlaces, placesError } = useHostPlaces(host, page === 'clone' || page === 'create')
 
-  const into = onHost(cloneInto) ?? hostPlaces?.defaultParent ?? null
-  const parent = onHost(createIn) ?? hostPlaces?.defaultParent ?? null
+  const overrideParent = args.defaultParentOverride?.trim() || null
+  const defaultParent = overrideParent ?? hostPlaces?.defaultParent ?? null
+  const into = onHost(cloneInto) ?? defaultParent
+  const parent = onHost(createIn) ?? defaultParent
   const trimmedUrl = url.trim()
   const trimmedCloneName = cloneName.trim()
   // The host derives the folder from the URL and says whether it is taken, as the desktop asks it.

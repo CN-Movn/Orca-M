@@ -3,6 +3,7 @@ import type { ActionSheetAction } from './components/sheets/ActionSheetModal'
 import type { ConnectionState } from './transport/connection/connection-state'
 import type { HostProfile } from './host-catalog/host-profile'
 import type { Translate } from './i18n/mobile-i18n'
+import { isRemoteOnlyFeatureHidden } from './orcam/local-mode-config'
 
 // Defer navigation and new drawers until this native Modal unmounts; presenting into a live one freezes iOS (#8791).
 export function getHostListActionSheetActions(args: {
@@ -54,19 +55,23 @@ export function getHostListActionSheetActions(args: {
         ]
       : []),
     hostDiagnosticsAction(() => args.onDiagnostics(host.id), t),
-    hostEditAction(() => {
-      args.onDismiss()
-      args.onEdit(host.id)
-    }, t),
-    {
-      id: 'remove',
-      label: t('common.remove', 'Remove'),
-      destructive: true,
-      closeBeforePress: true,
-      onPress: () => {
-        args.onRemove(host)
-      }
-    }
+    ...(isRemoteOnlyFeatureHidden('multiHostPicker')
+      ? []
+      : [
+          hostEditAction(() => {
+            args.onDismiss()
+            args.onEdit(host.id)
+          }, t),
+          {
+            id: 'remove',
+            label: t('common.remove', 'Remove'),
+            destructive: true as const,
+            closeBeforePress: true,
+            onPress: () => {
+              args.onRemove(host)
+            }
+          }
+        ])
   ]
 }
 

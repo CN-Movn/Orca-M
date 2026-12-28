@@ -18,6 +18,7 @@ import {
 import { homeListStylesSheet as stylesSheet } from './home-list-styles'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { spacing, type } from '../theme/mobile-theme'
+import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
 
 const MACHINE_GLYPHS: Record<'laptop' | 'desktop' | 'server', LucideIcon> = {
   laptop: Laptop,
@@ -86,7 +87,9 @@ export function MobileHomeDesktopRow(props: {
   // No Relay is no evidence of an old desktop: current desktops make LAN-only pairings that never gain it.
   // Its why lives in the long-press sheet; the row says it in three words.
   // A Tailscale address keeps its "check Tailscale" hint: it may reach from anywhere.
+  const localOnly = isRemoteOnlyFeatureHidden('remoteOfflineWake')
   const sameNetworkOnly =
+    !localOnly &&
     props.verdict.kind === 'unreachable' &&
     !props.verdict.hint &&
     !props.host.relay &&
@@ -113,14 +116,19 @@ export function MobileHomeDesktopRow(props: {
       : colors.textMuted
   const worktreeSummary = worktreeSummaries(props.worktreeInfo, t)
   const display = useHostDisplay(props.host)
-  const credentialHint = credentialMissing
-    ? t('components.hostCard.tapToPairAgain', 'Tap to pair again')
-    : credentialUnavailable
-      ? t('components.hostCard.unlockHint', 'Unlock your phone, then tap to retry')
-      : null
+  const credentialHint = localOnly
+    ? null
+    : credentialMissing
+      ? t('components.hostCard.tapToPairAgain', 'Tap to pair again')
+      : credentialUnavailable
+        ? t('components.hostCard.unlockHint', 'Unlock your phone, then tap to retry')
+        : null
   // The verdict's own second line (what to check on the desktop); credential copy wins.
   const verdictDetail =
-    props.seenAgo === undefined && credentialHint === null && 'detail' in props.verdict
+    !localOnly &&
+    props.seenAgo === undefined &&
+    credentialHint === null &&
+    'detail' in props.verdict
       ? (props.verdict.detail ?? null)
       : null
   // A relayed server whose rows can't be sent in one reply: its agents aren't listed, so say why.

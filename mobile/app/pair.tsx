@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
+import { isRemoteOnlyFeatureHidden } from '../src/orcam/local-mode-config'
 import { radii, spacing, typography, pressedStyle } from '../src/theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../src/theme/themed-styles'
 import { useMobileColors } from '../src/theme/use-mobile-color-scheme'
@@ -8,6 +9,13 @@ import { useMobileTranslation } from '../src/i18n/use-mobile-translation'
 import { extractPairingCodeFromUrl } from '../src/pairing/pairing'
 
 export default function PairRedirectScreen() {
+  if (isRemoteOnlyFeatureHidden('qrPairing')) {
+    return <Redirect href="/" />
+  }
+  return <RemotePairRedirectScreen />
+}
+
+function RemotePairRedirectScreen() {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()

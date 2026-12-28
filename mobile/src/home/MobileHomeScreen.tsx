@@ -16,6 +16,8 @@ import { useMobileDictationClearance } from '../dictation/mobile-dictation-host-
 import { useAgentListRowActions } from '../agents/use-agent-list-row-actions'
 import { useOpenMobileAutomations } from '../automations/use-open-mobile-automations'
 import { spacing } from '../theme/mobile-theme'
+import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
+import { retryLocalRuntime, useLocalRuntimeSnapshot } from '../orcam/local-runtime'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import {
   useDisconnectHostClient,
@@ -64,6 +66,10 @@ export function MobileHomeScreen() {
   // A list that could not be read is empty too, but not proof that nothing is paired.
   const atStart = signInFirst && data.hostCatalogAuthoritative && data.hostCatalog.length === 0
   const { sortedHosts, applyAgentActivity } = data
+  const localRuntime = useLocalRuntimeSnapshot()
+  const hostProblems =
+    sortedHosts.filter((host) => data.hostStates[host.id] === 'auth-failed').length +
+    (localRuntime.hostState.phase === 'error' || localRuntime.status === 'error' ? 1 : 0)
   useHomeSparePage(data.hostCatalogLoaded ? sortedHosts.map((host) => host.id) : [])
   const insets = useSafeAreaInsets()
   const openMobileHostEdit = useOpenMobileHostEdit()
@@ -127,7 +133,11 @@ export function MobileHomeScreen() {
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
       if (host.credentialStatus === 'missing') {
-        router.push('/pair-scan')
+        if (isRemoteOnlyFeatureHidden('qrPairing')) {
+          void retryLocalRuntime()
+        } else {
+          router.push('/pair-scan')
+        }
       } else if (host.credentialStatus === 'temporarily-unavailable') {
         void loadHostCatalog()
           .then(setHostCatalog)
@@ -177,9 +187,19 @@ export function MobileHomeScreen() {
     }
   }
 
-  const pairDesktop = useCallback(() => router.push('/pair-scan'), [router])
+  const pairDesktop = useCallback(() => {
+    if (isRemoteOnlyFeatureHidden('qrPairing')) {
+      void retryLocalRuntime()
+      return
+    }
+    router.push('/pair-scan')
+  }, [router])
   const pastePairingCode = useCallback(
     (code: string) => {
+      if (isRemoteOnlyFeatureHidden('qrPairing')) {
+        void retryLocalRuntime()
+        return
+      }
       handOffPastedPairingCode(code)
       router.push('/pair-scan')
     },
@@ -354,6 +374,7 @@ export function MobileHomeScreen() {
               agentsBadge={data.agentsNeedingYou.length}
               botsBadge={data.botAsks}
               activityBadge={data.activityNeedsYou}
+              problemCount={hostProblems}
               connectedHosts={data.connectedHosts}
               onSelect={selectTab}
             />
@@ -381,7 +402,7 @@ export function MobileHomeScreen() {
                     .filter(Boolean)
                     .join(' · '),
                   // The why behind a row's "same Wi-Fi only".
-                  actionTarget.relay
+                  isRemoteOnlyFeatureHidden('cloudRelay') || actionTarget.relay
                     ? null
                     : t(
                         'home.screen.sameNetworkOnly',

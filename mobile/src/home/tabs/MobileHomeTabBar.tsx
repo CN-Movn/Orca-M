@@ -8,30 +8,37 @@ import Animated, {
 } from 'react-native-reanimated'
 import { AgentSpinnerActiveContext } from '../../agents/presentation/agent-spinner-visibility'
 import { pressFeedbackStyle } from '../../components/controls/press-feedback'
-import { CountBadge } from '../../components/feedback/CountBadge'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { useSoftKeyboard } from '../../platform/keyboard/keyboard-occlusion'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import {
+  resolveTabNotificationDot,
+  type NotificationDotSignal
+} from '../../orcam/notification-dots'
+import { NotificationDot } from '../../orcam/ui/notification-dot'
 import { HOME_TAB_ICONS, MoreIcon, type HomeTabIconProps } from './home-tab-icons'
 import { HOME_BAR_SLOTS, type HomeDestinationId } from './home-tab-order'
 import { HOME_EASE_OUT, type HomeBarItemId, type HomeTabId } from './home-tabs'
 
 export type HomeTabBadges = Partial<Record<HomeBarItemId, number>>
+export type HomeTabSignals = Partial<Record<HomeBarItemId | 'more', NotificationDotSignal>>
 
 export function useHomeTabLabels(): Record<HomeBarItemId, string> {
   const t = useMobileTranslation()
   return {
     feed: t('home.tabs.feed', 'Feed'),
     bots: t('home.tabs.bots', 'Bots'),
+    projects: t('home.tabs.projects', 'Projects'),
     agents: t('home.tabs.sessions', 'Sessions'),
     usage: t('home.tabs.usage', 'Usage'),
     activity: t('home.tabs.activity', 'Activity'),
     automations: t('home.tabs.automations', 'Automations'),
     tasks: t('home.sections.tasks', 'Tasks'),
-    artifacts: t('home.more.artifacts', 'Artifacts')
+    artifacts: t('home.more.artifacts', 'Artifacts'),
+    skills: t('home.more.skills', 'Skills')
   }
 }
 
@@ -40,8 +47,10 @@ export function MobileHomeTabBar(props: {
   order: readonly HomeDestinationId[]
   active: HomeTabId
   bottomInset: number
-  /** Things that need you, per destination; More carries the sum of those it holds. */
+  /** Things that need you, per destination; kept for accessible counts. */
   badges: HomeTabBadges
+  /** Four-state notification dot signals; Projects and More stay silent regardless. */
+  signals?: HomeTabSignals
   moreOpen: boolean
   onSelect: (id: HomeBarItemId) => void
   onMore: () => void
@@ -51,6 +60,8 @@ export function MobileHomeTabBar(props: {
   const labels = useHomeTabLabels()
   const inMore = props.order.slice(HOME_BAR_SLOTS)
   const tabs: HomeBarItemId[] = ['feed', ...props.order.slice(0, HOME_BAR_SLOTS)]
+  const signalOf = (tab: HomeBarItemId): NotificationDotSignal =>
+    props.signals?.[tab] ?? resolveTabNotificationDot(tab, { needsYou: props.badges[tab] ?? 0 })
   return (
     <View
       // Why lg: some Android tablets report a gesture inset smaller than the visible pill (#41969).
@@ -65,6 +76,7 @@ export function MobileHomeTabBar(props: {
           label={labels[tab]}
           selected={tab === props.active && !props.moreOpen}
           badge={props.badges[tab] ?? 0}
+          signal={signalOf(tab)}
           onPress={() => props.onSelect(tab)}
         />
       ))}
@@ -73,7 +85,9 @@ export function MobileHomeTabBar(props: {
         label={t('home.tabs.more', 'More')}
         selected={props.moreOpen || inMore.some((id) => id === props.active)}
         expanded={props.moreOpen}
-        badge={inMore.reduce((sum, id) => sum + (props.badges[id] ?? 0), 0)}
+        // More is an aggregate entry, never a notification surface.
+        badge={0}
+        signal="none"
         onPress={props.onMore}
       />
     </View>
@@ -85,6 +99,7 @@ function TabButton(props: {
   label: string
   selected: boolean
   badge: number
+  signal: NotificationDotSignal
   onPress: () => void
   /** Set when the tab opens a sheet rather than a page. */
   expanded?: boolean
@@ -93,10 +108,13 @@ function TabButton(props: {
   const styles = useThemedStyles(stylesSheet)
   const Icon = props.icon
   const tint = props.selected ? colors.textPrimary : colors.textMuted
+  const hasSignal = props.signal !== 'none'
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={props.badge > 0 ? `${props.label}, ${props.badge}` : props.label}
+      accessibilityLabel={
+        hasSignal ? `${props.label}, ${props.badge > 0 ? props.badge : props.signal}` : props.label
+      }
       accessibilityState={{
         selected: props.selected,
         ...(props.expanded !== undefined && { expanded: props.expanded })
@@ -110,7 +128,7 @@ function TabButton(props: {
     >
       <View style={styles.icon}>
         <Icon size={24} color={tint} active={props.selected} />
-        <TabBadge count={props.badge} />
+        <TabBadge signal={props.signal} />
       </View>
       <Text style={[styles.label, { color: tint }]} numberOfLines={1}>
         {props.label}
@@ -147,20 +165,20 @@ const BADGE_OUT_MS = 120
 const BADGE_FROM_SCALE = 0.9
 
 /**
- * Needs-you count on a tab: it fades in growing from 0.9, fades out when the count reaches 0, and
- * stays still while the count changes. Shared values, not layout animations: the tab bar hides with
- * display none under the keyboard, which a layout animation would read as an unmount and a remount.
+ * Four-state signal dot on a tab: fades in growing from 0.9, fades out when the signal returns
+ * to none. Shared values, not layout animations: the tab bar hides with display none under the
+ * keyboard, which a layout animation would read as an unmount and a remount.
  */
-function TabBadge({ count }: { count: number }) {
+function TabBadge({ signal }: { signal: NotificationDotSignal }) {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   // Reduce Motion keeps the fade and drops the growth.
   const reduceMotion = useReduceMotion()
-  const shown = count > 0
-  // The count it fades out with once it reaches 0.
-  const [lastCount, setLastCount] = useState(count)
-  if (shown && count !== lastCount) {
-    setLastCount(count)
+  const shown = signal !== 'none'
+  // The dot it fades out with once the signal clears.
+  const [lastSignal, setLastSignal] = useState<NotificationDotSignal>(signal)
+  if (shown && signal !== lastSignal) {
+    setLastSignal(signal)
   }
   const progress = useSharedValue(0)
   useEffect(() => {
@@ -180,7 +198,7 @@ function TabBadge({ count }: { count: number }) {
   }))
   return (
     <Animated.View style={[styles.badgeAnchor, style]} pointerEvents="none">
-      <CountBadge count={shown ? count : lastCount} ringColor={colors.bgBase} />
+      <NotificationDot signal={shown ? signal : lastSignal} ringColor={colors.bgBase} />
     </Animated.View>
   )
 }
@@ -203,13 +221,11 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   icon: { width: 30, height: 26, alignItems: 'center', justifyContent: 'center' },
   label: type.tabLabel,
-  // The pill starts 3 pt right of the glyph's centre and rises 5 pt over its top, so the glyph stays readable;
-  // the anchor offsets the 2 pt ring and runs past the 30 pt icon box so "99+" never wraps.
+  // Sits at the glyph's top-right corner, clear of the icon strokes.
   badgeAnchor: {
     position: 'absolute',
-    top: -6,
-    left: 16,
-    right: -36,
+    top: -2,
+    left: 20,
     alignItems: 'flex-start'
   },
   fill: { flex: 1 },

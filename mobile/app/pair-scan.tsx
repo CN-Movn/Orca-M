@@ -2,7 +2,8 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { AppState, View, Linking, ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useCameraPermissions } from 'expo-camera'
-import { useFocusEffect, useRouter } from 'expo-router'
+import { Redirect, useFocusEffect, useRouter } from 'expo-router'
+import { isRemoteOnlyFeatureHidden } from '../src/orcam/local-mode-config'
 import { CameraOff, ChevronLeft, CircleAlert } from 'lucide-react-native'
 import { decodePairingUrl, parsePairingCode } from '../src/pairing/pairing'
 import { getPairingScanErrorMessage } from '../src/pairing/pairing-scan-error-message'
@@ -41,6 +42,13 @@ import { usePairScanReticleSize } from '../src/pairing/use-pair-scan-reticle-siz
 const PAIRING_OVERALL_TIMEOUT_MS = 25_000
 
 export default function PairScanScreen() {
+  if (isRemoteOnlyFeatureHidden('qrPairing')) {
+    return <Redirect href="/" />
+  }
+  return <RemotePairScanScreen />
+}
+
+function RemotePairScanScreen() {
   const styles = useThemedStyles(pairScanStylesSheet)
   const t = useMobileTranslation()
   const router = useRouter()

@@ -1,5 +1,6 @@
 import {
   Bell,
+  Bot,
   Globe,
   Info,
   LifeBuoy,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react-native'
 import type { MobileSettingsMenuItem } from './mobile-settings-menu'
 import type { Translate } from '../i18n/mobile-i18n'
+import { getLocalBrandConfig, isLocalOnlyMode } from '../orcam/local-mode-config'
 
 /** Settings' groups: paired hosts, how the app looks and sounds, its surfaces, then help. */
 export function mobileSettingsMenuGroups({
@@ -33,15 +35,31 @@ export function mobileSettingsMenuGroups({
   MobileSettingsMenuItem[],
   MobileSettingsMenuItem[]
 ] {
+  const hostItems: MobileSettingsMenuItem[] = isLocalOnlyMode()
+    ? [
+        {
+          id: 'hosts',
+          label: getLocalBrandConfig().localHostTitle,
+          icon: MonitorSmartphone,
+          onPress: () => push('/host-settings')
+        },
+        {
+          id: 'localAgents',
+          label: t('orcam.menu.agents', '智能体'),
+          icon: Bot,
+          onPress: () => push('/orcam-agents')
+        }
+      ]
+    : [
+        {
+          id: 'hosts',
+          label: t('diagnostics.useTroubleshootDiagnostics.hosts', 'Hosts'),
+          icon: MonitorSmartphone,
+          onPress: () => push('/host-settings')
+        }
+      ]
   return [
-    [
-      {
-        id: 'hosts',
-        label: t('diagnostics.useTroubleshootDiagnostics.hosts', 'Hosts'),
-        icon: MonitorSmartphone,
-        onPress: () => push('/host-settings')
-      }
-    ],
+    hostItems,
     [
       {
         id: 'appearance',

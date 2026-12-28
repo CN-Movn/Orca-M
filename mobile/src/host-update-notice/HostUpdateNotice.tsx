@@ -18,6 +18,7 @@ import { REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY } from '../../../src/shared/remo
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { WorkspaceServerContext } from '../worktree/execution-hosts/workspace-server-context'
+import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
 
 export type HostUpdateNoticeTarget = {
   /** "Update Orca on <name>": the computer, or the server a workspace runs on. */
@@ -101,7 +102,14 @@ export function useHostUpdateNoticeTarget(
 }
 
 /** The one notice for a feature this computer's Orca is too old for: a whole screen, or a row. */
-export function HostUpdateNotice(props: {
+export function HostUpdateNotice(props: Parameters<typeof RemoteHostUpdateNotice>[0]) {
+  if (isRemoteOnlyFeatureHidden('remoteDesktopUpdate')) {
+    return null
+  }
+  return <RemoteHostUpdateNotice {...props} />
+}
+
+function RemoteHostUpdateNotice(props: {
   /** Defaults to the computer the route is under. */
   hostId?: string
   /** The feature in a few words, e.g. "Source control needs a newer version." */
@@ -165,6 +173,7 @@ export function useHostUpdateToast(
 } {
   const t = useMobileTranslation()
   const target = useHostUpdateNoticeTarget(hostId, serverName ? { hostName: serverName } : {})
+  const hidden = isRemoteOnlyFeatureHidden('remoteDesktopUpdate')
   const message = t('host.updateNotice.toast', 'Needs a newer Orca on {{host}}', {
     host: toastHostName(serverName ?? target.name)
   })
@@ -172,8 +181,11 @@ export function useHostUpdateToast(
   const onPress = serverName ? undefined : target.action?.onPress
   // One object while nothing changed, so a callback holding this toast isn't rebuilt every render.
   return useMemo(
-    () => ({ message, action: label && onPress ? { label, onPress } : null }),
-    [message, label, onPress]
+    () =>
+      hidden
+        ? { message: '', action: null }
+        : { message, action: label && onPress ? { label, onPress } : null },
+    [hidden, message, label, onPress]
   )
 }
 

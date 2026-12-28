@@ -11,6 +11,7 @@ import { useCalmConnectionState } from '../../transport/connection/calm-connecti
 import { formatOfflineAsOfTime } from './offline-as-of-time'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { ConnectionState } from '../../transport/connection/connection-state'
+import { isRemoteOnlyFeatureHidden } from '../../orcam/local-mode-config'
 
 /** The banner's state for a screen that shows data, or null while it should stay hidden. */
 export function useHostOfflineBanner({
@@ -58,6 +59,9 @@ export function useHostOfflineBanner({
   if (!show) {
     return null
   }
+  if (isRemoteOnlyFeatureHidden('remoteOfflineWake')) {
+    return null
+  }
   // An app-resume nudge redials now and restarts the reconnect backoff.
   const retry = forceReconnect ?? (client ? () => client.notifyForeground('app-resume') : null)
   const readThisDocument = asOf !== null && asOf >= mountedAt
@@ -88,6 +92,9 @@ export function HostOfflineBanner({
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const locale = useMobileUiLocale()
+  if (isRemoteOnlyFeatureHidden('remoteOfflineWake')) {
+    return null
+  }
   return (
     <View style={styles.line} accessibilityLiveRegion="polite">
       {offline ? (

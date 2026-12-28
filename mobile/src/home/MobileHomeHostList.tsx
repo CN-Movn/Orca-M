@@ -19,6 +19,7 @@ import {
 import { formatTimeAgo } from '../worktree/agent-lineage/agent-row-display'
 import { MobileHomeDesktopRow } from './MobileHomeDesktopRow'
 import { MobileHomeSectionHeading } from './MobileHomeSectionHeading'
+import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
 
 // One you used today keeps its row, so a laptop that just went to sleep never drops out of sight.
 const AWAY_AFTER_MS = 24 * 60 * 60_000
@@ -68,7 +69,8 @@ export function MobileHomeHostList(props: MobileHomeHostListProps) {
     }
   }
   // One row needs no fold, and a list with nothing else would hide every computer.
-  const folds = away.length > 1 && active.length > 0
+  const localOnly = isRemoteOnlyFeatureHidden('remoteOfflineWake')
+  const folds = !localOnly && away.length > 1 && active.length > 0
   const shown = folds ? active : props.hosts
   const row = (host: HostCatalogEntry, folded = false) => (
     <MobileHomeHostRow
@@ -118,16 +120,18 @@ export function MobileHomeHostList(props: MobileHomeHostListProps) {
         </>
       ) : null}
       {props.placeholderHidden ? null : props.placeholder}
-      <Pressable
-        accessibilityRole="button"
-        onPress={props.onPairDesktop}
-        style={({ pressed }) => [homeListStyles.row, styles.pair, pressed && styles.pressed]}
-      >
-        <View style={[homeListStyles.status, styles.pairLane]}>
-          <Plus size={16} color={colors.accentBlue} strokeWidth={2.4} />
-        </View>
-        <Text style={styles.pairText}>{t('home.computers.pairComputer', 'Pair a computer')}</Text>
-      </Pressable>
+      {isRemoteOnlyFeatureHidden('qrPairing') ? null : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={props.onPairDesktop}
+          style={({ pressed }) => [homeListStyles.row, styles.pair, pressed && styles.pressed]}
+        >
+          <View style={[homeListStyles.status, styles.pairLane]}>
+            <Plus size={16} color={colors.accentBlue} strokeWidth={2.4} />
+          </View>
+          <Text style={styles.pairText}>{t('home.computers.pairComputer', 'Pair a computer')}</Text>
+        </Pressable>
+      )}
     </>
   )
 }

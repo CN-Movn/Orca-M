@@ -53,6 +53,7 @@ import {
   useHostAgentCliUpdates
 } from './host-agent-cli-updates'
 import { triggerError, triggerSelection } from '../../../platform/haptics/haptics'
+import { isRemoteOnlyFeatureHidden } from '../../../orcam/local-mode-config'
 
 type ListedCli = { row: AgentCliUpdateHostRow; updatedTo: string | undefined }
 
@@ -60,7 +61,14 @@ type ListedCli = { row: AgentCliUpdateHostRow; updatedTo: string | undefined }
  * The computer's Orca version and, when the computer lets a phone update them, its agent CLIs that
  * have a newer release. With nothing to update it is the plain "Orca version" row.
  */
-export function HostUpdatesSection(props: {
+export function HostUpdatesSection(props: Parameters<typeof RemoteHostUpdatesSection>[0]) {
+  if (isRemoteOnlyFeatureHidden('remoteDesktopUpdate')) {
+    return null
+  }
+  return <RemoteHostUpdatesSection {...props} />
+}
+
+function RemoteHostUpdatesSection(props: {
   hostId: string
   hostName: string
   client: RpcClient | null
