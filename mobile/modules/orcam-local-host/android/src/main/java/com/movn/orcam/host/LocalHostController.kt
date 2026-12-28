@@ -22,7 +22,9 @@ class LocalHostController private constructor(context: Context) {
   private val appContext: Context = context.applicationContext
   private val storage = StoragePaths(appContext.filesDir)
   private val stateStore = LocalHostStateStore()
-  private val downloader: ArtifactDownloader = HttpArtifactDownloader()
+  private val offlineAssets = OfflineAssets(AndroidAssetSource(appContext.assets))
+  private val downloader: ArtifactDownloader =
+    OfflineArtifactDownloader(offlineAssets, HttpArtifactDownloader())
   private val textFetcher: HttpTextFetcher = HttpTextFetcherImpl()
   private val runner = LoggedProcessRunner()
   private val supervisor = OrcadProcessSupervisor()
@@ -491,27 +493,7 @@ class LocalHostController private constructor(context: Context) {
 
   private fun loadManifest(): OrcadArtifactManifest {
     storage.ensureBaseDirectories()
-    val json =
-      when {
-        storage.manifestFile.isFile -> storage.manifestFile.readText()
-        else ->
-          try {
-            appContext.assets.open(StoragePaths.MANIFEST_FILE_NAME)
-              .bufferedReader(Charsets.UTF_8)
-              .use { it.readText() }
-          } catch (error: Exception) {
-            throw LocalHostException(
-              "manifest_missing",
-              "orcad-artifact-manifest.json is missing from app assets and ${storage.manifestFile.absolutePath}",
-              error,
-            )
-          }
-      }
-    return try {
-      OrcadArtifactManifestParser.parse(json)
-    } catch (error: Exception) {
-      throw LocalHostException("manifest_invalid", error.message ?: "Invalid orcad-artifact-manifest.json", error)
-    }
+    return OrcadManifestLoader.load(storage.manifestFile, offlineAssets)
   }
 
   private fun prootPaths(): ProotPaths =
@@ -528,6 +510,7 @@ class LocalHostController private constructor(context: Context) {
       proot = proot,
       downloader = downloader,
       textFetcher = textFetcher,
+      offlineAssets = offlineAssets,
       runner = runner,
     )
 

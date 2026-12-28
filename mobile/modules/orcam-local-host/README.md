@@ -46,8 +46,20 @@ compatibility and are always `null`.
 3. **Artifact manifest**: put `orcad-artifact-manifest.json` (schema 1, produced by
    `scripts/orcam-packaging/`) in `<filesDir>/orcam-local-host/orcad-artifact-manifest.json`
    (takes priority, usable for updates) or in the module/app assets as
-   `orcad-artifact-manifest.json`. Target filenames are
-   `orcam-orcad-linux-arm64-glibc.tar.gz` and `orcam-orcad-linux-x64-glibc.tar.gz`.
+   `orcad-artifact-manifest.json` or the built-in offline location
+   `assets/orcam-offline/orcad-artifact-manifest.json`. Target entries may use HTTPS URLs or
+   `asset://orcam-offline/<bare-filename>` URLs for embedded payloads (streamed with strict
+   SHA-256/size verification into the same dual-slot + rollback pipeline). Payload files may use
+   the `.tgz` extension in assets because AGP automatically ungzips any asset ending in `.gz`.
+4. **Offline Debian rootfs**: `assets/orcam-offline/debian-rootfs-manifest.json` pins the per-ABI
+   Debian Bookworm base rootfs (`debian-bookworm-slim-<abi>.tgz`), the flat offline apt repository
+   (`debian-offline-repo-<abi>.tgz`, copied/extracted under the app cache and bind-mounted as
+   `file:/var/cache/orcam-offline-repo`), and `bsdutils-<abi>.deb`. The manifest parser rejects
+   any base/bsdutils digest that does not match the pinned ABI digest, so arm64 and x64 assets can
+   never mix. Missing embedded files fall back to the existing HTTPS Docker/Debian downloads.
+   Build helpers: `scripts/orcam-packaging/build-offline-debian-bundle.mjs` (per-ABI bundle from
+   official Debian sources under `.local/`) and `mobile/scripts/build-orcam-offline-apk.mjs`
+   (injects the temporary assets and ABI filter without dirtying the working tree).
 
 ## Host adaptations
 

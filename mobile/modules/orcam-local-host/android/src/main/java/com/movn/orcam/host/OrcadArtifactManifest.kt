@@ -81,7 +81,19 @@ object OrcadArtifactManifestParser {
     val unpackedBytes = positiveLong(target, "unpackedBytes", key)
     val minGlibc = requireNonBlank(target, "minGlibc")
     val downloadUrl = requireNonBlank(target, "downloadUrl")
-    require(downloadUrl.startsWith("https://")) { "Manifest downloadUrl for $key must use HTTPS" }
+    if (OfflineAssetPaths.isAssetUrl(downloadUrl)) {
+      val assetName = downloadUrl.removePrefix(OfflineAssetPaths.ASSET_URL_PREFIX)
+      require(OfflineAssetPaths.isSafeBareFilename(assetName)) {
+        "Manifest offline downloadUrl for $key must name a bare asset file"
+      }
+      require(assetName == filename) {
+        "Manifest offline downloadUrl for $key must match filename $filename"
+      }
+    } else {
+      require(downloadUrl.startsWith("https://")) {
+        "Manifest downloadUrl for $key must use HTTPS or ${OfflineAssetPaths.ASSET_URL_PREFIX}"
+      }
+    }
     return OrcadTargetAsset(
       filename = filename,
       sha256 = sha256.lowercase(),

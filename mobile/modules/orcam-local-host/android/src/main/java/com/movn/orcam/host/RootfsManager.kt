@@ -76,6 +76,7 @@ class DebianRootfsManager(
   private val proot: ProotPaths,
   private val downloader: ArtifactDownloader,
   private val textFetcher: HttpTextFetcher,
+  private val offlineAssets: OfflineAssets? = null,
   private val runner: LoggedProcessRunner = LoggedProcessRunner(),
   private val chmod: (File, Int) -> Unit = { file, mode ->
     runCatching { Os.chmod(file.absolutePath, mode) }
@@ -101,6 +102,7 @@ class DebianRootfsManager(
       return it
     }
     val asset = DebianRootfsManifest.assetFor(abi)
+    val offline = offlineRootfsAsset()
     val destinationSlot = store.otherSlot(store.activeSlot())
     val staging = store.newStagingDirectory()
     try {
@@ -111,15 +113,26 @@ class DebianRootfsManager(
         archive.isFile && runCatching { Hashing.verifySha256(archive, asset.sha256, asset.sizeBytes) }.isSuccess
       if (!cached) {
         archive.delete()
-        val token = fetchRegistryToken()
-        downloader.download(
-          url = asset.blobUrl,
-          destination = archive,
-          expectedSha256 = asset.sha256,
-          expectedSizeBytes = asset.sizeBytes,
-          headers = mapOf("Authorization" to "Bearer $token"),
-          onProgress = { progress -> onProgress(0.02f + progress * 0.48f) },
-        )
+        val embedded =
+          offline != null &&
+            offlineAssets?.materialize(
+              assetPath = OfflineAssetPaths.file(offline.baseFilename),
+              destination = archive,
+              expectedSha256 = offline.baseSha256,
+              expectedSizeBytes = offline.baseSizeBytes,
+              onProgress = { progress -> onProgress(0.02f + progress * 0.48f) },
+            ) == true
+        if (!embedded) {
+          val token = fetchRegistryToken()
+          downloader.download(
+            url = asset.blobUrl,
+            destination = archive,
+            expectedSha256 = asset.sha256,
+            expectedSizeBytes = asset.sizeBytes,
+            headers = mapOf("Authorization" to "Bearer $token"),
+            onProgress = { progress -> onProgress(0.02f + progress * 0.48f) },
+          )
+        }
         Hashing.verifySha256(archive, asset.sha256, asset.sizeBytes)
       } else {
         onProgress(0.5f)
@@ -127,10 +140,11 @@ class DebianRootfsManager(
       archive.inputStream().use { RuntimeArchive.extractTarGz(it, staging) }
       configureRootfs(staging)
       ensureGlibcLoader(staging)
-      installPtyUtility(staging, onProgress)
+      installPtyUtility(staging, onProgress, offline)
       resetAlternatives(staging)
       onProgress(0.62f)
-      installPackages(staging, REQUIRED_RUNTIME_PACKAGES, onProgress)
+      val offlineRepo = prepareOfflineRepo(offline, onProgress)
+      installPackages(staging, REQUIRED_RUNTIME_PACKAGES, onProgress, offlineRepo)
       writeMarker(staging, asset)
       store.promoteAndActivate(staging, destinationSlot) { validateRootfs(it) }
       onProgress(1f)
@@ -178,9 +192,81 @@ class DebianRootfsManager(
     ).forEach { File(rootfs, it).mkdirs() }
   }
 
+  private fun offlineRootfsAsset(): OfflineRootfsAsset? {
+    val assets = offlineAssets ?: return null
+    val json = assets.readText(OfflineAssetPaths.ROOTFS_MANIFEST) ?: return null
+    val manifest =
+      try {
+        OfflineRootfsManifestParser.parse(json)
+      } catch (error: Exception) {
+        throw LocalHostException(
+          "manifest_invalid",
+          error.message ?: "Invalid offline Debian rootfs manifest",
+          error,
+        )
+      }
+    return manifest.targetForAbi(abi)
+  }
+
+  private fun prepareOfflineRepo(
+    offline: OfflineRootfsAsset?,
+    onProgress: (Float) -> Unit,
+  ): File? {
+    val spec = offline ?: return null
+    val assets = offlineAssets ?: return null
+    val repoDir = File(storage.cacheDir, "offline-debian-repo-$abi")
+    val marker = File(repoDir, OFFLINE_REPO_MARKER_FILE)
+    if (repoDir.isDirectory && marker.isFile) {
+      val recorded = runCatching { marker.readText().trim() }.getOrNull()
+      if (recorded == spec.repoSha256) return repoDir
+    }
+    val repoArchive = File(storage.cacheDir, spec.repoFilename)
+    val cached =
+      repoArchive.isFile && runCatching { Hashing.verifySha256(repoArchive, spec.repoSha256, spec.repoSizeBytes) }.isSuccess
+    if (!cached) {
+      repoArchive.delete()
+      val materialized =
+        assets.materialize(
+          assetPath = OfflineAssetPaths.file(spec.repoFilename),
+          destination = repoArchive,
+          expectedSha256 = spec.repoSha256,
+          expectedSizeBytes = spec.repoSizeBytes,
+        ) { progress -> onProgress(0.62f + progress * 0.04f) }
+      if (!materialized) return null
+      Hashing.verifySha256(repoArchive, spec.repoSha256, spec.repoSizeBytes)
+    }
+    val staging = File(storage.cacheDir, "offline-debian-repo-$abi.tmp-${System.nanoTime()}")
+    try {
+      staging.mkdirs()
+      repoArchive.inputStream().use { RuntimeArchive.extractTarGz(it, staging) }
+      if (!File(staging, "Packages.gz").isFile) {
+        throw LocalHostException("rootfs_invalid", "Embedded offline Debian repository is missing Packages.gz")
+      }
+      File(staging, OFFLINE_REPO_MARKER_FILE).writeText("${spec.repoSha256}\n")
+      if (repoDir.exists()) cleanup(repoDir)
+      if (!staging.renameTo(repoDir)) {
+        throw LocalHostException("rootfs_install_failed", "Unable to activate offline Debian repository cache")
+      }
+      repoArchive.delete()
+      onProgress(0.66f)
+      return repoDir
+    } catch (error: LocalHostException) {
+      cleanup(staging)
+      throw error
+    } catch (error: Exception) {
+      cleanup(staging)
+      throw LocalHostException(
+        "rootfs_install_failed",
+        "Unable to prepare offline Debian repository: ${error.message}",
+        error,
+      )
+    }
+  }
+
   private fun installPtyUtility(
     rootfs: File,
     onProgress: (Float) -> Unit,
+    offline: OfflineRootfsAsset?,
   ) {
     val asset = DebianRootfsManifest.bsdutilsFor(abi)
     val packageFile = File(storage.cacheDir, "${asset.name}-$abi.deb")
@@ -188,8 +274,18 @@ class DebianRootfsManager(
       packageFile.isFile && runCatching { Hashing.verifySha256(packageFile, asset.sha256, asset.sizeBytes) }.isSuccess
     if (!cached) {
       packageFile.delete()
-      downloader.download(asset.url, packageFile, asset.sha256, asset.sizeBytes) { progress ->
-        onProgress(0.52f + progress * 0.06f)
+      val embedded =
+        offline != null &&
+          offlineAssets?.materialize(
+            assetPath = OfflineAssetPaths.file(offline.bsdutilsFilename),
+            destination = packageFile,
+            expectedSha256 = offline.bsdutilsSha256,
+            expectedSizeBytes = offline.bsdutilsSizeBytes,
+          ) { progress -> onProgress(0.52f + progress * 0.06f) } == true
+      if (!embedded) {
+        downloader.download(asset.url, packageFile, asset.sha256, asset.sizeBytes) { progress ->
+          onProgress(0.52f + progress * 0.06f)
+        }
       }
       Hashing.verifySha256(packageFile, asset.sha256, asset.sizeBytes)
     }
@@ -209,6 +305,7 @@ class DebianRootfsManager(
     rootfs: File,
     packages: List<String>,
     onProgress: (Float) -> Unit,
+    offlineRepo: File?,
   ) {
     val prootTmp = storage.prootTmpDir.apply { mkdirs() }
     val aptCache = File(storage.cacheDir, "apt/archives").apply { mkdirs() }
@@ -219,27 +316,42 @@ class DebianRootfsManager(
       parentFile?.mkdirs()
       writeText("APT::Keep-Downloaded-Packages \"true\";\n")
     }
-    File(rootfs, "etc/apt/sources.list").apply {
-      parentFile?.mkdirs()
-      writeText(
+    val sources =
+      if (offlineRepo != null) {
+        File(rootfs, OFFLINE_REPO_GUEST_DIR.removePrefix("/")).mkdirs()
+        "deb [trusted=yes] file:$OFFLINE_REPO_GUEST_DIR ./\n"
+      } else {
         "deb http://deb.debian.org/debian bookworm main contrib non-free non-free-firmware\n" +
           "deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free-firmware\n" +
-          "deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware\n",
-      )
+          "deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware\n"
+      }
+    File(rootfs, "etc/apt/sources.list.d").listFiles()?.forEach { entry -> entry.deleteRecursively() }
+    File(rootfs, "etc/apt/sources.list").apply {
+      parentFile?.mkdirs()
+      writeText(sources)
     }
     val script =
       GUEST_ENV +
-        "apt-get update -qq && " +
+        "apt-get update -qq -o Acquire::Languages=none && " +
         "DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends " +
         packages.joinToString(" ") +
         " && rm -rf /var/lib/apt/lists/*"
+    val extraArguments =
+      buildList {
+        add("-b")
+        add("${aptCache.absolutePath}:/var/cache/apt/archives")
+        if (offlineRepo != null) {
+          add("-b")
+          add("${offlineRepo.absolutePath}:$OFFLINE_REPO_GUEST_DIR")
+        }
+      }
     val command =
       ProotCommandBuilder.rootfsCommand(
         proot = proot,
         rootfs = rootfs,
         workingDirectory = "/root",
         command = listOf("/usr/bin/sh", "-c", script),
-        extraArguments = listOf("-b", "${aptCache.absolutePath}:/var/cache/apt/archives"),
+        extraArguments = extraArguments,
         includeSystemBind = false,
       )
     val logFile = File(storage.logsDir, "debian-package-install.log")
@@ -349,6 +461,8 @@ class DebianRootfsManager(
 
   companion object {
     const val MARKER_FILE = ".orcam-rootfs-ready.json"
+    const val OFFLINE_REPO_MARKER_FILE = ".orcam-offline-repo-ready.json"
+    const val OFFLINE_REPO_GUEST_DIR = "/var/cache/orcam-offline-repo"
     private const val GUEST_TMP_DIR_MODE = 0b1_111_111_111
     private const val PACKAGE_INSTALL_TIMEOUT_MILLIS = 20 * 60 * 1000L
     private const val GUEST_ENV =

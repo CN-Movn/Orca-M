@@ -96,6 +96,24 @@ CLI 安装错误码：`agent_unknown`、`rootfs_not_ready`、`agent_install_fail
   （前景、`#FFFFFF` 背景、monochrome）。配置插件在 prebuild 时再次把原始 mipmap/drawable/adaptive
   XML 写入 `android/app/src/main/res/`，保留 v33 `<monochrome>` 矢量。
 
+## 内置离线资产（`orcam-offline/`）
+
+- `assets/orcam-offline/orcad-artifact-manifest.json` 使用 `asset://orcam-offline/<filename>` 协议引用内置
+  `orcad` 载荷；`OfflineArtifactDownloader` 以流式复制 + 严格 SHA-256/size 校验写入缓存，再走原有双槽位
+  原子切换/回滚。HTTPS URL 原样委托给 `HttpArtifactDownloader`，后续切回线上发布无需改调用方。
+- `assets/orcam-offline/debian-rootfs-manifest.json` 按 ABI 绑定官方 Debian Bookworm 基础 rootfs
+  （`debian-bookworm-slim-<abi>.tgz`）、离线扁平 apt 仓库（`debian-offline-repo-<abi>.tgz`）与
+  `bsdutils-<abi>.deb`；解析时强校验 base/bsdutils 摘要与 `DebianRootfsManifest` 固定值一致，禁止
+  arm64/x64 混用。仓库解压到 App 私有缓存并通过 PRoot bind 到 `/var/cache/orcam-offline-repo`，
+  `sources.list` 仅指向该本地仓库，`apt-get`/`dpkg` 全程离线；内置文件缺失时自动回退原有 HTTPS
+  在线安装。
+- AGP 会把 `.gz` 结尾的 asset 自动解压并去掉后缀，因此 APK 内置载荷统一使用 `.tgz` 文件名，确保
+  APK 内字节与 manifest 的 SHA-256 完全一致；`noCompress` 保持其原样存储，便于 AssetManager 流式读取。
+- 构建脚本：`scripts/orcam-packaging/build-offline-debian-bundle.mjs --abi <abi>` 生成双架构离线
+  Debian 包到 `.local/artifacts/offline-debian/<abi>/`；`mobile/scripts/build-orcam-offline-apk.mjs
+  --abi <abi>` 通过临时 Gradle init 脚本注入 assets 与 ABI 过滤并输出 `.local/artifacts/` 下的 APK，
+  构建结束清理暂存，不污染 Git。
+
 ## 仍需真机/合入主干验证
 
 1. 物理 `arm64-v8a` 真机冷启动、登录后 OpenCode/Codex/Antigravity 完整对话、低内存/Doze 恢复；

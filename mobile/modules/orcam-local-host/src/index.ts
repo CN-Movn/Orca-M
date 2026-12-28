@@ -62,6 +62,8 @@ export type OrcaMLocalHostErrorCode =
   | 'agent_release_failed'
   | 'download_failed'
   | 'checksum_mismatch'
+  | 'offline_asset_missing'
+  | 'offline_asset_failed'
   | 'agent_archive_invalid'
   | 'unsupported_abi'
   | 'network_error'
