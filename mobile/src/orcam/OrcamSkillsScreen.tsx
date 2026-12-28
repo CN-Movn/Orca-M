@@ -1,5 +1,4 @@
 import { useFocusEffect, useRouter } from 'expo-router'
-import { RefreshCw } from 'lucide-react-native'
 import { useCallback, useMemo, useState } from 'react'
 import { ActivityIndicator } from 'react-native'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
@@ -12,7 +11,9 @@ import { useHostClient } from '../transport/connection/host-client-hooks'
 import { nativeChatSkillDiscoveryRead } from '../session/native-chat/composer/skills/mobile-native-chat-skill-operations'
 import type { DiscoveredSkill } from '../../../src/shared/skills/discovery/skills'
 import { ORCAM_LOCAL_HOST_ID } from './local-mode-config'
-import { OrcaMIcon } from './ui/orcam-icon-adapter'
+import { OrcaMIcon, orcaMIconButton } from './ui/orcam-icon-adapter'
+
+const RefreshIcon = orcaMIconButton('refresh')
 
 export function OrcamSkillsScreen() {
   const t = useMobileTranslation()
@@ -81,7 +82,7 @@ export function OrcamSkillsScreen() {
       onBack={() => router.back()}
       trailing={
         <NavBarButton
-          icon={RefreshCw}
+          icon={RefreshIcon}
           accessibilityLabel={t('orcam.skills.refresh', '刷新技能')}
           busy={loading}
           disabled={loading || host.state !== 'connected'}
@@ -100,7 +101,7 @@ export function OrcamSkillsScreen() {
         <ListRow
           title={t('orcam.skills.mcpServers', 'MCP 服务器')}
           subtitle={t('orcam.skills.mcpServersHint', '打开宿主 MCP 设置页（orcad 原生能力）')}
-          leading={<OrcaMIcon name="mcp" size={19} color={colors.textSecondary} />}
+          leading={<OrcaMIcon name="integrations" size={19} color={colors.textSecondary} />}
           navigates
           onPress={() => router.push(`/h/${ORCAM_LOCAL_HOST_ID}/mcp`)}
         />

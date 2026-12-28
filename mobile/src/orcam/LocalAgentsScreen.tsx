@@ -1,5 +1,4 @@
 import { useFocusEffect, useRouter } from 'expo-router'
-import { RefreshCw } from 'lucide-react-native'
 import { useCallback, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, View } from 'react-native'
 import { isAgentCliUpdateAgent } from '../../../src/shared/agent-launch/installation/agent-cli-update'
@@ -38,7 +37,9 @@ import {
 } from './orcam-host-settings'
 import { readOrcamInstalledAgents } from './orcam-rpc'
 import { InstalledAgentCard } from './LocalAgentCard'
-import { OrcaMBrandMark } from './ui/orcam-icon-adapter'
+import { OrcaMBrandMark, orcaMIconButton } from './ui/orcam-icon-adapter'
+
+const RefreshIcon = orcaMIconButton('refresh')
 
 export function LocalAgentsScreen() {
   const t = useMobileTranslation()
@@ -180,7 +181,7 @@ export function LocalAgentsScreen() {
     }
     setPendingInstall(action.agent)
     try {
-      await getLocalHostBridge().installOrUpdateAgent(action.agent)
+      await getLocalHostBridge().installAgentBinary(action.agent)
       await loadOrcad(true)
     } catch (reason) {
       Alert.alert(
@@ -217,7 +218,7 @@ export function LocalAgentsScreen() {
       onBack={() => router.back()}
       trailing={
         <NavBarButton
-          icon={RefreshCw}
+          icon={RefreshIcon}
           accessibilityLabel={t('orcam.agents.refresh', '刷新智能体状态')}
           busy={loading}
           disabled={loading || host.state !== 'connected'}

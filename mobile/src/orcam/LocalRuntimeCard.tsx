@@ -143,7 +143,7 @@ export function LocalRuntimeCard({
         <ListRow
           title={t('orcam.runtime.version', '运行时版本')}
           value={state.runtimeVersion ?? t('orcam.runtime.unknown', '未知')}
-          leading={<OrcaMIcon name="cpu" size={18} color={colors.textSecondary} />}
+          leading={<OrcaMIcon name="agents" size={18} color={colors.textSecondary} />}
         />
         <ListRow
           title={t('orcam.runtime.engine', '本机引擎')}
@@ -162,7 +162,7 @@ export function LocalRuntimeCard({
               ? t('orcam.runtime.ready', '已就绪')
               : t('orcam.runtime.notReady', '未就绪')
           }
-          leading={<OrcaMIcon name="layers" size={18} color={colors.textSecondary} />}
+          leading={<OrcaMIcon name="proot" size={18} color={colors.textSecondary} />}
         />
         <ListRow
           title={t('orcam.runtime.restart', '重启本机引擎')}
@@ -186,7 +186,7 @@ export function LocalRuntimeCard({
           <ListRow
             title={t('orcam.runtime.defaultDir', '项目默认目录')}
             value={defaultProjectsRoot}
-            leading={<OrcaMIcon name="folderOpen" size={18} color={colors.textSecondary} />}
+            leading={<OrcaMIcon name="folder" size={18} color={colors.textSecondary} />}
           />
           {paths?.runtimeDir ? (
             <ListRow

@@ -5,7 +5,7 @@ export const ORCAM_SETTINGS_ITEMS_A: readonly OrcamSettingsItem[] = [
   {
     id: 'general',
     group: 'basics',
-    icon: 'sliders',
+    icon: 'general',
     titleZh: '基础',
     titleEn: 'General',
     descriptionZh: '工作区目录、编辑器与 Diff、确认弹窗、CLI 与代理设置',
@@ -141,7 +141,7 @@ export const ORCAM_SETTINGS_ITEMS_A: readonly OrcamSettingsItem[] = [
   {
     id: 'chat-voice',
     group: 'agents',
-    icon: 'chat',
+    icon: 'chat-voice',
     titleZh: '对话与语音',
     titleEn: 'Chat & Voice',
     descriptionZh: '字号 / 代码字号 / 行高、回显摘要、续跑与压缩、朗读与听写',
@@ -222,7 +222,7 @@ export const ORCAM_SETTINGS_ITEMS_A: readonly OrcamSettingsItem[] = [
   {
     id: 'stats',
     group: 'workflow',
-    icon: 'stats',
+    icon: 'usage',
     titleZh: '用量统计',
     titleEn: 'Stats & Usage',
     descriptionZh: '智能体统计、用量分析、提供商额度与用量显示方式',

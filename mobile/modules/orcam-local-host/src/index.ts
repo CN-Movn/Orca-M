@@ -162,7 +162,9 @@ export const OrcaMLocalHost = requireOptionalNativeModule<OrcaMLocalHostModule>(
 export function subscribeOrcaMLocalHostState(
   listener: (state: OrcaMLocalHostState) => void
 ): OrcaMLocalHostEventSubscription | null {
-  if (!OrcaMLocalHost) return null
+  if (!OrcaMLocalHost) {
+    return null
+  }
   return OrcaMLocalHost.addListener(
     ORCAM_LOCAL_HOST_STATE_CHANGED_EVENT,
     listener as (event: unknown) => void
@@ -173,7 +175,9 @@ export function subscribeOrcaMLocalHostState(
 export function subscribeOrcaMLocalHostCliInstallProgress(
   listener: (progress: OrcaMLocalHostCliInstallProgress) => void
 ): OrcaMLocalHostEventSubscription | null {
-  if (!OrcaMLocalHost) return null
+  if (!OrcaMLocalHost) {
+    return null
+  }
   return OrcaMLocalHost.addListener(
     ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT,
     listener as (event: unknown) => void

@@ -4,13 +4,20 @@ import { getLocalBrandConfig } from './local-mode-config'
 import {
   isLocalAgentId,
   isRecord,
-  ORCAM_LOCAL_HOST_MODULE_NAME,
-  ORCAM_LOCAL_HOST_STATE_EVENT,
+  normalizeCliInstallProgress,
+  normalizeInstalledBinaries,
   normalizeLocalAgent,
   normalizeLocalAgents,
+  normalizeLocalHostLogs,
   normalizeLocalHostState,
+  ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT,
+  ORCAM_LOCAL_HOST_MODULE_NAME,
+  ORCAM_LOCAL_HOST_STATE_EVENT,
   type LocalAgentId,
+  type LocalHostCliInstallProgress,
   type LocalHostEnv,
+  type LocalHostInstalledBinary,
+  type LocalHostLogs,
   type LocalHostNativeAdapter,
   type LocalHostState,
   type LocalHostStoragePaths
@@ -20,8 +27,10 @@ import { createMockLocalHostAdapter } from './local-host-mock-adapter'
 export * from './local-host-contract'
 export * from './local-host-mock-adapter'
 
+type EventSubscriptionLike = { remove?: () => void }
+
 type NativeModuleLike = Record<string, unknown> & {
-  addListener?: (eventName: string, listener: (payload: unknown) => void) => { remove?: () => void }
+  addListener?: (eventName: string, listener: (payload: unknown) => void) => EventSubscriptionLike
 }
 
 function hasNativeMethods(candidate: unknown): candidate is NativeModuleLike {
@@ -33,8 +42,26 @@ function hasNativeMethods(candidate: unknown): candidate is NativeModuleLike {
   )
 }
 
-function clearSubscription(subscription: { remove?: () => void } | undefined): void {
+function clearSubscription(subscription: EventSubscriptionLike | undefined): void {
   subscription?.remove?.()
+}
+
+function subscribeModuleEvent(
+  module: NativeModuleLike,
+  eventName: string,
+  listener: (payload: unknown) => void
+): () => void {
+  if (typeof module.addListener === 'function') {
+    const subscription = module.addListener(eventName, listener)
+    return () => clearSubscription(subscription)
+  }
+  const emitter = DeviceEventEmitter as
+    | {
+        addListener?: (event: string, cb: (payload: unknown) => void) => EventSubscriptionLike
+      }
+    | undefined
+  const subscription = emitter?.addListener?.(eventName, listener)
+  return () => clearSubscription(subscription)
 }
 
 export function createNativeLocalHostAdapter(module: NativeModuleLike): LocalHostNativeAdapter {
@@ -45,26 +72,21 @@ export function createNativeLocalHostAdapter(module: NativeModuleLike): LocalHos
     }
     return fn.apply(module, args)
   }
-  const subscribe = (listener: (state: unknown) => void): (() => void) => {
-    if (typeof module.addListener === 'function') {
-      const subscription = module.addListener(ORCAM_LOCAL_HOST_STATE_EVENT, listener)
-      return () => clearSubscription(subscription)
-    }
-    const emitter = DeviceEventEmitter as
-      | { addListener?: (event: string, cb: (payload: unknown) => void) => { remove?: () => void } }
-      | undefined
-    const subscription = emitter?.addListener?.(ORCAM_LOCAL_HOST_STATE_EVENT, listener)
-    return () => clearSubscription(subscription)
-  }
   return {
     getState: () => call('getState'),
     ensureRuntimeAndStart: () => call('ensureRuntimeAndStart'),
     stopOrcad: () => call('stopOrcad'),
     restartOrcad: () => call('restartOrcad'),
+    getLogs: () => call('getLogs'),
     refreshAgents: () => call('refreshAgents'),
+    installAgentBinary: (agentId) => call('installAgentBinary', agentId),
+    uninstallAgentBinary: (agentId) => call('uninstallAgentBinary', agentId),
+    getInstalledBinaries: () => call('getInstalledBinaries'),
     installOrUpdateAgent: (agentId) => call('installOrUpdateAgent', agentId),
     getStoragePaths: () => call('getStoragePaths'),
-    subscribe
+    subscribe: (listener) => subscribeModuleEvent(module, ORCAM_LOCAL_HOST_STATE_EVENT, listener),
+    subscribeCliInstallProgress: (listener) =>
+      subscribeModuleEvent(module, ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT, listener)
   }
 }
 
@@ -99,10 +121,15 @@ export function resolveLocalHostAdapter(env?: LocalHostEnv): LocalHostNativeAdap
 function normalizeStoragePaths(raw: unknown): LocalHostStoragePaths {
   const fallback = getLocalBrandConfig().defaultProjectDir
   if (!isRecord(raw)) {
-    return { defaultProjectsRoot: fallback, defaultProjectDir: fallback }
+    return {
+      defaultProjectsRoot: fallback,
+      defaultProjectsDir: fallback,
+      defaultProjectDir: fallback
+    }
   }
   const paths: LocalHostStoragePaths = {
     defaultProjectsRoot: fallback,
+    defaultProjectsDir: fallback,
     defaultProjectDir: fallback
   }
   for (const [key, value] of Object.entries(raw)) {
@@ -112,9 +139,11 @@ function normalizeStoragePaths(raw: unknown): LocalHostStoragePaths {
   }
   const root =
     (typeof raw.defaultProjectsRoot === 'string' && raw.defaultProjectsRoot.trim()) ||
+    (typeof raw.defaultProjectsDir === 'string' && raw.defaultProjectsDir.trim()) ||
     (typeof raw.defaultProjectDir === 'string' && raw.defaultProjectDir.trim()) ||
     fallback
   paths.defaultProjectsRoot = root
+  paths.defaultProjectsDir = paths.defaultProjectsDir?.trim() || root
   paths.defaultProjectDir = paths.defaultProjectDir?.trim() || root
   return paths
 }
@@ -147,6 +176,21 @@ export class LocalHostBridge {
     }
   }
 
+  subscribeCliInstallProgress(
+    listener: (progress: LocalHostCliInstallProgress) => void
+  ): () => void {
+    const subscribe = this.adapter.subscribeCliInstallProgress
+    if (!subscribe) {
+      return () => {}
+    }
+    return subscribe((raw) => {
+      const progress = normalizeCliInstallProgress(raw)
+      if (progress) {
+        listener(progress)
+      }
+    })
+  }
+
   dispose(): void {
     this.unsubscribeAdapter()
     this.listeners.clear()
@@ -170,23 +214,51 @@ export class LocalHostBridge {
     return this.runStateMethod(() => this.adapter.restartOrcad())
   }
 
+  async getLogs(): Promise<LocalHostLogs> {
+    return normalizeLocalHostLogs(await this.adapter.getLogs())
+  }
+
   async refreshAgents(): Promise<LocalHostState> {
     const result = await this.adapter.refreshAgents()
     this.update(this.coerceStateResult(result, 'agents'))
     return this.state
   }
 
-  async installOrUpdateAgent(agentId: LocalAgentId): Promise<LocalHostState> {
-    if (!isLocalAgentId(agentId)) {
-      throw new Error(`Unknown local agent: ${String(agentId)}`)
-    }
-    const result = await this.adapter.installOrUpdateAgent(agentId)
-    this.update(this.coerceStateResult(result, 'agent'))
-    return this.state
+  installAgentBinary(agentId: LocalAgentId): Promise<LocalHostState> {
+    return this.runAgentMethod(agentId, () => this.adapter.installAgentBinary(agentId), 'agent')
+  }
+
+  uninstallAgentBinary(agentId: LocalAgentId): Promise<LocalHostState> {
+    return this.runAgentMethod(agentId, () => this.adapter.uninstallAgentBinary(agentId), 'state')
+  }
+
+  installOrUpdateAgent(agentId: LocalAgentId): Promise<LocalHostState> {
+    return this.runAgentMethod(agentId, () => this.adapter.installOrUpdateAgent(agentId), 'agent')
+  }
+
+  async getInstalledBinaries(): Promise<LocalHostInstalledBinary[]> {
+    return normalizeInstalledBinaries(await this.adapter.getInstalledBinaries())
   }
 
   async getStoragePaths(): Promise<LocalHostStoragePaths> {
     return normalizeStoragePaths(await this.adapter.getStoragePaths())
+  }
+
+  private async runAgentMethod(
+    agentId: LocalAgentId,
+    call: () => Promise<unknown> | unknown,
+    kind: 'state' | 'agent'
+  ): Promise<LocalHostState> {
+    if (!isLocalAgentId(agentId)) {
+      throw new Error(`Unknown local agent: ${String(agentId)}`)
+    }
+    const result = await call()
+    if (result === undefined || result === null) {
+      this.update(normalizeLocalHostState(await this.adapter.getState(), this.state))
+    } else {
+      this.update(this.coerceStateResult(result, kind))
+    }
+    return this.state
   }
 
   private async runStateMethod(call: () => Promise<unknown> | unknown): Promise<LocalHostState> {

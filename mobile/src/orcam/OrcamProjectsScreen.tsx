@@ -1,5 +1,4 @@
 import { useFocusEffect, useRouter } from 'expo-router'
-import { FolderGit2, FolderPlus, GitBranch, RefreshCw } from 'lucide-react-native'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator } from 'react-native'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
@@ -19,7 +18,9 @@ import type { ProjectAdmissionHost } from '../project-admission/use-project-admi
 import { getLocalBrandConfig, ORCAM_LOCAL_HOST_ID } from './local-mode-config'
 import { useLocalStoragePaths } from './LocalRuntimeCard'
 import { resolveDefaultProjectsRoot } from './orcam-project-path'
-import { OrcaMIcon } from './ui/orcam-icon-adapter'
+import { OrcaMIcon, orcaMIconButton } from './ui/orcam-icon-adapter'
+
+const RefreshIcon = orcaMIconButton('refresh')
 
 type DrawerMode = 'create' | 'clone'
 
@@ -113,7 +114,7 @@ export function OrcamProjectsScreen() {
         onBack={() => router.back()}
         trailing={
           <NavBarButton
-            icon={RefreshCw}
+            icon={RefreshIcon}
             accessibilityLabel={t('orcam.projects.refresh', '刷新项目')}
             busy={loading}
             disabled={loading || !connected}
@@ -133,14 +134,14 @@ export function OrcamProjectsScreen() {
           <ListRow
             title={t('orcam.projects.defaultRoot', '项目默认父目录')}
             value={defaultProjectsRoot}
-            leading={<OrcaMIcon name="folderOpen" size={18} color={colors.textSecondary} />}
+            leading={<OrcaMIcon name="folder" size={18} color={colors.textSecondary} />}
           />
           <ListRow
             title={t('orcam.projects.new', '新建项目')}
             subtitle={t('orcam.projects.newHint', '在 {{dir}} 创建新的 Git 仓库', {
               dir: defaultProjectsRoot
             })}
-            leading={<FolderPlus size={18} color={colors.textSecondary} />}
+            leading={<OrcaMIcon name="projects" size={18} color={colors.textSecondary} />}
             navigates
             disabled={!connected}
             onPress={() => openDrawer('create')}
@@ -150,7 +151,7 @@ export function OrcamProjectsScreen() {
             subtitle={t('orcam.projects.cloneHint', '从 URL 克隆到 {{dir}}', {
               dir: defaultProjectsRoot
             })}
-            leading={<GitBranch size={18} color={colors.textSecondary} />}
+            leading={<OrcaMIcon name="clone" size={18} color={colors.textSecondary} />}
             navigates
             disabled={!connected}
             onPress={() => openDrawer('clone')}
@@ -192,7 +193,7 @@ export function OrcamProjectsScreen() {
                 subtitleLines={2}
                 wrapTitle
                 titleLines={1}
-                leading={<FolderGit2 size={18} color={colors.textSecondary} />}
+                leading={<OrcaMIcon name="projects" size={18} color={colors.textSecondary} />}
                 navigates
                 onPress={() => router.push(`/h/${encodeURIComponent(ORCAM_LOCAL_HOST_ID)}`)}
               />

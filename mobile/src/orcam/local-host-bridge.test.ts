@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('expo-modules-core', () => ({
@@ -13,9 +15,11 @@ import {
   createMockLocalHostAdapter,
   createNativeLocalHostAdapter,
   LocalHostBridge,
+  ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT,
   ORCAM_LOCAL_HOST_STATE_EVENT,
   normalizeLocalHostState,
   type LocalAgentInfo,
+  type LocalHostCliInstallProgress,
   type LocalHostPairingInfo,
   type LocalHostState
 } from './local-host-bridge'
@@ -53,6 +57,8 @@ function readyRaw(overrides: Partial<LocalHostState> = {}): Record<string, unkno
         updating: false
       }
     ],
+    defaultProjectsRoot: '/sdcard/Download',
+    cliInstall: null,
     updatedAtMs: 123,
     ...overrides
   }
@@ -72,6 +78,8 @@ describe('local host state normalization', () => {
       orcadReady: false,
       orcadPid: null,
       agents: [],
+      defaultProjectsRoot: '/sdcard/Download',
+      cliInstall: null,
       updatedAtMs: 10
     }
     const normalized = normalizeLocalHostState(
@@ -103,6 +111,8 @@ describe('local host state normalization', () => {
         updating: false
       }
     ])
+    expect(normalized.defaultProjectsRoot).toBe('/sdcard/Download')
+    expect(normalized.cliInstall).toBeNull()
     expect(normalized.updatedAtMs).toBe(10)
   })
 
@@ -194,6 +204,7 @@ describe('LocalHostBridge with the native OrcaMLocalHost adapter', () => {
     expect(await bridge.getStoragePaths()).toEqual({
       runtimeDir: '/data/orcam/runtime',
       defaultProjectsRoot: '/sdcard/Download',
+      defaultProjectsDir: '/sdcard/Download',
       defaultProjectDir: '/sdcard/Download'
     })
 
@@ -286,5 +297,222 @@ describe('mock local host adapter for development fallback and direct debug mode
       runtimeId: 'dev-runtime',
       pairingUrl: 'orca://pair?local=1'
     })
+  })
+})
+
+describe('OrcaMLocalHost thin host contract integration', () => {
+  it('normalizes defaultProjectsRoot and cliInstall snapshots from the native host', () => {
+    const cliInstall: LocalHostCliInstallProgress = {
+      agentId: 'codex',
+      phase: 'downloading',
+      progress: 0.4,
+      message: 'Installing codex binary',
+      errorCode: null
+    }
+    const ready = normalizeLocalHostState(
+      readyRaw({ defaultProjectsRoot: '/sdcard/Download', cliInstall })
+    )
+    expect(ready.defaultProjectsRoot).toBe('/sdcard/Download')
+    expect(ready.cliInstall).toEqual(cliInstall)
+
+    const invalid = normalizeLocalHostState(
+      { cliInstall: { agentId: 'unknown', phase: 'downloading', progress: 2 } },
+      ready
+    )
+    expect(invalid.cliInstall).toBeNull()
+    expect(invalid.defaultProjectsRoot).toBe('/sdcard/Download')
+  })
+
+  it('forwards logs, binary install/uninstall, inventory and CLI progress events', async () => {
+    let progressListener: ((progress: unknown) => void) | null = null
+    const removeProgress = vi.fn()
+    const afterInstall = readyRaw({
+      agents: [
+        {
+          id: 'opencode',
+          installed: true,
+          version: '0.6.0',
+          signedIn: null,
+          accountSummary: null,
+          updating: false
+        },
+        {
+          id: 'codex',
+          installed: true,
+          version: '1.0.0',
+          signedIn: null,
+          accountSummary: null,
+          updating: false
+        }
+      ],
+      cliInstall: {
+        agentId: 'codex',
+        phase: 'done',
+        progress: 1,
+        message: 'codex binary installed',
+        errorCode: null
+      }
+    })
+    const afterUninstall = readyRaw({
+      agents: [
+        {
+          id: 'opencode',
+          installed: true,
+          version: '0.6.0',
+          signedIn: null,
+          accountSummary: null,
+          updating: false
+        },
+        {
+          id: 'codex',
+          installed: false,
+          version: null,
+          signedIn: null,
+          accountSummary: null,
+          updating: false
+        }
+      ],
+      cliInstall: {
+        agentId: 'codex',
+        phase: 'done',
+        progress: 1,
+        message: 'codex binary removed',
+        errorCode: null
+      }
+    })
+    const module = {
+      getState: vi.fn(async () => readyRaw()),
+      ensureRuntimeAndStart: vi.fn(async () => readyRaw()),
+      stopOrcad: vi.fn(async () => readyRaw()),
+      restartOrcad: vi.fn(async () => readyRaw()),
+      getLogs: vi.fn(async () => ({
+        orcadLog: 'orcad ready',
+        orcadLogPath: '/data/orcam/orcad.log',
+        logsDir: '/data/orcam'
+      })),
+      refreshAgents: vi.fn(async () => readyRaw()),
+      installAgentBinary: vi.fn(async () => afterInstall),
+      uninstallAgentBinary: vi.fn(async () => afterUninstall),
+      getInstalledBinaries: vi.fn(async () => [
+        { id: 'opencode', installed: true, path: '/usr/local/bin/opencode', version: '0.6.0' }
+      ]),
+      installOrUpdateAgent: vi.fn(async () => afterInstall),
+      getStoragePaths: vi.fn(async () => ({
+        defaultProjectsRoot: '/sdcard/Download',
+        defaultProjectsDir: '/sdcard/Download',
+        defaultProjectDir: '/sdcard/Download'
+      })),
+      addListener: vi.fn((eventName: string, listener: (payload: unknown) => void) => {
+        if (eventName === ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT) {
+          progressListener = listener
+          return { remove: removeProgress }
+        }
+        if (eventName === ORCAM_LOCAL_HOST_STATE_EVENT) {
+          return { remove: vi.fn() }
+        }
+        throw new Error(`unexpected event ${eventName}`)
+      })
+    }
+    const bridge = new LocalHostBridge(createNativeLocalHostAdapter(module))
+    const progress: LocalHostCliInstallProgress[] = []
+    const unsubscribeProgress = bridge.subscribeCliInstallProgress((event) => progress.push(event))
+    expect(await bridge.getLogs()).toEqual({
+      orcadLog: 'orcad ready',
+      orcadLogPath: '/data/orcam/orcad.log',
+      logsDir: '/data/orcam'
+    })
+    expect(await bridge.getInstalledBinaries()).toEqual([
+      { id: 'opencode', installed: true, path: '/usr/local/bin/opencode', version: '0.6.0' }
+    ])
+    const installed = await bridge.installAgentBinary('codex')
+    expect(module.installAgentBinary).toHaveBeenCalledWith('codex')
+    expect(installed.agents.find((agent) => agent.id === 'codex')).toMatchObject({
+      installed: true,
+      version: '1.0.0'
+    })
+    expect(installed.cliInstall).toMatchObject({ agentId: 'codex', phase: 'done', progress: 1 })
+    const uninstalled = await bridge.uninstallAgentBinary('codex')
+    expect(module.uninstallAgentBinary).toHaveBeenCalledWith('codex')
+    expect(uninstalled.agents.find((agent) => agent.id === 'codex')?.installed).toBe(false)
+    expect(
+      (await bridge.installOrUpdateAgent('codex')).agents.find((agent) => agent.id === 'codex')
+        ?.installed
+    ).toBe(true)
+    const emitProgress = progressListener as ((event: unknown) => void) | null
+    emitProgress?.({
+      agentId: 'codex',
+      phase: 'downloading',
+      progress: 0.5,
+      message: null,
+      errorCode: 'download_failed'
+    })
+    expect(progress).toEqual([
+      {
+        agentId: 'codex',
+        phase: 'downloading',
+        progress: 0.5,
+        message: null,
+        errorCode: 'download_failed'
+      }
+    ])
+    await expect(bridge.installAgentBinary('invalid' as unknown as 'codex')).rejects.toThrow(
+      'Unknown local agent'
+    )
+    unsubscribeProgress()
+    expect(removeProgress).toHaveBeenCalledTimes(1)
+    bridge.dispose()
+  })
+
+  it('keeps the TS adapter, events and state fields aligned with the Kotlin module', () => {
+    const modulePath = join(
+      import.meta.dirname,
+      '../../modules/orcam-local-host/android/src/main/java/com/movn/orcam/host/OrcaMLocalHostModule.kt'
+    )
+    const typesPath = join(
+      import.meta.dirname,
+      '../../modules/orcam-local-host/android/src/main/java/com/movn/orcam/host/LocalHostTypes.kt'
+    )
+    const kotlin = readFileSync(modulePath, 'utf8')
+    const types = readFileSync(typesPath, 'utf8')
+    const kotlinMethods = [...kotlin.matchAll(/AsyncFunction\("([^"]+)"\)/g)]
+      .map((match) => match[1])
+      .sort()
+    expect(kotlinMethods).toEqual(
+      [
+        'getState',
+        'ensureRuntimeAndStart',
+        'stopOrcad',
+        'restartOrcad',
+        'getLogs',
+        'refreshAgents',
+        'installAgentBinary',
+        'uninstallAgentBinary',
+        'getInstalledBinaries',
+        'installOrUpdateAgent',
+        'getStoragePaths'
+      ].sort()
+    )
+    expect(kotlin).toContain(`EVENT_STATE_CHANGED = "${ORCAM_LOCAL_HOST_STATE_EVENT}"`)
+    expect(kotlin).toContain(
+      `EVENT_CLI_INSTALL_PROGRESS = "${ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT}"`
+    )
+    for (const field of [
+      'phase',
+      'progress',
+      'message',
+      'errorCode',
+      'errorMessage',
+      'pairing',
+      'runtimeVersion',
+      'rootfsReady',
+      'orcadReady',
+      'orcadPid',
+      'agents',
+      'defaultProjectsRoot',
+      'cliInstall',
+      'updatedAtMs'
+    ]) {
+      expect(types, field).toContain(`"${field}" to`)
+    }
   })
 })

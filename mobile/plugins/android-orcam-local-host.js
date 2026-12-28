@@ -1,11 +1,17 @@
 const crypto = require('crypto')
 const fs = require('fs')
 const path = require('path')
-const { withAndroidManifest, withAppBuildGradle, withDangerousMod } = require('expo/config-plugins')
+const {
+  withAndroidManifest,
+  withAppBuildGradle,
+  withDangerousMod,
+  withGradleProperties
+} = require('expo/config-plugins')
 
 // Why: the local host executes the packaged PRoot ELF from applicationInfo.nativeLibraryDir, so
 // the native libraries must be extracted into the app's lib directory instead of remaining in the APK.
 const MARKER = 'orca: orcam local-host native library extraction'
+const LEGACY_PACKAGING_PROPERTY = 'expo.useLegacyPackaging'
 const ANDROID_OPEN = /^android \{\n/m
 const PROOT_ABIS = ['arm64-v8a', 'x86_64']
 const PROOT_REQUIRED_FILES = [
@@ -89,14 +95,21 @@ function validateProotPayload(moduleDir) {
       }
       const expected = abiInfo.files && abiInfo.files[file]
       if (!expected) {
-        throw new Error(`android-orcam-local-host: PRoot payload manifest has no hash for ${abi}/${file}`)
+        throw new Error(
+          `android-orcam-local-host: PRoot payload manifest has no hash for ${abi}/${file}`
+        )
       }
       if (fs.statSync(payloadPath).size !== expected.size) {
         throw new Error(`android-orcam-local-host: PRoot payload size mismatch for ${abi}/${file}`)
       }
-      const actualSha256 = crypto.createHash('sha256').update(fs.readFileSync(payloadPath)).digest('hex')
+      const actualSha256 = crypto
+        .createHash('sha256')
+        .update(fs.readFileSync(payloadPath))
+        .digest('hex')
       if (actualSha256 !== expected.sha256) {
-        throw new Error(`android-orcam-local-host: PRoot payload sha256 mismatch for ${abi}/${file}`)
+        throw new Error(
+          `android-orcam-local-host: PRoot payload sha256 mismatch for ${abi}/${file}`
+        )
       }
     }
   }
@@ -127,6 +140,18 @@ function withOrcamLauncherManifest(config) {
   })
 }
 
+function withOrcamLegacyPackagingProperty(config) {
+  return withGradleProperties(config, (cfg) => {
+    cfg.modResults = [
+      ...cfg.modResults.filter(
+        (item) => !(item.type === 'property' && item.key === LEGACY_PACKAGING_PROPERTY)
+      ),
+      { type: 'property', key: LEGACY_PACKAGING_PROPERTY, value: 'true' }
+    ]
+    return cfg
+  })
+}
+
 module.exports = function withAndroidOrcaMLocalHost(config) {
   const moduleDir = path.resolve(__dirname, '..', 'modules', 'orcam-local-host')
   validateProotPayload(moduleDir)
@@ -139,12 +164,15 @@ module.exports = function withAndroidOrcaMLocalHost(config) {
     cfg.modResults.contents = patchAppBuildGradle(cfg.modResults.contents)
     return cfg
   })
-  return withOrcamLauncherManifest(withOrcamLauncherResources(next))
+  return withOrcamLauncherManifest(
+    withOrcamLauncherResources(withOrcamLegacyPackagingProperty(next))
+  )
 }
 
 module.exports.patchAppBuildGradle = patchAppBuildGradle
 module.exports.validateProotPayload = validateProotPayload
 module.exports.copyLauncherResources = copyLauncherResources
 module.exports.launcherResourceEntries = launcherResourceEntries
+module.exports.LEGACY_PACKAGING_PROPERTY = LEGACY_PACKAGING_PROPERTY
 module.exports.PROOT_ABIS = PROOT_ABIS
 module.exports.PROOT_REQUIRED_FILES = PROOT_REQUIRED_FILES

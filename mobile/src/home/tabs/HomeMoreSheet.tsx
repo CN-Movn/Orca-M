@@ -1,4 +1,3 @@
-import { ChevronDown, ChevronUp, Lock } from 'lucide-react-native'
 import { memo, useCallback, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
 import Animated, {
@@ -243,7 +242,7 @@ const DestinationList = memo(function DestinationList({
         accessory={
           locked ? (
             <View style={styles.lock}>
-              <Lock size={15} color={colors.textMuted} />
+              <OrcaMIcon name="lock" size={15} color={colors.textMuted} />
             </View>
           ) : (
             <View style={styles.moveButtons}>
@@ -339,7 +338,7 @@ const DestinationList = memo(function DestinationList({
               ? t('orcam.more.settingsSubtitle', '全量对齐 Orca 桌面端 20 项设置 · 实时搜索')
               : undefined
           }
-          leading={<OrcaMIcon name="settings" size={22} color={colors.textPrimary} />}
+          leading={<OrcaMIcon name="general" size={22} color={colors.textPrimary} />}
           navigates
           onPress={() => onOpen('settings')}
         />
@@ -361,7 +360,6 @@ function MoveButton({
 }) {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const Icon = up ? ChevronUp : ChevronDown
   return (
     <Pressable
       accessibilityRole="button"
@@ -376,7 +374,7 @@ function MoveButton({
         pressed && styles.moveButtonPressed
       ]}
     >
-      <Icon size={16} color={colors.textSecondary} strokeWidth={2.2} />
+      <OrcaMIcon name={up ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
     </Pressable>
   )
 }

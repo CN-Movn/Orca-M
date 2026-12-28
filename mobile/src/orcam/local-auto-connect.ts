@@ -64,6 +64,8 @@ const EMPTY_HOST_STATE: LocalHostState = {
   orcadReady: false,
   orcadPid: null,
   agents: [],
+  defaultProjectsRoot: '/sdcard/Download',
+  cliInstall: null,
   updatedAtMs: 0
 }
 

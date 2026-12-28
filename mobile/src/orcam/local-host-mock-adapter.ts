@@ -3,9 +3,13 @@ import {
   createDefaultLocalAgents,
   INITIAL_LOCAL_HOST_STATE,
   isLocalAgentId,
+  ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT,
   type LocalAgentId,
   type LocalAgentInfo,
+  type LocalHostCliInstallProgress,
   type LocalHostEnv,
+  type LocalHostInstalledBinary,
+  type LocalHostLogs,
   type LocalHostNativeAdapter,
   type LocalHostPairingInfo,
   type LocalHostState,
@@ -62,6 +66,12 @@ export type MockLocalHostAdapterOptions = {
 
 const DEV_PUBLIC_KEY_B64 = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
 const DEV_RUNTIME_ID = 'orcam-local-dev-runtime'
+
+const AGENT_BINARY_PATHS: Record<LocalAgentId, string> = {
+  opencode: '/usr/local/bin/opencode',
+  codex: '/usr/local/bin/codex',
+  antigravity: '/usr/local/bin/agy'
+}
 
 function defaultAgents(): LocalAgentInfo[] {
   return [
@@ -125,6 +135,7 @@ export function createMockLocalHostAdapter(
   let port = options.port ?? 6768
   let version = 1
   const listeners = new Set<(state: unknown) => void>()
+  const progressListeners = new Set<(progress: unknown) => void>()
   let state: LocalHostState = {
     ...INITIAL_LOCAL_HOST_STATE,
     phase: directReady ? 'ready' : 'uninitialized',
@@ -135,6 +146,8 @@ export function createMockLocalHostAdapter(
     orcadPid: directReady ? 4100 : null,
     pairing: directReady ? { endpoint, deviceToken, publicKeyB64, runtimeId, pairingUrl } : null,
     agents: options.initialAgents ?? defaultAgents(),
+    defaultProjectsRoot:
+      getLocalBrandConfig().defaultProjectDir ?? ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT,
     updatedAtMs: Date.now()
   }
   let ensuring: Promise<LocalHostState> | null = null
@@ -142,14 +155,28 @@ export function createMockLocalHostAdapter(
 
   const snapshot = (): LocalHostState => ({
     ...state,
+    pairing: state.pairing ? { ...state.pairing } : null,
+    cliInstall: state.cliInstall ? { ...state.cliInstall } : null,
     agents: state.agents.map((agent) => ({ ...agent }))
   })
+  const notifyProgress = (previous: LocalHostCliInstallProgress | null): void => {
+    const current = state.cliInstall
+    if (!current || JSON.stringify(previous) === JSON.stringify(current)) {
+      return
+    }
+    const payload = { ...current }
+    for (const listener of progressListeners) {
+      listener(payload)
+    }
+  }
   const publish = (patch: Partial<LocalHostState>): LocalHostState => {
+    const previousCli = state.cliInstall ? { ...state.cliInstall } : null
     state = { ...state, ...patch, updatedAtMs: Date.now() }
     const next = snapshot()
     for (const listener of listeners) {
       listener(next)
     }
+    notifyProgress(previousCli)
     return next
   }
   const wait = (ms: number): Promise<void> =>
@@ -180,7 +207,8 @@ export function createMockLocalHostAdapter(
       rootfsReady: false,
       orcadReady: false,
       orcadPid: null,
-      pairing: null
+      pairing: null,
+      cliInstall: null
     })
     const steps = 4
     for (let step = 1; step <= steps; step += 1) {
@@ -223,7 +251,7 @@ export function createMockLocalHostAdapter(
     return publish({ agents: state.agents.map((agent) => ({ ...agent })) })
   }
 
-  const installOrUpdateAgent = (agentId: LocalAgentId): Promise<LocalHostState> => {
+  const installAgentBinary = (agentId: LocalAgentId): Promise<LocalHostState> => {
     if (!isLocalAgentId(agentId)) {
       return Promise.reject(new Error(`Unknown local agent: ${String(agentId)}`))
     }
@@ -235,12 +263,29 @@ export function createMockLocalHostAdapter(
       return Promise.resolve(snapshot())
     }
     publish({
+      cliInstall: {
+        agentId,
+        phase: 'resolving',
+        progress: 0,
+        message: `Resolving ${agentId} binary`,
+        errorCode: null
+      },
       agents: state.agents.map((agent) =>
         agent.id === agentId ? { ...agent, updating: true } : agent
       )
     })
     agentUpdate = (async (): Promise<LocalHostState> => {
-      await wait(agentUpdateMs)
+      await wait(agentUpdateMs / 3)
+      publish({
+        cliInstall: {
+          agentId,
+          phase: 'downloading',
+          progress: 0.5,
+          message: `Installing ${agentId} binary`,
+          errorCode: null
+        }
+      })
+      await wait(agentUpdateMs / 3)
       const current = state.agents.find((agent) => agent.id === agentId)
       if (!current) {
         return snapshot()
@@ -250,7 +295,14 @@ export function createMockLocalHostAdapter(
         currentVersion !== null && Number.isFinite(currentVersion)
           ? (currentVersion + 0.1).toFixed(1)
           : '1.0.0'
-      return publish({
+      const next = publish({
+        cliInstall: {
+          agentId,
+          phase: 'done',
+          progress: 1,
+          message: `${agentId} binary installed`,
+          errorCode: null
+        },
         agents: state.agents.map((agent) =>
           agent.id === agentId
             ? {
@@ -260,6 +312,52 @@ export function createMockLocalHostAdapter(
                 signedIn: agent.signedIn ?? true,
                 updating: false
               }
+            : agent
+        )
+      })
+      await wait(agentUpdateMs / 3)
+      return next
+    })().finally(() => {
+      agentUpdate = null
+    })
+    return agentUpdate
+  }
+
+  const installOrUpdateAgent = (agentId: LocalAgentId): Promise<LocalHostState> =>
+    installAgentBinary(agentId)
+
+  const uninstallAgentBinary = (agentId: LocalAgentId): Promise<LocalHostState> => {
+    if (!isLocalAgentId(agentId)) {
+      return Promise.reject(new Error(`Unknown local agent: ${String(agentId)}`))
+    }
+    if (agentUpdate) {
+      return agentUpdate
+    }
+    publish({
+      cliInstall: {
+        agentId,
+        phase: 'installing',
+        progress: 0.5,
+        message: `Removing ${agentId} binary`,
+        errorCode: null
+      },
+      agents: state.agents.map((agent) =>
+        agent.id === agentId ? { ...agent, updating: true } : agent
+      )
+    })
+    agentUpdate = (async (): Promise<LocalHostState> => {
+      await wait(agentUpdateMs)
+      return publish({
+        cliInstall: {
+          agentId,
+          phase: 'done',
+          progress: 1,
+          message: `${agentId} binary removed`,
+          errorCode: null
+        },
+        agents: state.agents.map((agent) =>
+          agent.id === agentId
+            ? { ...agent, installed: false, version: null, updating: false }
             : agent
         )
       })
@@ -286,7 +384,8 @@ export function createMockLocalHostAdapter(
         message: null,
         pairing: null,
         orcadReady: false,
-        orcadPid: null
+        orcadPid: null,
+        cliInstall: null
       })
     },
     restartOrcad: async (): Promise<LocalHostState> => {
@@ -316,20 +415,43 @@ export function createMockLocalHostAdapter(
         runtimeVersion: `0.1.${version}-dev`
       })
     },
+    getLogs: (): LocalHostLogs => ({
+      orcadLog: '[mock] orcad ready',
+      orcadLogPath: '/data/user/0/com.movn.orcam/files/orcam-local-host/logs/orcad.log',
+      logsDir: '/data/user/0/com.movn.orcam/files/orcam-local-host/logs'
+    }),
     refreshAgents,
+    installAgentBinary,
+    uninstallAgentBinary,
+    getInstalledBinaries: (): LocalHostInstalledBinary[] =>
+      state.agents.map((agent) => ({
+        id: agent.id,
+        installed: agent.installed,
+        path: AGENT_BINARY_PATHS[agent.id],
+        version: agent.version
+      })),
     installOrUpdateAgent,
     getStoragePaths: (): LocalHostStoragePaths => ({
       filesDir: '/data/user/0/com.movn.orcam/files',
-      runtimeDir: '/data/user/0/com.movn.orcam/files/orcam/runtime',
-      rootfsDir: '/data/user/0/com.movn.orcam/files/orcam/rootfs',
-      orcadDataDir: '/data/user/0/com.movn.orcam/files/orcam/orcad',
+      privateDataDir: '/data/user/0/com.movn.orcam/files/orcam-local-host',
+      runtimeDir: '/data/user/0/com.movn.orcam/files/orcam-local-host/orcad-runtime-slots',
+      rootfsDir: '/data/user/0/com.movn.orcam/files/orcam-local-host/rootfs-slots',
+      orcadDataDir: '/data/user/0/com.movn.orcam/files/orcam-local-host/orcad-data',
+      logsDir: '/data/user/0/com.movn.orcam/files/orcam-local-host/logs',
       defaultProjectsRoot: getLocalBrandConfig().defaultProjectDir,
+      defaultProjectsDir: getLocalBrandConfig().defaultProjectDir,
       defaultProjectDir: getLocalBrandConfig().defaultProjectDir
     }),
     subscribe: (listener) => {
       listeners.add(listener)
       return () => {
         listeners.delete(listener)
+      }
+    },
+    subscribeCliInstallProgress: (listener) => {
+      progressListeners.add(listener)
+      return () => {
+        progressListeners.delete(listener)
       }
     }
   }

@@ -1,4 +1,3 @@
-import { CircleAlert, RefreshCw, Smartphone } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { IndeterminateProgressBar } from '../components/feedback/IndeterminateProgressBar'
@@ -10,7 +9,9 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalHostState } from './local-host-bridge'
 import { getLocalBrandConfig } from './local-mode-config'
 import { retryLocalRuntime, useLocalRuntimeSnapshot } from './local-runtime'
-import { OrcaMAppLogo } from './ui/orcam-icon-adapter'
+import { OrcaMAppLogo, OrcaMIcon, orcaMIconButton } from './ui/orcam-icon-adapter'
+
+const RetryIcon = orcaMIconButton('refresh')
 
 export function localProgressFraction(progress: number | null): number | null {
   if (progress === null || !Number.isFinite(progress)) {
@@ -105,9 +106,9 @@ export function LocalHostSetupScreen() {
         <View style={styles.center}>
           <View style={[styles.iconTile, failed && styles.iconTileError]}>
             {failed ? (
-              <CircleAlert size={28} color={colors.statusRed} strokeWidth={1.8} />
+              <OrcaMIcon name="alert" size={28} color={colors.statusRed} />
             ) : (
-              <Smartphone size={28} color={colors.textPrimary} strokeWidth={1.8} />
+              <OrcaMIcon name="hosts" size={28} color={colors.textPrimary} />
             )}
           </View>
           <Text style={styles.title} accessibilityRole="header">
@@ -160,7 +161,7 @@ export function LocalHostSetupScreen() {
         <View style={styles.footer}>
           {failed ? (
             <SheetPrimaryButton
-              icon={RefreshCw}
+              icon={RetryIcon}
               label={t('orcam.setup.retry', '重试')}
               busy={busyRetry}
               onPress={() => {

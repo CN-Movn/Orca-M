@@ -180,7 +180,7 @@ export function OrcamGitSettingsScreen() {
             'orcam.settings.git.sourceControlAiHint',
             'Commit 消息、PR 详情、分支名、冲突解决与审阅食谱'
           )}
-          icon="git"
+          icon="git-review"
           onPress={() => router.push('/orcam-settings/projects?page=source-control')}
         />
         <NavRow
@@ -257,7 +257,7 @@ export function OrcamIntegrationsSettingsScreen() {
         />
         <NavRow
           title={t('orcam.settings.integrations.openGit', 'Git 与审查设置')}
-          icon="git"
+          icon="git-review"
           onPress={() => router.push('/orcam-settings/git')}
         />
       </SettingsSection>

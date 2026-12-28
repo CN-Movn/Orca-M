@@ -34,6 +34,8 @@ function readyState(info: LocalHostPairingInfo): LocalHostState {
     orcadReady: true,
     orcadPid: 4200,
     agents: [],
+    defaultProjectsRoot: '/sdcard/Download',
+    cliInstall: null,
     updatedAtMs: 100
   }
 }
@@ -51,6 +53,8 @@ function errorState(code: string, message: string): LocalHostState {
     orcadReady: false,
     orcadPid: null,
     agents: [],
+    defaultProjectsRoot: '/sdcard/Download',
+    cliInstall: null,
     updatedAtMs: 100
   }
 }
@@ -89,6 +93,8 @@ function createHarness() {
     orcadReady: false,
     orcadPid: null,
     agents: [],
+    defaultProjectsRoot: '/sdcard/Download',
+    cliInstall: null,
     updatedAtMs: 0
   }
   const bridgeListeners = new Set<(next: LocalHostState) => void>()

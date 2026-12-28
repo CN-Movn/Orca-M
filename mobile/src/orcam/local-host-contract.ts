@@ -1,8 +1,13 @@
 // Unified native contract for OrcaMLocalHost. android-host implements this exact module name,
-// event name, state shape, and method set so mobile-local can swap adapters without rewrites.
+// event names, state shape and method set so mobile-local can swap adapters without rewrites.
 
 export const ORCAM_LOCAL_HOST_MODULE_NAME = 'OrcaMLocalHost'
 export const ORCAM_LOCAL_HOST_STATE_EVENT = 'orcamLocalHostStateChanged'
+export const ORCAM_LOCAL_HOST_STATE_CHANGED_EVENT = ORCAM_LOCAL_HOST_STATE_EVENT
+export const ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT = 'orcamLocalHostCliInstallProgress'
+export const ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT = '/sdcard/Download'
+/** @deprecated use ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT */
+export const ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_DIR = ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT
 
 export type LocalHostEnv = Record<string, string | undefined>
 
@@ -15,6 +20,35 @@ export type LocalHostPhase =
   | 'error'
 
 export type LocalAgentId = 'opencode' | 'codex' | 'antigravity'
+
+export type LocalHostErrorCode =
+  | 'agent_unknown'
+  | 'rootfs_not_ready'
+  | 'agent_install_failed'
+  | 'agent_uninstall_failed'
+  | 'agent_release_failed'
+  | 'download_failed'
+  | 'checksum_mismatch'
+  | 'agent_archive_invalid'
+  | 'unsupported_abi'
+  | 'network_error'
+  | 'rootfs_missing'
+  | 'rootfs_invalid'
+  | 'rootfs_install_failed'
+  | 'rootfs_token_failed'
+  | 'rootfs_apt_failed'
+  | 'runtime_missing'
+  | 'runtime_invalid'
+  | 'runtime_install_failed'
+  | 'orcad_start_failed'
+  | 'orcad_restart_failed'
+  | 'orcad_exited_before_ready'
+  | 'orcad_readiness_timeout'
+  | 'manifest_missing'
+  | 'manifest_invalid'
+  | 'pairing_missing'
+  | 'proot_missing'
+  | (string & {})
 
 export type LocalHostPairingInfo = {
   /** "ws://127.0.0.1:<port>" */
@@ -34,11 +68,35 @@ export type LocalAgentInfo = {
   updating: boolean
 }
 
+export type LocalHostInstalledBinary = {
+  id: LocalAgentId
+  installed: boolean
+  /** Guest path under /usr/local/bin, already on the Debian PRoot PATH. */
+  path: string
+  version: string | null
+}
+
+export type LocalHostCliInstallPhase =
+  | 'resolving'
+  | 'downloading'
+  | 'installing'
+  | 'done'
+  | 'failed'
+
+export type LocalHostCliInstallProgress = {
+  agentId: LocalAgentId
+  phase: LocalHostCliInstallPhase
+  /** 0..1; resets to 0 on failure. */
+  progress: number
+  message: string | null
+  errorCode: LocalHostErrorCode | null
+}
+
 export type LocalHostState = {
   phase: LocalHostPhase
   progress: number | null
   message: string | null
-  errorCode: string | null
+  errorCode: LocalHostErrorCode | null
   errorMessage: string | null
   pairing: LocalHostPairingInfo | null
   runtimeVersion: string | null
@@ -46,6 +104,9 @@ export type LocalHostState = {
   orcadReady: boolean
   orcadPid: number | null
   agents: LocalAgentInfo[]
+  /** Parent folder for new projects inside the PRoot guest: /sdcard/Download. */
+  defaultProjectsRoot: string
+  cliInstall: LocalHostCliInstallProgress | null
   updatedAtMs: number
 }
 
@@ -54,11 +115,25 @@ export type LocalHostStoragePaths = {
   runtimeDir?: string
   rootfsDir?: string
   orcadDataDir?: string
+  privateDataDir?: string
+  logsDir?: string
   /** OrcaMLocalHost contract: default parent for new/cloned projects, `/sdcard/Download`. */
   defaultProjectsRoot?: string
-  /** Legacy alias kept so older native modules still resolve the same root. */
+  /** R1 alias kept so older native modules still resolve the same root. */
+  defaultProjectsDir?: string
+  /** mobile-local alias kept so older callers still resolve the same root. */
   defaultProjectDir?: string
   [key: string]: string | undefined
+}
+
+export type LocalHostLogs = {
+  orcadLog: string
+  orcadLogPath: string
+  logsDir: string
+}
+
+export type LocalHostEventSubscription = {
+  remove(): void
 }
 
 export type LocalHostNativeAdapter = {
@@ -66,14 +141,27 @@ export type LocalHostNativeAdapter = {
   ensureRuntimeAndStart(): Promise<unknown> | unknown
   stopOrcad(): Promise<unknown> | unknown
   restartOrcad(): Promise<unknown> | unknown
+  getLogs(): Promise<unknown> | unknown
   refreshAgents(): Promise<unknown> | unknown
+  installAgentBinary(agentId: LocalAgentId): Promise<unknown> | unknown
+  uninstallAgentBinary(agentId: LocalAgentId): Promise<unknown> | unknown
+  getInstalledBinaries(): Promise<unknown> | unknown
   installOrUpdateAgent(agentId: LocalAgentId): Promise<unknown> | unknown
   getStoragePaths(): Promise<unknown> | unknown
   peekState?(): unknown
   subscribe(listener: (state: unknown) => void): () => void
+  subscribeCliInstallProgress?(listener: (progress: unknown) => void): () => void
 }
 
 export const LOCAL_AGENT_IDS: readonly LocalAgentId[] = ['opencode', 'codex', 'antigravity']
+
+export const LOCAL_CLI_INSTALL_PHASES: readonly LocalHostCliInstallPhase[] = [
+  'resolving',
+  'downloading',
+  'installing',
+  'done',
+  'failed'
+]
 
 export const INITIAL_LOCAL_HOST_STATE: LocalHostState = {
   phase: 'uninitialized',
@@ -87,6 +175,8 @@ export const INITIAL_LOCAL_HOST_STATE: LocalHostState = {
   orcadReady: false,
   orcadPid: null,
   agents: [],
+  defaultProjectsRoot: ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT,
+  cliInstall: null,
   updatedAtMs: 0
 }
 
@@ -168,6 +258,54 @@ export function normalizeLocalAgents(raw: unknown): LocalAgentInfo[] {
   return [...byId.values()]
 }
 
+export function normalizeCliInstallProgress(raw: unknown): LocalHostCliInstallProgress | null {
+  if (!isRecord(raw) || !isLocalAgentId(raw.agentId)) {
+    return null
+  }
+  const phase = LOCAL_CLI_INSTALL_PHASES.includes(raw.phase as LocalHostCliInstallPhase)
+    ? (raw.phase as LocalHostCliInstallPhase)
+    : 'failed'
+  const progress =
+    typeof raw.progress === 'number' && Number.isFinite(raw.progress)
+      ? Math.min(1, Math.max(0, raw.progress))
+      : 0
+  return {
+    agentId: raw.agentId,
+    phase,
+    progress,
+    message: typeof raw.message === 'string' ? raw.message : null,
+    errorCode: typeof raw.errorCode === 'string' ? raw.errorCode : null
+  }
+}
+
+export function normalizeInstalledBinaries(raw: unknown): LocalHostInstalledBinary[] {
+  if (!Array.isArray(raw)) {
+    return []
+  }
+  const binaries: LocalHostInstalledBinary[] = []
+  for (const item of raw) {
+    if (!isRecord(item) || !isLocalAgentId(item.id)) {
+      continue
+    }
+    binaries.push({
+      id: item.id,
+      installed: item.installed === true,
+      path: typeof item.path === 'string' ? item.path : '',
+      version: typeof item.version === 'string' ? item.version : null
+    })
+  }
+  return binaries
+}
+
+export function normalizeLocalHostLogs(raw: unknown): LocalHostLogs {
+  const record = isRecord(raw) ? raw : {}
+  return {
+    orcadLog: typeof record.orcadLog === 'string' ? record.orcadLog : '',
+    orcadLogPath: typeof record.orcadLogPath === 'string' ? record.orcadLogPath : '',
+    logsDir: typeof record.logsDir === 'string' ? record.logsDir : ''
+  }
+}
+
 const VALID_PHASES: readonly LocalHostPhase[] = [
   'uninitialized',
   'installing_runtime',
@@ -194,6 +332,10 @@ export function normalizeLocalHostState(
     typeof raw.progress === 'number' && Number.isFinite(raw.progress) ? raw.progress : null
   const pid =
     typeof raw.orcadPid === 'number' && Number.isFinite(raw.orcadPid) ? raw.orcadPid : null
+  const defaultProjectsRoot =
+    typeof raw.defaultProjectsRoot === 'string' && raw.defaultProjectsRoot.trim()
+      ? raw.defaultProjectsRoot.trim()
+      : previous.defaultProjectsRoot
   return {
     phase: normalizePhase(raw.phase, previous.phase),
     progress: raw.progress === undefined ? previous.progress : progress,
@@ -206,6 +348,11 @@ export function normalizeLocalHostState(
     orcadReady: typeof raw.orcadReady === 'boolean' ? raw.orcadReady : previous.orcadReady,
     orcadPid: raw.orcadPid === undefined ? previous.orcadPid : pid,
     agents: raw.agents === undefined ? previous.agents : normalizeLocalAgents(raw.agents),
+    defaultProjectsRoot,
+    cliInstall:
+      raw.cliInstall === undefined
+        ? previous.cliInstall
+        : normalizeCliInstallProgress(raw.cliInstall),
     updatedAtMs:
       typeof raw.updatedAtMs === 'number' && Number.isFinite(raw.updatedAtMs)
         ? raw.updatedAtMs

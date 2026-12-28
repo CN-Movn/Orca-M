@@ -4,7 +4,7 @@ export const ORCAM_SETTINGS_ITEMS_B: readonly OrcamSettingsItem[] = [
   {
     id: 'workspace',
     group: 'workspace',
-    icon: 'workspace',
+    icon: 'cleanup',
     titleZh: '工作区与清理',
     titleEn: 'Workspaces & Cleanup',
     descriptionZh: '工作区目录、按项目分文件夹、手动/自动清理、归档与保护规则',
@@ -55,7 +55,7 @@ export const ORCAM_SETTINGS_ITEMS_B: readonly OrcamSettingsItem[] = [
   {
     id: 'git',
     group: 'workspace',
-    icon: 'git',
+    icon: 'git-review',
     titleZh: 'Git 与审查',
     titleEn: 'Git & Review',
     descriptionZh: '分支前缀、自动重命名、AI Commit/PR 食谱、API 额度、Diff / PR / 代码审查',
@@ -85,7 +85,7 @@ export const ORCAM_SETTINGS_ITEMS_B: readonly OrcamSettingsItem[] = [
   {
     id: 'projects',
     group: 'workspace',
-    icon: 'projects',
+    icon: 'project-settings',
     titleZh: '项目设置 Hub（8 子页）',
     titleEn: 'Project Settings (8 pages)',
     descriptionZh:

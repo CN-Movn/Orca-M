@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react-native'
+import type { ComponentType } from 'react'
 import { type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -19,7 +19,7 @@ export function SheetSecondaryButton({
   onPress: () => void
   disabled?: boolean
   busy?: boolean
-  icon?: LucideIcon
+  icon?: ComponentType<{ size?: number; color?: string; strokeWidth?: number }>
   /** A state the icon shows, such as a copy's green check. */
   iconColor?: string
   accessibilityLabel?: string

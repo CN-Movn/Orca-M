@@ -92,13 +92,13 @@ export function OrcamChatVoiceSettingsScreen() {
             'orcam.settings.chatVoice.chatLayoutHint',
             '字号、字体、行距、代码字体与聊天显示'
           )}
-          icon="chat"
+          icon="chat-voice"
           onPress={() => router.push('/native-chat-settings')}
         />
         <NavRow
           title={t('orcam.settings.chatVoice.voice', '语音与听写')}
           subtitle={t('orcam.settings.chatVoice.voiceHint', '听写模式、模型与转写位置')}
-          icon="voice"
+          icon="mic"
           onPress={() => router.push('/voice-settings')}
         />
       </SettingsSection>
@@ -273,7 +273,7 @@ export function OrcamStatsSettingsScreen() {
             <ListRow
               title={t('orcam.settings.stats.prsCreated', '创建的 PR')}
               value={String(stats.totalPRsCreated)}
-              leading={<OrcaMIcon name="git" size={18} color={colors.textSecondary} />}
+              leading={<OrcaMIcon name="git-review" size={18} color={colors.textSecondary} />}
             />
           </>
         ) : (

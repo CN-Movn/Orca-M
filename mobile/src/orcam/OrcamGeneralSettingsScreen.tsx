@@ -39,7 +39,7 @@ export function OrcamGeneralSettingsScreen() {
             '新建与克隆项目默认落在该目录；系统运行数据保留在 App 内部安全存储'
           )}
           value={defaultProjectsRoot}
-          leading={<OrcaMIcon name="folderOpen" size={18} color={colors.textSecondary} />}
+          leading={<OrcaMIcon name="folder" size={18} color={colors.textSecondary} />}
           navigates
           onPress={() => router.push('/orcam-settings/workspace')}
         />

@@ -10,7 +10,7 @@ import { radii, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { filterOrcamSettings, ORCAM_SETTINGS_ITEM_COUNT } from './settings-tree'
-import { OrcaMIcon, type OrcaMIconName } from './ui/orcam-icon-adapter'
+import { OrcaMEmptyIllustration, OrcaMIcon, type OrcaMIconName } from './ui/orcam-icon-adapter'
 
 export function OrcamSettingsTreeScreen() {
   const t = useMobileTranslation()
@@ -86,6 +86,7 @@ export function OrcamSettingsTreeScreen() {
       >
         {filtered.length === 0 ? (
           <View style={styles.emptyCard} accessibilityRole="alert">
+            <OrcaMEmptyIllustration kind="search" size={64} />
             <Text style={styles.emptyTitle}>
               {t('orcam.settings.emptyTitle', '未找到匹配的设置')}
             </Text>
