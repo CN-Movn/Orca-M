@@ -45,22 +45,26 @@ class OrcadRuntimeSlotManager(
     store.cleanupStaging()
     val current = activeRuntime()
     if (current != null) {
-      val metadata = readMetadata(current.slotDir)
-      if (
-        metadata != null &&
-        metadata.sha256 == asset.sha256 &&
-        metadata.filename == asset.filename &&
-        metadata.orcaCommit == manifest.orcaCommit &&
-        metadata.nodeVersion == manifest.nodeVersion &&
-        metadata.target == targetKey
-      ) {
+      if (metadataMatches(current.slotDir, manifest, targetKey, asset)) {
         onProgress(1f)
         return current
+      }
+    } else {
+      val recovered = rollback()
+      if (recovered != null && metadataMatches(recovered.slotDir, manifest, targetKey, asset)) {
+        onProgress(1f)
+        return recovered
       }
     }
 
     val activeSlot = store.activeSlot()
-    val destinationSlot = store.otherSlot(activeSlot)
+    val activeDir = activeSlot?.let(store::slotDir)
+    val destinationSlot =
+      if (activeSlot != null && activeDir != null && !validateSlot(activeDir)) {
+        activeSlot
+      } else {
+        store.otherSlot(activeSlot)
+      }
     val staging = store.newStagingDirectory()
     try {
       onProgress(0.05f)
@@ -145,6 +149,20 @@ class OrcadRuntimeSlotManager(
     return discoverNodeBinary(dir) != null &&
       File(dir, "orcad/orcad.js").isFile &&
       File(dir, "orcad/out/cli/index.js").isFile
+  }
+
+  private fun metadataMatches(
+    dir: File,
+    manifest: OrcadArtifactManifest,
+    targetKey: String,
+    asset: OrcadTargetAsset,
+  ): Boolean {
+    val metadata = readMetadata(dir) ?: return false
+    return metadata.sha256 == asset.sha256 &&
+      metadata.filename == asset.filename &&
+      metadata.orcaCommit == manifest.orcaCommit &&
+      metadata.nodeVersion == manifest.nodeVersion &&
+      metadata.target == targetKey
   }
 
   private fun discoverNodeBinary(slotDir: File): File? {

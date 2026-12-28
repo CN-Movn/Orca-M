@@ -56,6 +56,23 @@ object ProotBinaries {
     }
 }
 
+object ProotStorageMounts {
+  fun bindArguments(
+    externalStorageRoot: String = StoragePaths.DEFAULT_EXTERNAL_STORAGE_ROOT,
+    guestRoot: String = StoragePaths.EXTERNAL_STORAGE_GUEST_ROOT,
+  ): List<String> {
+    val hostRoot = externalStorageRoot.trimEnd('/').ifEmpty { StoragePaths.DEFAULT_EXTERNAL_STORAGE_ROOT }
+    return buildList {
+      add("-b")
+      add("$hostRoot:$guestRoot")
+      if (hostRoot != guestRoot) {
+        add("-b")
+        add("$hostRoot:$hostRoot")
+      }
+    }
+  }
+}
+
 object ProotCommandBuilder {
   const val ORCAD_GUEST_DIR = "/opt/orca"
   const val ORCAD_DATA_GUEST_DIR = "/root/orca-data"
@@ -116,18 +133,20 @@ object ProotCommandBuilder {
     runtime: InstalledOrcadRuntime,
     dataDirectory: File,
     syntheticProcStat: File,
+    externalStorageRoot: String = StoragePaths.DEFAULT_EXTERNAL_STORAGE_ROOT,
   ): List<String> {
     val nodeGuest = "$ORCAD_GUEST_DIR/" + runtime.nodeBinary.relativeTo(runtime.slotDir).path.replace('\\', '/')
     val orcadGuest = "$ORCAD_GUEST_DIR/orcad/orcad.js"
     val extraBinds =
-      listOf(
-        "-b",
-        "${runtime.slotDir.absolutePath}:$ORCAD_GUEST_DIR",
-        "-b",
-        "${dataDirectory.absolutePath}:$ORCAD_DATA_GUEST_DIR",
-        "-b",
-        "${syntheticProcStat.absolutePath}:/proc/stat",
-      )
+      buildList {
+        addAll(ProotStorageMounts.bindArguments(externalStorageRoot))
+        add("-b")
+        add("${runtime.slotDir.absolutePath}:$ORCAD_GUEST_DIR")
+        add("-b")
+        add("${dataDirectory.absolutePath}:$ORCAD_DATA_GUEST_DIR")
+        add("-b")
+        add("${syntheticProcStat.absolutePath}:/proc/stat")
+      }
     return rootfsCommand(
       proot = proot,
       rootfs = rootfs,
@@ -170,6 +189,7 @@ object ProotCommandBuilder {
     proot: ProotPaths,
     prootTmpDirectory: File,
     runtime: InstalledOrcadRuntime,
+    defaultProjectsRoot: String = StoragePaths.DEFAULT_PROJECTS_ROOT,
   ): Map<String, String> {
     val nodeParent = runtime.nodeBinary.parentFile ?: runtime.slotDir
     val nodeDir = "$ORCAD_GUEST_DIR/" + nodeParent.relativeTo(runtime.slotDir).path.replace('\\', '/')
@@ -177,6 +197,8 @@ object ProotCommandBuilder {
       mapOf(
         "ORCA_USER_DATA" to ORCAD_DATA_GUEST_DIR,
         "ORCA_USER_DATA_PATH" to ORCAD_DATA_GUEST_DIR,
+        "ORCA_DEFAULT_PROJECTS_ROOT" to defaultProjectsRoot,
+        "ORCA_MOBILE_DEFAULT_PROJECTS_ROOT" to defaultProjectsRoot,
         "GIT_CONFIG_COUNT" to "2",
         "GIT_CONFIG_KEY_0" to "safe.directory",
         "GIT_CONFIG_VALUE_0" to "*",

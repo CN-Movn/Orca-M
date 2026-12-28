@@ -96,6 +96,10 @@ class DebianRootfsManager(
       onProgress(1f)
       return it
     }
+    recoverHealthyPrevious()?.let {
+      onProgress(1f)
+      return it
+    }
     val asset = DebianRootfsManifest.assetFor(abi)
     val destinationSlot = store.otherSlot(store.activeSlot())
     val staging = store.newStagingDirectory()
@@ -141,10 +145,12 @@ class DebianRootfsManager(
     }
   }
 
-  fun rollback(): File? {
-    val previous = store.rollback() ?: return null
+  fun recoverHealthyPrevious(): File? {
+    val previous = store.rollbackToHealthy(::validateRootfs) ?: return null
     return store.slotDir(previous).takeIf(::validateRootfs)
   }
+
+  fun rollback(): File? = recoverHealthyPrevious()
 
   private fun fetchRegistryToken(): String {
     val body = textFetcher.get(DebianRootfsManifest.TOKEN_URL, emptyMap())

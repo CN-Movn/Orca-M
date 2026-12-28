@@ -75,6 +75,42 @@ class DualSlotStoreTest {
   }
 
   @Test
+  fun `rollbackToHealthy only flips when the previous slot passes validation`() {
+    val store = DualSlotStore(File(tempRoot, "slots"))
+    val stagingA = store.newStagingDirectory()
+    File(stagingA, "healthy").writeText("v1")
+    store.promoteAndActivate(stagingA, "slot-a")
+    val stagingB = store.newStagingDirectory()
+    File(stagingB, "healthy").writeText("v2")
+    store.promoteAndActivate(stagingB, "slot-b")
+    assertEquals("slot-b", store.activeSlot())
+
+    assertEquals("slot-a", store.rollbackToHealthy { File(it, "healthy").readText() == "v1" })
+    assertEquals("slot-a", store.activeSlot())
+    assertNull(store.rollbackToHealthy { false })
+    assertEquals("slot-a", store.activeSlot())
+  }
+
+  @Test
+  fun `invalid active slot recovers to previous healthy slot`() {
+    val store = DualSlotStore(File(tempRoot, "slots"))
+    val stagingA = store.newStagingDirectory()
+    File(stagingA, "healthy").writeText("v1")
+    store.promoteAndActivate(stagingA, "slot-a")
+    val stagingB = store.newStagingDirectory()
+    File(stagingB, "healthy").writeText("v2")
+    store.promoteAndActivate(stagingB, "slot-b")
+
+    File(store.slotDir("slot-b"), "broken").writeText("corrupt")
+    val recovered = store.rollbackToHealthy { File(it, "healthy").readText() == "v1" }
+    assertEquals("slot-a", recovered)
+    assertEquals("slot-a", store.activeSlot())
+    assertEquals("v1", File(store.activeDirectoryOrNull()!!, "healthy").readText())
+    assertNull(store.rollbackToHealthy { false })
+    assertEquals("slot-a", store.activeSlot())
+  }
+
+  @Test
   fun `slot switching leaves durable data directory untouched`() {
     val store = DualSlotStore(File(tempRoot, "slots"))
     val dataDir = File(tempRoot, "data")

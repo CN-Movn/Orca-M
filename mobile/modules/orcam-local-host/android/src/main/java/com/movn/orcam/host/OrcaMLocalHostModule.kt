@@ -10,13 +10,18 @@ class OrcaMLocalHostModule : Module() {
   private val eventSink: (Map<String, Any?>) -> Unit = { state ->
     sendEvent(EVENT_STATE_CHANGED, state)
   }
+  private val cliProgressSink: (Map<String, Any?>) -> Unit = { progress ->
+    sendEvent(EVENT_CLI_INSTALL_PROGRESS, progress)
+  }
 
   private fun controller(): LocalHostController {
     val context = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
     val controller = LocalHostController.get(context)
     if (attachedController !== controller) {
       attachedController?.attachEventSink(null)
+      attachedController?.attachCliProgressSink(null)
       controller.attachEventSink(eventSink)
+      controller.attachCliProgressSink(cliProgressSink)
       attachedController = controller
     }
     return controller
@@ -25,7 +30,7 @@ class OrcaMLocalHostModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("OrcaMLocalHost")
 
-    Events(EVENT_STATE_CHANGED)
+    Events(EVENT_STATE_CHANGED, EVENT_CLI_INSTALL_PROGRESS)
 
     OnCreate {
       runCatching { controller() }
@@ -33,6 +38,7 @@ class OrcaMLocalHostModule : Module() {
 
     OnDestroy {
       attachedController?.attachEventSink(null)
+      attachedController?.attachCliProgressSink(null)
       attachedController = null
     }
 
@@ -52,8 +58,24 @@ class OrcaMLocalHostModule : Module() {
       controller().restartOrcad()
     }
 
+    AsyncFunction("getLogs") Coroutine { ->
+      controller().getLogs()
+    }
+
     AsyncFunction("refreshAgents") Coroutine { ->
       controller().refreshAgents()
+    }
+
+    AsyncFunction("installAgentBinary") Coroutine { agentId: String ->
+      controller().installAgentBinary(agentId)
+    }
+
+    AsyncFunction("uninstallAgentBinary") Coroutine { agentId: String ->
+      controller().uninstallAgentBinary(agentId)
+    }
+
+    AsyncFunction("getInstalledBinaries") Coroutine { ->
+      controller().getInstalledBinaries()
     }
 
     AsyncFunction("installOrUpdateAgent") Coroutine { agentId: String ->
@@ -67,5 +89,6 @@ class OrcaMLocalHostModule : Module() {
 
   companion object {
     const val EVENT_STATE_CHANGED = "orcamLocalHostStateChanged"
+    const val EVENT_CLI_INSTALL_PROGRESS = "orcamLocalHostCliInstallProgress"
   }
 }

@@ -77,10 +77,15 @@ class DualSlotStore(
     return writePointerAtomically(slot)
   }
 
-  fun rollback(): String? {
+  fun rollback(): String? = rollbackToHealthy()
+
+  /** Flips back to the previous slot only when [validator] accepts it as healthy. */
+  fun rollbackToHealthy(validator: (File) -> Boolean = { true }): String? {
     val active = activeSlot() ?: return null
     val previous = otherSlot(active)
-    if (!slotDir(previous).isDirectory) return null
+    val previousDir = slotDir(previous)
+    if (!previousDir.isDirectory) return null
+    if (!runCatching { validator(previousDir) }.getOrDefault(false)) return null
     if (!writePointerAtomically(previous)) return null
     return previous
   }

@@ -40,8 +40,8 @@ data class AgentSnapshot(
   val id: LocalHostAgentId,
   val installed: Boolean,
   val version: String?,
-  val signedIn: Boolean?,
-  val accountSummary: String?,
+  val signedIn: Boolean? = null,
+  val accountSummary: String? = null,
   val updating: Boolean,
 ) {
   fun toMap(): Map<String, Any?> =
@@ -69,6 +69,38 @@ data class AgentSnapshot(
   }
 }
 
+data class InstalledBinarySnapshot(
+  val id: LocalHostAgentId,
+  val installed: Boolean,
+  val path: String,
+  val version: String?,
+) {
+  fun toMap(): Map<String, Any?> =
+    linkedMapOf(
+      "id" to id.wire,
+      "installed" to installed,
+      "path" to path,
+      "version" to version,
+    )
+}
+
+data class CliInstallProgress(
+  val agentId: LocalHostAgentId,
+  val phase: String,
+  val progress: Double,
+  val message: String? = null,
+  val errorCode: String? = null,
+) {
+  fun toMap(): Map<String, Any?> =
+    linkedMapOf(
+      "agentId" to agentId.wire,
+      "phase" to phase,
+      "progress" to progress,
+      "message" to message,
+      "errorCode" to errorCode,
+    )
+}
+
 data class LocalHostState(
   val phase: LocalHostPhase,
   val progress: Double?,
@@ -81,6 +113,8 @@ data class LocalHostState(
   val orcadReady: Boolean,
   val orcadPid: Long?,
   val agents: List<AgentSnapshot>,
+  val defaultProjectsRoot: String = StoragePaths.DEFAULT_PROJECTS_ROOT,
+  val cliInstall: CliInstallProgress? = null,
   val updatedAtMs: Long,
 ) {
   fun toMap(): Map<String, Any?> =
@@ -96,6 +130,8 @@ data class LocalHostState(
       "orcadReady" to orcadReady,
       "orcadPid" to orcadPid,
       "agents" to agents.map(AgentSnapshot::toMap),
+      "defaultProjectsRoot" to defaultProjectsRoot,
+      "cliInstall" to cliInstall?.toMap(),
       "updatedAtMs" to updatedAtMs,
     )
 
@@ -113,6 +149,8 @@ data class LocalHostState(
         orcadReady = false,
         orcadPid = null,
         agents = AgentSnapshot.defaults,
+        defaultProjectsRoot = StoragePaths.DEFAULT_PROJECTS_ROOT,
+        cliInstall = null,
         updatedAtMs = nowMillis,
       )
   }

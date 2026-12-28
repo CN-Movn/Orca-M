@@ -33,6 +33,8 @@ class LocalHostStateStoreTest {
         "orcadReady",
         "orcadPid",
         "agents",
+        "defaultProjectsRoot",
+        "cliInstall",
         "updatedAtMs",
       ),
       map.keys.toList(),
@@ -43,6 +45,8 @@ class LocalHostStateStoreTest {
     assertEquals(false, map["rootfsReady"])
     assertEquals(false, map["orcadReady"])
     assertNull(map["orcadPid"])
+    assertEquals("/sdcard/Download", map["defaultProjectsRoot"])
+    assertNull(map["cliInstall"])
     assertEquals(1000L, map["updatedAtMs"])
     val agents = map["agents"] as List<*>
     assertEquals(3, agents.size)
@@ -134,5 +138,40 @@ class LocalHostStateStoreTest {
     assertFalse(store.snapshot().agents.first { it.id == LocalHostAgentId.OPENCODE }.updating)
     store.setAgentUpdating(LocalHostAgentId.CODEX, false)
     assertFalse(store.snapshot().agents.first { it.id == LocalHostAgentId.CODEX }.updating)
+  }
+
+  @Test
+  fun `exposes cli install progress and error code in state snapshot`() {
+    val store = LocalHostStateStore { 5000L }
+    store.setCliInstall(
+      CliInstallProgress(
+        agentId = LocalHostAgentId.OPENCODE,
+        phase = "downloading",
+        progress = 0.42,
+        message = "Installing opencode binary",
+      ),
+    )
+    val progress = store.snapshot().cliInstall
+    assertEquals(LocalHostAgentId.OPENCODE, progress?.agentId)
+    assertEquals("downloading", progress?.phase)
+    assertEquals(0.42, progress?.progress)
+    assertNull(progress?.errorCode)
+    assertEquals(
+      listOf("agentId", "phase", "progress", "message", "errorCode"),
+      (store.snapshot().toMap()["cliInstall"] as Map<*, *>).keys.toList(),
+    )
+    store.setCliInstall(
+      CliInstallProgress(
+        agentId = LocalHostAgentId.OPENCODE,
+        phase = "failed",
+        progress = 0.0,
+        message = "checksum mismatch",
+        errorCode = "checksum_mismatch",
+      ),
+    )
+    assertEquals("failed", store.snapshot().cliInstall?.phase)
+    assertEquals("checksum_mismatch", store.snapshot().cliInstall?.errorCode)
+    store.startRuntimeInstallation("Preparing")
+    assertNull(store.snapshot().cliInstall)
   }
 }

@@ -138,6 +138,42 @@ class RuntimeSlotManagerTest {
   }
 
   @Test
+  fun `auto-recovers previous healthy slot when the active slot becomes invalid`() {
+    val tempRoot = Files.createTempDirectory("orcam-runtime-recover-").toFile()
+    try {
+      val slotsRoot = File(tempRoot, "slots")
+      val cacheDir = File(tempRoot, "cache")
+      val bytesA = tarGz(runtimeFiles("0.1.0+rev1"))
+      val manifestA =
+        OrcadArtifactManifestParser.parse(
+          manifestJson(Hashing.sha256Hex(bytesA), bytesA.size.toLong(), "commit-a", "a"),
+        )
+      val manager = OrcadRuntimeSlotManager(slotsRoot, cacheDir, BytesDownloader(bytesA))
+      val runtimeA = manager.ensureActive(manifestA, "x86_64")
+
+      val bytesB = tarGz(runtimeFiles("0.1.0+rev2"))
+      val manifestB =
+        OrcadArtifactManifestParser.parse(
+          manifestJson(Hashing.sha256Hex(bytesB), bytesB.size.toLong(), "commit-b", "b"),
+        )
+      val managerB = OrcadRuntimeSlotManager(slotsRoot, cacheDir, BytesDownloader(bytesB))
+      val runtimeB = managerB.ensureActive(manifestB, "x86_64")
+      assertNotEquals(runtimeA.slot, runtimeB.slot)
+
+      File(runtimeB.slotDir, "orcad/orcad.js").delete()
+      val noDownload = BytesDownloader(ByteArray(0))
+      val recovered =
+        OrcadRuntimeSlotManager(slotsRoot, cacheDir, noDownload).ensureActive(manifestA, "x86_64")
+      assertEquals(runtimeA.slot, recovered.slot)
+      assertEquals("0.1.0+rev1", recovered.version)
+      assertEquals(0, noDownload.calls)
+      assertEquals(runtimeA.slot, OrcadRuntimeSlotManager(slotsRoot, cacheDir, noDownload).activeRuntime()?.slot)
+    } finally {
+      tempRoot.deleteRecursively()
+    }
+  }
+
+  @Test
   fun `rejects checksum mismatch and keeps the previous active slot`() {
     val tempRoot = Files.createTempDirectory("orcam-runtime-sha-").toFile()
     try {

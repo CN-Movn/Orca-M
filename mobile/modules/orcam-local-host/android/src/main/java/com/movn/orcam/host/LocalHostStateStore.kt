@@ -34,6 +34,7 @@ class LocalHostStateStore(
         pairing = null,
         orcadReady = false,
         orcadPid = null,
+        cliInstall = null,
       )
     }
   }
@@ -119,6 +120,7 @@ class LocalHostStateStore(
         pairing = null,
         orcadReady = false,
         orcadPid = null,
+        cliInstall = null,
       )
     }
   }
@@ -143,6 +145,10 @@ class LocalHostStateStore(
 
   fun setAgents(agents: List<AgentSnapshot>) {
     publish { state -> state.copy(agents = agents) }
+  }
+
+  fun setCliInstall(progress: CliInstallProgress?) {
+    publish { state -> state.copy(cliInstall = progress) }
   }
 
   fun setAgentUpdating(

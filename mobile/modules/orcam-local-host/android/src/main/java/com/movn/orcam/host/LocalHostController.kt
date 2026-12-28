@@ -36,13 +36,29 @@ class LocalHostController private constructor(context: Context) {
   @Volatile private var shouldKeepRunning = false
   @Volatile private var serviceRequested = false
   @Volatile private var eventSink: ((Map<String, Any?>) -> Unit)? = null
+  @Volatile private var cliProgressSink: ((Map<String, Any?>) -> Unit)? = null
   @Volatile private var knownRootfs: File? = null
   @Volatile private var knownRuntime: InstalledOrcadRuntime? = null
   @Volatile private var cachedProot: ProotPaths? = null
+  @Volatile private var lastCliProgressKey: String? = null
 
   private val stateListener: (LocalHostState) -> Unit = { state ->
     eventSink?.invoke(state.toMap())
+    val progress = state.cliInstall
+    if (progress != null) {
+      val key = "${progress.agentId.wire}:${progress.phase}:${progress.progress}:${progress.errorCode}"
+      if (key != lastCliProgressKey) {
+        lastCliProgressKey = key
+        cliProgressSink?.invoke(progress.toMap())
+      }
+    }
   }
+
+  private data class StartedOrcad(
+    val rootfs: File,
+    val runtime: InstalledOrcadRuntime,
+    val readiness: OrcadReadiness,
+  )
 
   init {
     stateStore.addListener(stateListener)
@@ -50,6 +66,10 @@ class LocalHostController private constructor(context: Context) {
 
   fun attachEventSink(sink: ((Map<String, Any?>) -> Unit)?) {
     eventSink = sink
+  }
+
+  fun attachCliProgressSink(sink: ((Map<String, Any?>) -> Unit)?) {
+    cliProgressSink = sink
   }
 
   fun addStateListener(listener: (LocalHostState) -> Unit) {
@@ -72,7 +92,7 @@ class LocalHostController private constructor(context: Context) {
   suspend fun getState(): Map<String, Any?> =
     withContext(Dispatchers.IO) {
       if (stateStore.snapshot().phase == LocalHostPhase.UNINITIALIZED) {
-        runCatching { refreshAgentsInternal(probeMissing = false) }
+        runCatching { refreshAgentsInternal() }
       }
       snapshotMap()
     }
@@ -106,15 +126,31 @@ class LocalHostController private constructor(context: Context) {
     }
   }
 
+  suspend fun getLogs(): Map<String, Any?> =
+    withContext(Dispatchers.IO) {
+      val logFile = File(storage.logsDir, "orcad.log")
+      linkedMapOf(
+        "orcadLog" to logFile.tailText(MAX_LOG_READ_CHARS),
+        "orcadLogPath" to logFile.absolutePath,
+        "logsDir" to storage.logsDir.absolutePath,
+      )
+    }
+
+  suspend fun getInstalledBinaries(): List<Map<String, Any?>> =
+    withContext(Dispatchers.IO) {
+      val rootfs = findActiveRootfs()
+      AgentBinaryInventory.list(rootfs).map { it.toMap() }
+    }
+
   suspend fun refreshAgents(): Map<String, Any?> =
     withContext(Dispatchers.IO) {
       agentMutex.withLock {
-        refreshAgentsInternal(probeMissing = true)
+        refreshAgentsInternal()
         snapshotMap()
       }
     }
 
-  suspend fun installOrUpdateAgent(agentId: String): Map<String, Any?> {
+  suspend fun installAgentBinary(agentId: String): Map<String, Any?> {
     val id =
       LocalHostAgentId.parse(agentId)
         ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
@@ -125,20 +161,67 @@ class LocalHostController private constructor(context: Context) {
             ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
         updatingAgents.add(id)
         stateStore.setAgentUpdating(id, true)
+        stateStore.setCliInstall(CliInstallProgress(id, "resolving", 0.0, "Resolving ${id.wire} binary"))
+        var failure: LocalHostException? = null
         try {
-          agentInstallers().installerFor(id).installOrUpdate(rootfs, abi) { _ -> }
+          agentInstallers().installerFor(id).installOrUpdate(rootfs, abi) { fraction ->
+            val clamped = fraction.toDouble().coerceIn(0.0, 1.0)
+            val phase = if (clamped < 0.7) "downloading" else "installing"
+            stateStore.setCliInstall(CliInstallProgress(id, phase, clamped, "Installing ${id.wire} binary"))
+          }
+          stateStore.setCliInstall(CliInstallProgress(id, "done", 1.0, "${id.wire} binary installed"))
         } catch (error: Throwable) {
           val local =
             error as? LocalHostException
               ?: LocalHostException("agent_install_failed", "Unable to install ${id.wire}: ${error.message}", error)
+          failure = local
+          stateStore.setCliInstall(CliInstallProgress(id, "failed", 0.0, local.message, local.code))
+        } finally {
           updatingAgents.remove(id)
           stateStore.setAgentUpdating(id, false)
-          refreshAgentsInternal(probeMissing = false)
-          throw local
         }
-        updatingAgents.remove(id)
-        stateStore.setAgentUpdating(id, false)
-        refreshAgentsInternal(probeMissing = false)
+        refreshAgentsInternal()
+        failure?.let { throw it }
+        snapshotMap()
+      }
+    }
+  }
+
+  /** Backward-compatible R1 alias; binary installation is the host's only CLI responsibility. */
+  suspend fun installOrUpdateAgent(agentId: String): Map<String, Any?> = installAgentBinary(agentId)
+
+  suspend fun uninstallAgentBinary(agentId: String): Map<String, Any?> {
+    val id =
+      LocalHostAgentId.parse(agentId)
+        ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
+    return withContext(Dispatchers.IO) {
+      agentMutex.withLock {
+        val rootfs =
+          findActiveRootfs()
+            ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
+        updatingAgents.add(id)
+        stateStore.setAgentUpdating(id, true)
+        stateStore.setCliInstall(CliInstallProgress(id, "installing", 0.5, "Removing ${id.wire} binary"))
+        var failure: LocalHostException? = null
+        try {
+          AgentBinaryUninstaller.uninstall(rootfs, id)
+          stateStore.setCliInstall(CliInstallProgress(id, "done", 1.0, "${id.wire} binary removed"))
+        } catch (error: Throwable) {
+          val local =
+            error as? LocalHostException
+              ?: LocalHostException(
+                "agent_uninstall_failed",
+                "Unable to remove ${id.wire} binary: ${error.message}",
+                error,
+              )
+          failure = local
+          stateStore.setCliInstall(CliInstallProgress(id, "failed", 0.0, local.message, local.code))
+        } finally {
+          updatingAgents.remove(id)
+          stateStore.setAgentUpdating(id, false)
+        }
+        refreshAgentsInternal()
+        failure?.let { throw it }
         snapshotMap()
       }
     }
@@ -171,15 +254,7 @@ class LocalHostController private constructor(context: Context) {
         storage.ensureBaseDirectories()
         val manifest = loadManifest()
         val proot = prootPaths()
-        val rootfsManager =
-          DebianRootfsManager(
-            storage = storage,
-            abi = abi,
-            proot = proot,
-            downloader = downloader,
-            textFetcher = textFetcher,
-            runner = runner,
-          )
+        val rootfsManager = rootfsManager(proot)
         val rootfs =
           rootfsManager.ensureInstalled { progress ->
             if (!isRestart) {
@@ -188,39 +263,32 @@ class LocalHostController private constructor(context: Context) {
           }
         knownRootfs = rootfs
         stateStore.markRootfsReady(true)
+        val runtimeSlots = runtimeSlotManager()
         val runtime =
-          runtimeSlotManager().ensureActive(manifest, abi) { progress ->
+          runtimeSlots.ensureActive(manifest, abi) { progress ->
             if (!isRestart) {
               stateStore.updateProgress(0.4 + progress * 0.35, "Installing orcad runtime")
             }
           }
         knownRuntime = runtime
         stateStore.markRuntimeVersion(runtime.version)
-        refreshAgentsInternal(probeMissing = false)
-
-        // Host adaptations 1 and 2 are re-applied before every launch.
-        DataDirectoryPreparer.ensureDataDirectory(storage.orcadDataDir)
-        SyntheticProcStat.write(
-          storage.syntheticProcStatFile,
-          SyntheticProcStat.btimeSeconds(System.currentTimeMillis(), SystemClock.elapsedRealtime()),
-          Runtime.getRuntime().availableProcessors(),
-        )
+        refreshAgentsInternal()
 
         stateStore.setStartingOrcad(message = if (isRestart) "Restarting orcad" else "Starting orcad")
         if (!serviceRequested) {
           LocalHostForegroundService.start(appContext)
           serviceRequested = true
         }
-        val readiness = startOrcadAndAwaitReadiness(proot, rootfs, runtime)
+        val started = startOrcadWithAutoRollback(proot, rootfsManager, runtimeSlots, rootfs, runtime)
         val pairing =
-          readiness.pairing
+          started.readiness.pairing
             ?: throw LocalHostException(
               "pairing_missing",
               "orcad readiness did not include a mobile pairing URL",
             )
         crashCounter.set(0)
         shouldKeepRunning = true
-        stateStore.markReady(pairing, runtime.version, supervisor.pid())
+        stateStore.markReady(pairing, started.runtime.version, supervisor.pid())
         if (!supervisor.isRunning()) {
           handleUnexpectedExit(-1, 0L)
         }
@@ -236,6 +304,58 @@ class LocalHostController private constructor(context: Context) {
         throw local
       }
     }
+
+  /**
+   * Starts orcad and, when the active rootfs/runtime slot fails before readiness, flips each
+   * manager back to its previous healthy slot and retries once.
+   */
+  private suspend fun startOrcadWithAutoRollback(
+    proot: ProotPaths,
+    rootfsManager: DebianRootfsManager,
+    runtimeSlots: OrcadRuntimeSlotManager,
+    initialRootfs: File?,
+    initialRuntime: InstalledOrcadRuntime?,
+  ): StartedOrcad {
+    var activeRootfs =
+      initialRootfs ?: rootfsManager.activeRootfs()
+        ?: throw LocalHostException("rootfs_missing", "The Debian rootfs is missing")
+    var activeRuntime =
+      initialRuntime ?: runtimeSlots.activeRuntime()
+        ?: throw LocalHostException("runtime_missing", "The orcad runtime is missing")
+    try {
+      prepareLaunchFiles()
+      val readiness = startOrcadAndAwaitReadiness(proot, activeRootfs, activeRuntime)
+      knownRootfs = activeRootfs
+      knownRuntime = activeRuntime
+      stateStore.markRuntimeVersion(activeRuntime.version)
+      return StartedOrcad(activeRootfs, activeRuntime, readiness)
+    } catch (first: Throwable) {
+      val rolledRootfs = rootfsManager.rollback()
+      val rolledRuntime = runtimeSlots.rollback()
+      if (rolledRootfs == null && rolledRuntime == null) throw first
+      activeRootfs = rolledRootfs ?: activeRootfs
+      activeRuntime = rolledRuntime ?: activeRuntime
+      knownRootfs = activeRootfs
+      knownRuntime = activeRuntime
+      stateStore.markRuntimeVersion(activeRuntime.version)
+      try {
+        prepareLaunchFiles()
+        val readiness = startOrcadAndAwaitReadiness(proot, activeRootfs, activeRuntime)
+        return StartedOrcad(activeRootfs, activeRuntime, readiness)
+      } catch (second: Throwable) {
+        throw second
+      }
+    }
+  }
+
+  private fun prepareLaunchFiles() {
+    DataDirectoryPreparer.ensureDataDirectory(storage.orcadDataDir)
+    SyntheticProcStat.write(
+      storage.syntheticProcStatFile,
+      SyntheticProcStat.btimeSeconds(System.currentTimeMillis(), SystemClock.elapsedRealtime()),
+      Runtime.getRuntime().availableProcessors(),
+    )
+  }
 
   private suspend fun startOrcadAndAwaitReadiness(
     proot: ProotPaths,
@@ -253,8 +373,15 @@ class LocalHostController private constructor(context: Context) {
             runtime = runtime,
             dataDirectory = storage.orcadDataDir,
             syntheticProcStat = storage.syntheticProcStatFile,
+            externalStorageRoot = externalStorageRoot(),
           ),
-        environment = ProotCommandBuilder.orcadEnvironment(proot, storage.prootTmpDir, runtime),
+        environment =
+          ProotCommandBuilder.orcadEnvironment(
+            proot = proot,
+            prootTmpDirectory = storage.prootTmpDir,
+            runtime = runtime,
+            defaultProjectsRoot = storage.storagePathsMap().getValue("defaultProjectsRoot"),
+          ),
         workingDirectory = storage.privateDataDir,
         logFile = logFile,
       )
@@ -313,27 +440,24 @@ class LocalHostController private constructor(context: Context) {
         if (!shouldKeepRunning) return@withLock
         try {
           val proot = prootPaths()
-          val rootfs =
-            knownRootfs ?: findActiveRootfs()
-              ?: throw LocalHostException("rootfs_missing", "The Debian rootfs is missing")
-          val runtime =
-            knownRuntime ?: runtimeSlotManager().activeRuntime()
-              ?: throw LocalHostException("runtime_missing", "The orcad runtime is missing")
-          DataDirectoryPreparer.ensureDataDirectory(storage.orcadDataDir)
-          SyntheticProcStat.write(
-            storage.syntheticProcStatFile,
-            SyntheticProcStat.btimeSeconds(System.currentTimeMillis(), SystemClock.elapsedRealtime()),
-            Runtime.getRuntime().availableProcessors(),
-          )
-          val readiness = startOrcadAndAwaitReadiness(proot, rootfs, runtime)
+          val rootfsManager = rootfsManager(proot)
+          val runtimeSlots = runtimeSlotManager()
+          val started =
+            startOrcadWithAutoRollback(
+              proot = proot,
+              rootfsManager = rootfsManager,
+              runtimeSlots = runtimeSlots,
+              initialRootfs = knownRootfs ?: findActiveRootfs(),
+              initialRuntime = knownRuntime ?: runtimeSlots.activeRuntime(),
+            )
           val pairing =
-            readiness.pairing
+            started.readiness.pairing
               ?: throw LocalHostException(
                 "pairing_missing",
                 "orcad readiness did not include a mobile pairing URL",
               )
           crashCounter.set(0)
-          stateStore.markReady(pairing, runtime.version, supervisor.pid())
+          stateStore.markReady(pairing, started.runtime.version, supervisor.pid())
           if (!supervisor.isRunning()) {
             handleUnexpectedExit(-1, 0L)
           }
@@ -349,49 +473,10 @@ class LocalHostController private constructor(context: Context) {
     }
   }
 
-  private fun refreshAgentsInternal(probeMissing: Boolean) {
+  private fun refreshAgentsInternal() {
     val rootfs = findActiveRootfs()
-    val overrides = mutableMapOf<LocalHostAgentId, String>()
-    if (rootfs != null && probeMissing) {
-      val markers = AgentVersionMarkers.read(rootfs)
-      for (id in listOf(LocalHostAgentId.OPENCODE, LocalHostAgentId.CODEX)) {
-        if (id in markers) continue
-        if (!AgentBinaryPaths.binary(rootfs, id).isFile) continue
-        val version = runCatching { probeVersion(rootfs, id) }.getOrNull() ?: continue
-        overrides[id] = version
-        runCatching { AgentVersionMarkers.write(rootfs, id, version) }
-      }
-    }
-    val snapshot =
-      AgentStatusAggregator.aggregate(
-        rootfs = rootfs,
-        updating = updatingAgents.toSet(),
-        versionOverride = overrides,
-      )
+    val snapshot = AgentStatusAggregator.aggregate(rootfs = rootfs, updating = updatingAgents.toSet())
     stateStore.setAgents(snapshot)
-  }
-
-  private fun probeVersion(
-    rootfs: File,
-    id: LocalHostAgentId,
-  ): String? {
-    val proot = prootPaths()
-    val binary = AgentBinaryPaths.binary(rootfs, id).absolutePath
-    val command =
-      ProotCommandBuilder.rootfsCommand(
-        proot = proot,
-        rootfs = rootfs,
-        workingDirectory = "/root",
-        command = listOf(binary, "--version"),
-        includeSystemBind = false,
-      )
-    val output =
-      runner.runCapture(
-        command = command,
-        environment = ProotCommandBuilder.guestEnvironment(proot, storage.prootTmpDir),
-        timeoutMillis = VERSION_PROBE_TIMEOUT_MILLIS,
-      )
-    return AgentVersionParser.parse(output)
   }
 
   private fun findActiveRootfs(): File? {
@@ -436,6 +521,16 @@ class LocalHostController private constructor(context: Context) {
       abi = abi,
     ).also { cachedProot = it }
 
+  private fun rootfsManager(proot: ProotPaths): DebianRootfsManager =
+    DebianRootfsManager(
+      storage = storage,
+      abi = abi,
+      proot = proot,
+      downloader = downloader,
+      textFetcher = textFetcher,
+      runner = runner,
+    )
+
   private fun runtimeSlotManager(): OrcadRuntimeSlotManager =
     OrcadRuntimeSlotManager(
       slotsRoot = storage.runtimeSlotsDir,
@@ -450,6 +545,12 @@ class LocalHostController private constructor(context: Context) {
       textFetcher = textFetcher,
     )
 
+  private fun externalStorageRoot(): String =
+    runCatching { android.os.Environment.getExternalStorageDirectory()?.absolutePath }
+      .getOrNull()
+      ?.takeIf { it.isNotBlank() }
+      ?: StoragePaths.DEFAULT_EXTERNAL_STORAGE_ROOT
+
   private fun stopForegroundService() {
     serviceRequested = false
     LocalHostForegroundService.stop(appContext)
@@ -462,10 +563,10 @@ class LocalHostController private constructor(context: Context) {
 
   companion object {
     private const val READY_TIMEOUT_MILLIS = 120_000L
-    private const val VERSION_PROBE_TIMEOUT_MILLIS = 12_000L
     private const val BASE_RESTART_DELAY_MILLIS = 1_000L
     private const val MAX_RESTART_DELAY_MILLIS = 15_000L
     private const val STABLE_RUN_MILLIS = 60_000L
+    private const val MAX_LOG_READ_CHARS = 64 * 1024
 
     @Volatile private var instance: LocalHostController? = null
 
