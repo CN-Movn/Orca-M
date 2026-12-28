@@ -81,8 +81,6 @@ class SyntheticProcStatTest {
           "--mobile-pairing",
           "--pairing-address",
           "127.0.0.1",
-          "--bind",
-          "127.0.0.1",
           "--port",
           "0",
         ),

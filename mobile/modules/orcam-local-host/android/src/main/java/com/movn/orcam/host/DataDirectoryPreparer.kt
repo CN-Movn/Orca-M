@@ -18,8 +18,7 @@ object DataDirectoryPreparer {
     val database = File(dataDir, AGENT_SESSION_DB)
     val listed = database.parentFile?.listFiles()?.any { it.name == database.name } == true
     if (database.exists() || listed) {
-      val isSymlink = runCatching { database.canonicalFile != database.absoluteFile }.getOrDefault(false)
-      if (isSymlink || !database.isFile) {
+      if (SymbolicLinks.isSymbolicLink(database) || !database.isFile) {
         throw LocalHostException(
           "invalid_data_entry",
           "${database.absolutePath} exists but is not a regular file; refusing to launch orcad",

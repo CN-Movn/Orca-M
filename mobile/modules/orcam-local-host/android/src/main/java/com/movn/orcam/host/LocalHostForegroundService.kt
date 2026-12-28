@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
@@ -26,7 +27,7 @@ class LocalHostForegroundService : Service() {
     controller = LocalHostController.get(applicationContext)
     val manager = getSystemService(NotificationManager::class.java)
     NotificationChannels.ensureChannels(manager)
-    inForeground = runCatching {
+    inForeground = try {
       val notification = buildNotification(controller.snapshot())
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -34,7 +35,10 @@ class LocalHostForegroundService : Service() {
         startForeground(NOTIFICATION_ID, notification)
       }
       true
-    }.getOrDefault(false)
+    } catch (error: Throwable) {
+      Log.e(TAG, "Unable to enter foreground", error)
+      false
+    }
     if (!inForeground) {
       stopSelf()
       return
@@ -46,6 +50,12 @@ class LocalHostForegroundService : Service() {
     }
     stateListener = listener
     controller.addStateListener(listener)
+    inForeground = true
+    isForeground = true
+    if (pendingStop) {
+      pendingStop = false
+      stopSelf()
+    }
   }
 
   override fun onStartCommand(
@@ -67,6 +77,7 @@ class LocalHostForegroundService : Service() {
   override fun onDestroy() {
     stateListener?.let(controller::removeStateListener)
     stateListener = null
+    isForeground = false
     if (inForeground) {
       runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
       inForeground = false
@@ -116,11 +127,19 @@ class LocalHostForegroundService : Service() {
   }
 
   companion object {
+    private const val TAG = "LocalHostForegroundService"
     const val ACTION_START = "com.movn.orcam.host.LOCAL_HOST_START"
     const val ACTION_STOP = "com.movn.orcam.host.LOCAL_HOST_STOP"
     const val NOTIFICATION_ID = 7319
 
+    // stopService() before onCreate calls startForeground triggers an
+    // immediate ForegroundServiceDidNotStartInTimeException, so defer stops until then.
+    @Volatile private var isForeground = false
+
+    @Volatile private var pendingStop = false
+
     fun start(context: Context) {
+      pendingStop = false
       val intent =
         Intent(context, LocalHostForegroundService::class.java).setAction(ACTION_START)
       try {
@@ -139,7 +158,11 @@ class LocalHostForegroundService : Service() {
     }
 
     fun stop(context: Context) {
-      runCatching { context.stopService(Intent(context, LocalHostForegroundService::class.java)) }
+      if (isForeground) {
+        runCatching { context.stopService(Intent(context, LocalHostForegroundService::class.java)) }
+      } else {
+        pendingStop = true
+      }
     }
   }
 }

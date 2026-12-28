@@ -77,13 +77,12 @@ object ProotCommandBuilder {
   const val ORCAD_GUEST_DIR = "/opt/orca"
   const val ORCAD_DATA_GUEST_DIR = "/root/orca-data"
 
+  // Loopback stays the default bind; an explicit loopback --bind is rejected with --mobile-pairing.
   val ORCAD_ARGS =
     listOf(
       "--json",
       "--mobile-pairing",
       "--pairing-address",
-      "127.0.0.1",
-      "--bind",
       "127.0.0.1",
       "--port",
       "0",

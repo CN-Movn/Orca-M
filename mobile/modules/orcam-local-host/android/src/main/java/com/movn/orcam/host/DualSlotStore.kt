@@ -143,8 +143,7 @@ class DualSlotStore(
       return runCatching { root.parentFile?.listFiles()?.none { it.name == root.name } ?: true }.getOrDefault(true)
     }
     fun removeEntry(entry: File) {
-      val isSymlink = runCatching { entry.canonicalFile != entry.absoluteFile }.getOrDefault(false)
-      if (!isSymlink && entry.isDirectory) {
+      if (!SymbolicLinks.isSymbolicLink(entry) && entry.isDirectory) {
         entry.listFiles()?.forEach(::removeEntry)
       }
       runCatching { entry.delete() }
