@@ -37,60 +37,6 @@ class AgentInstallers(
       LocalHostAgentId.OPENCODE -> OpenCodeInstaller(cacheDir, downloader, textFetcher)
       LocalHostAgentId.CODEX -> CodexInstaller(cacheDir, textFetcher)
       LocalHostAgentId.ANTIGRAVITY -> AntigravityInstaller(cacheDir, downloader, textFetcher)
-      LocalHostAgentId.CLAUDE ->
-        NpmPlatformPackageInstaller(
-          id = id,
-          displayName = "Claude Code",
-          mainPackage = "@anthropic-ai/claude-code",
-          platformPackageForAbi = { abi ->
-            when (abi) {
-              "arm64-v8a" -> "@anthropic-ai/claude-code-linux-arm64"
-              "x86_64" -> "@anthropic-ai/claude-code-linux-x64"
-              else ->
-                throw LocalHostException("unsupported_abi", "Unsupported Android ABI for Claude: $abi")
-            }
-          },
-          binaryName = "claude",
-          binaryCandidates = listOf("claude", "bin/claude"),
-          cacheDir = cacheDir,
-          textFetcher = textFetcher,
-        )
-      LocalHostAgentId.GEMINI -> GeminiCliInstaller(cacheDir, downloader, textFetcher)
-      LocalHostAgentId.COPILOT ->
-        NpmPlatformPackageInstaller(
-          id = id,
-          displayName = "GitHub Copilot",
-          mainPackage = "@github/copilot",
-          platformPackageForAbi = { abi ->
-            when (abi) {
-              "arm64-v8a" -> "@github/copilot-linux-arm64"
-              "x86_64" -> "@github/copilot-linux-x64"
-              else ->
-                throw LocalHostException("unsupported_abi", "Unsupported Android ABI for Copilot: $abi")
-            }
-          },
-          binaryName = "copilot",
-          binaryCandidates = listOf("copilot"),
-          cacheDir = cacheDir,
-          textFetcher = textFetcher,
-        )
-      LocalHostAgentId.CLINE ->
-        NpmPlatformPackageInstaller(
-          id = id,
-          displayName = "Cline",
-          mainPackage = "cline",
-          platformPackageForAbi = { abi ->
-            when (abi) {
-              "arm64-v8a" -> "@cline/cli-linux-arm64"
-              "x86_64" -> "@cline/cli-linux-x64"
-              else -> throw LocalHostException("unsupported_abi", "Unsupported Android ABI for Cline: $abi")
-            }
-          },
-          binaryName = "cline",
-          binaryCandidates = listOf("bin/cline", "cline"),
-          cacheDir = cacheDir,
-          textFetcher = textFetcher,
-        )
     }
 }
 
@@ -144,6 +90,7 @@ internal fun downloadAgentArchive(
           if (count < 0) break
           output.write(buffer, 0, count)
           done += count
+          InstallProgress.bytes(done, total)
           if (total > 0L) onProgress((done.toDouble() / total).toFloat().coerceIn(0f, 1f))
         }
       }
@@ -198,12 +145,15 @@ class OpenCodeInstaller(
         downloadAgentArchive(release.url, archive, "OpenCode") { progress ->
           onProgress(progress * 0.7f)
         }
+        InstallProgress.phase("verifying")
         verifySha512Integrity(archive, requireNotNull(release.integritySha512))
       }
     }
     val extraction = File(cacheDir, "opencode-extract-${System.nanoTime()}").apply { mkdirs() }
     try {
+      InstallProgress.phase("extracting")
       val binary = extractBinary(archive, extraction)
+      InstallProgress.phase("activating")
       AgentBinaryInstaller.installExecutable(binary, File(rootfs, AgentBinaryPaths.OPENCODE))
       AgentVersionMarkers.write(rootfs, LocalHostAgentId.OPENCODE, release.version)
       onProgress(1f)
@@ -449,15 +399,18 @@ class CodexInstaller(
       downloadAgentArchive(release.url, tarball, "Codex") { progress ->
         onProgress(progress * 0.6f)
       }
+      InstallProgress.phase("verifying")
       verifySha512Integrity(tarball, requireNotNull(release.integritySha512))
     }
     val binDir = File(rootfs, "usr/local/bin").apply { mkdirs() }
-    extractBinaries(tarball, triple, binDir)
+    InstallProgress.phase("extracting")
+    val staging = File(cacheDir, "bin").apply { mkdirs() }
+    extractBinaries(tarball, triple, staging)
+    InstallProgress.phase("activating")
     INSTALLED_BINARIES.forEach { name ->
-      val binary = File(binDir, name)
+      val binary = File(staging, name)
       if (binary.isFile) {
-        binary.setExecutable(true, false)
-        binary.setReadable(true, false)
+        AgentBinaryInstaller.installExecutable(binary, File(binDir, name))
       }
     }
     AgentVersionMarkers.write(rootfs, LocalHostAgentId.CODEX, release.version)
@@ -671,8 +624,10 @@ class AntigravityInstaller(
     }
     val extraction = File(cacheDir, "agy-extract-${System.nanoTime()}").apply { mkdirs() }
     try {
+      InstallProgress.phase("extracting")
       val binary = extractBinary(archive, extraction)
       val binDir = File(rootfs, "usr/local/bin").apply { mkdirs() }
+      InstallProgress.phase("activating")
       AgentBinaryInstaller.installExecutable(binary, File(binDir, "agy"))
       writeAliasScript(File(binDir, "antigravity"))
       AgentVersionMarkers.write(rootfs, LocalHostAgentId.ANTIGRAVITY, release.version)
@@ -763,292 +718,6 @@ class AntigravityInstaller(
   }
 }
 
-data class NpmPlatformPlan(
-  val version: String,
-  val packageName: String,
-  val packageVersion: String,
-)
-
-class NpmPlatformPackageInstaller(
-  private val id: LocalHostAgentId,
-  private val displayName: String,
-  private val mainPackage: String,
-  private val platformPackageForAbi: (String) -> String,
-  private val binaryName: String,
-  private val binaryCandidates: List<String>,
-  private val cacheDir: File,
-  private val textFetcher: HttpTextFetcher,
-) : AgentInstaller {
-  override fun installOrUpdate(
-    rootfs: File,
-    abi: String,
-    onProgress: (Float) -> Unit,
-  ): String {
-    val release = resolveRelease(abi)
-    cacheDir.mkdirs()
-    val tarball = File(cacheDir, "$binaryName-${release.version}.tgz")
-    val cached =
-      tarball.isFile &&
-        runCatching { verifySha512Integrity(tarball, requireNotNull(release.integritySha512)) }.isSuccess
-    if (!cached) {
-      tarball.delete()
-      downloadAgentArchive(release.url, tarball, displayName) { progress -> onProgress(progress * 0.6f) }
-      verifySha512Integrity(tarball, requireNotNull(release.integritySha512))
-    }
-    val staging = File(cacheDir, "$binaryName-extract-${System.nanoTime()}").apply { mkdirs() }
-    try {
-      val binary = extractBinary(tarball, staging, binaryName, binaryCandidates)
-      AgentBinaryInstaller.installExecutable(binary, File(rootfs, AgentBinaryPaths.BIN_DIR).let { File(it, binaryName) })
-      AgentVersionMarkers.write(rootfs, id, release.version)
-      onProgress(1f)
-      return release.version
-    } finally {
-      cleanup(staging)
-    }
-  }
-
-  private fun resolveRelease(abi: String): AgentReleaseAsset {
-    val mainBody =
-      textFetcher.get(
-        registryLatestUrl(mainPackage),
-        mapOf(
-          "Accept" to "application/json",
-          "User-Agent" to HttpArtifactDownloader.USER_AGENT,
-        ),
-      )
-    val plan = parseNpmPlatformPlan(mainBody, abi, platformPackageForAbi(abi))
-    val platformBody =
-      textFetcher.get(
-        registryVersionUrl(plan.packageName, plan.packageVersion),
-        mapOf(
-          "Accept" to "application/json",
-          "User-Agent" to HttpArtifactDownloader.USER_AGENT,
-        ),
-      )
-    return parseNpmPlatformRelease(
-      platformBody = platformBody,
-      mainVersion = plan.version,
-      packageName = plan.packageName,
-      packageVersion = plan.packageVersion,
-      filenamePrefix = binaryName,
-    )
-  }
-
-  companion object {
-    fun registryLatestUrl(packageName: String): String =
-      "https://registry.npmjs.org/${CodexInstaller.encodeRegistryPackage(packageName)}/latest"
-
-    fun registryVersionUrl(packageName: String, version: String): String =
-      "https://registry.npmjs.org/${CodexInstaller.encodeRegistryPackage(packageName)}/$version"
-
-    internal fun parseNpmPlatformPlan(
-      mainBody: String,
-      abi: String,
-      platformKey: String,
-    ): NpmPlatformPlan {
-      val root = JSONObject(mainBody)
-      val version = root.optString("version", "").trim()
-      if (version.isEmpty()) {
-        throw LocalHostException("agent_release_failed", "npm package for $abi has no version")
-      }
-      val spec = root.optJSONObject("optionalDependencies")?.optString(platformKey, "")?.trim().orEmpty()
-      if (spec.isEmpty()) {
-        throw LocalHostException(
-          "agent_release_failed",
-          "npm package $version has no $platformKey for $abi",
-        )
-      }
-      val (packageName, packageVersion) = CodexInstaller.parseNpmAliasSpec(platformKey, spec)
-      if (packageVersion.isEmpty()) {
-        throw LocalHostException(
-          "agent_release_failed",
-          "npm platform package $packageName has no version for $abi",
-        )
-      }
-      return NpmPlatformPlan(version, packageName, packageVersion)
-    }
-
-    internal fun parseNpmPlatformRelease(
-      platformBody: String,
-      mainVersion: String,
-      packageName: String,
-      packageVersion: String,
-      filenamePrefix: String = "agent",
-    ): AgentReleaseAsset {
-      val root = JSONObject(platformBody)
-      val version = root.optString("version", packageVersion).trim().ifEmpty { packageVersion }
-      val dist = root.optJSONObject("dist")
-      val tarball = dist?.optString("tarball", "").orEmpty().trim()
-      val integrity = dist?.optString("integrity", "").orEmpty().trim()
-      if (!tarball.startsWith("https://") || !integrity.startsWith("sha512-")) {
-        throw LocalHostException(
-          "agent_release_failed",
-          "npm platform package $packageName@$version is missing a verified tarball",
-        )
-      }
-      return AgentReleaseAsset(
-        version = mainVersion,
-        filename = "$filenamePrefix-$version.tgz",
-        url = tarball,
-        integritySha512 = integrity,
-      )
-    }
-
-    internal fun extractBinary(
-      tarball: File,
-      extraction: File,
-      binaryName: String,
-      candidates: List<String> = listOf(binaryName),
-    ): File {
-      GzipCompressorInputStream(BufferedInputStream(tarball.inputStream())).use { gzip ->
-        TarArchiveInputStream(gzip).use { tar ->
-          var entry = tar.nextEntry
-          while (entry != null) {
-            if (entry.isFile) {
-              val normalized = entry.name.removePrefix("./").removePrefix("package/")
-              if (candidates.any { candidate -> normalized == candidate || normalized.endsWith("/$candidate") }) {
-                extraction.mkdirs()
-                val out = File(extraction, binaryName)
-                FileOutputStream(out).use { output -> tar.copyTo(output) }
-                return out
-              }
-            }
-            entry = tar.nextEntry
-          }
-        }
-      }
-      throw LocalHostException(
-        "agent_archive_invalid",
-        "Archive did not contain the $binaryName binary",
-      )
-    }
-  }
-}
-
-class GeminiCliInstaller(
-  private val cacheDir: File,
-  private val downloader: ArtifactDownloader,
-  private val textFetcher: HttpTextFetcher,
-) : AgentInstaller {
-  override fun installOrUpdate(
-    rootfs: File,
-    abi: String,
-    onProgress: (Float) -> Unit,
-  ): String {
-    val release = resolveRelease(abi)
-    cacheDir.mkdirs()
-    val archive = File(cacheDir, "gemini-${release.version}.zip")
-    val cached =
-      archive.isFile &&
-        runCatching { Hashing.verifySha256(archive, requireNotNull(release.sha256), release.sizeBytes) }.isSuccess
-    if (!cached) {
-      archive.delete()
-      downloader.download(
-        url = release.url,
-        destination = archive,
-        expectedSha256 = requireNotNull(release.sha256),
-        expectedSizeBytes = release.sizeBytes,
-        onProgress = { progress -> onProgress(progress * 0.65f) },
-      )
-    }
-    val destination = File(rootfs, AgentBinaryPaths.GEMINI_HOME)
-    destination.deleteRecursively()
-    destination.mkdirs()
-    try {
-      extractZip(archive, destination)
-      if (!File(destination, "gemini.js").isFile) {
-        throw LocalHostException("agent_archive_invalid", "Gemini archive did not contain gemini.js")
-      }
-      val binDir = File(rootfs, AgentBinaryPaths.BIN_DIR).apply { mkdirs() }
-      val wrapper = File(binDir, "gemini")
-      wrapper.writeText(wrapperScript())
-      wrapper.setExecutable(true, false)
-      wrapper.setReadable(true, false)
-      AgentVersionMarkers.write(rootfs, LocalHostAgentId.GEMINI, release.version)
-      onProgress(1f)
-      return release.version
-    } catch (error: Throwable) {
-      destination.deleteRecursively()
-      throw error
-    }
-  }
-
-  private fun resolveRelease(abi: String): AgentReleaseAsset {
-    assetNameForAbi(abi)
-    return runCatching {
-      val body =
-        textFetcher.get(
-          "https://api.github.com/repos/google-gemini/gemini-cli/releases/latest",
-          mapOf(
-            "Accept" to "application/vnd.github+json",
-            "User-Agent" to HttpArtifactDownloader.USER_AGENT,
-          ),
-        )
-      parseReleaseJson(body)
-    }.getOrElse {
-      pinnedRelease()
-    }
-  }
-
-  companion object {
-    const val ASSET_NAME = "gemini-cli-bundle.zip"
-
-    fun assetNameForAbi(abi: String): String =
-      when (abi) {
-        "arm64-v8a", "x86_64" -> ASSET_NAME
-        else -> throw LocalHostException("unsupported_abi", "Unsupported Android ABI for Gemini: $abi")
-      }
-
-    fun wrapperScript(): String =
-      "#!/bin/sh\nexec node /opt/orcam-agents/gemini-cli/gemini.js \"\$@\"\n"
-
-    internal fun parseReleaseJson(body: String): AgentReleaseAsset {
-      val root = JSONObject(body)
-      val version = root.optString("tag_name", "").trim().removePrefix("v")
-      if (version.isEmpty()) {
-        throw LocalHostException("agent_release_failed", "Gemini release has no tag_name")
-      }
-      val assets = root.optJSONArray("assets")
-      val asset =
-        (0 until (assets?.length() ?: 0))
-          .mapNotNull { assets?.optJSONObject(it) }
-          .firstOrNull { it.optString("name") == ASSET_NAME }
-          ?: throw LocalHostException("agent_release_failed", "Gemini release $version has no $ASSET_NAME")
-      return githubAsset(version, asset, ASSET_NAME)
-    }
-
-    /** Pinned fallback when GitHub's latest-release lookup is rate-limited or offline. */
-    fun pinnedRelease(): AgentReleaseAsset =
-      AgentReleaseAsset(
-        version = "0.74.1",
-        filename = ASSET_NAME,
-        url = "https://github.com/google-gemini/gemini-cli/releases/download/v0.74.1/gemini-cli-bundle.zip",
-        sha256 = "7d3c358a993cb526c96e18d50cbea5428f192f927dd349d5af9fde592ff3771b",
-        sizeBytes = 25_487_274L,
-      )
-
-    internal fun extractZip(archive: File, destination: File) {
-      val root = destination.canonicalFile
-      root.mkdirs()
-      ZipInputStream(BufferedInputStream(archive.inputStream())).use { zip ->
-        var entry = zip.nextEntry
-        while (entry != null) {
-          val target = File(root, entry.name).canonicalFile
-          if (!target.path.startsWith(root.path + File.separator) && target != root) {
-            throw LocalHostException("agent_archive_invalid", "Gemini archive entry escapes destination: ${entry.name}")
-          }
-          if (entry.isDirectory) {
-            target.mkdirs()
-          } else {
-            target.parentFile?.mkdirs()
-            FileOutputStream(target).use { output -> zip.copyTo(output) }
-          }
-          entry = zip.nextEntry
-        }
-      }
-    }
-  }
-}
 
 object AgentBinaryInstaller {
   fun installExecutable(

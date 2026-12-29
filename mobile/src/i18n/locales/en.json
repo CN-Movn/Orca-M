@@ -1,4 +1,24 @@
 {
+  "orcam": {
+    "release": {
+      "incompatible": "Incompatible local engine version",
+      "unavailable": "Page unavailable",
+      "available": "Orca-M v{{version}} is available",
+      "frequency": "Update reminders",
+      "daily": "Daily (1 day)",
+      "three": "Every 3 days",
+      "week": "Every 7 days",
+      "never": "Never"
+    },
+    "bot": { "effort": "Reasoning effort" },
+    "events": { "name": "Agent alerts", "silent": "Agent alerts (silent)" },
+    "artifacts": {
+      "empty": "No local artifacts",
+      "readFailed": "Unable to read local artifacts",
+      "openFailed": "Unable to open file",
+      "previewFailed": "Preview unavailable"
+    }
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",
@@ -1426,7 +1446,7 @@
     "notificationOnboardingPreview": {
       "codexFinished": "Codex finished",
       "testsPassing": "Tests are passing.",
-      "claudeNeedsInput": "Claude needs input",
+      "openCodeNeedsInput": "OpenCode needs input",
       "waitingOnYou": "Waiting on you.",
       "now": "now"
     }

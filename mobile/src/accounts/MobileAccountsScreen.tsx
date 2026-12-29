@@ -24,7 +24,7 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { stylesSheet } from './mobile-accounts-screen-styles'
 import { useNow } from '../hooks/use-now'
-import { ClaudeIcon, OpenAIIcon } from '../components/icons/AgentIcons'
+import { OpenAIIcon } from '../components/icons/AgentIcons'
 import {
   type ProviderKey,
   getAccountUsageReadings,
@@ -43,13 +43,11 @@ import { CodexResetCreditAction } from './usage/CodexResetCreditAction'
 import { UsageStatusNote } from './usage/UsageStatusNote'
 import { useCodexResetCreditAction } from './usage/use-codex-reset-credit-action'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
-import { TransientToast, useTransientToast } from '../components/feedback/TransientToast'
 import { NavBar } from '../components/nav-bar/NavBar'
 import { NavBarButton, NavBarButtonOnSheetContext } from '../components/nav-bar/NavBarButton'
 import { ListGroup, SectionHeader, ListRow } from '../components/list/ListGroup'
 import { useRouteHandoff } from '../navigation/route-handoff'
 import { useMobileAccountsSnapshot } from './use-mobile-accounts-snapshot'
-import { ProviderAccountSections } from './provider-account-sections'
 import { requestProviderAccountSelect } from './provider-account-select'
 import {
   getManagedAccountInlineLabel,
@@ -63,13 +61,6 @@ import { errorMessage } from '../../../src/shared/errors/error-message'
 import { useThemedStyles } from '../theme/themed-styles'
 import { ManageOnDesktopHint, useAccountsScreenSignIn } from './sign-in/use-accounts-screen-sign-in'
 import { triggerError } from '../platform/haptics/haptics'
-import { ORCAM_LOCAL_HOST_ID } from '../orcam/local-mode-config'
-import {
-  LocalAntigravityAuthPanel,
-  LocalCliLoginPanel,
-  LocalGeminiAuthPanel,
-  LocalOpenCodeAuthPanel
-} from './local-agent-auth-panels'
 
 type AccountsNotice = { title: string; message: string }
 
@@ -82,7 +73,6 @@ export function MobileAccountsScreen() {
   const insets = useSafeAreaInsets()
   const { hostId, agent: agentParam } = useLocalSearchParams<{ hostId: string; agent?: string }>()
   const focusedAgent = typeof agentParam === 'string' ? agentParam : undefined
-  const isLocalHost = hostId === ORCAM_LOCAL_HOST_ID
   const scrollRef = useRef<ScrollViewInstance>(null)
   const sectionY = useRef<number | null>(null)
   const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -132,7 +122,6 @@ export function MobileAccountsScreen() {
   const [busyAccountId, setBusyAccountId] = useState<string | null>(null)
   const [clockEnabled, setClockEnabled] = useState(false)
   const [notice, setNotice] = useState<AccountsNotice | null>(null)
-  const { message: toastMessage, showToast } = useTransientToast()
 
   const accounts = useMobileAccountsSnapshot({
     hostId,
@@ -141,9 +130,7 @@ export function MobileAccountsScreen() {
     lastConnectedAt: connectionInputs.lastConnectedAt
   })
   const { snapshot, live, refreshing, acceptSnapshot } = accounts
-  const [providerAccountsReload, setProviderAccountsReload] = useState(0)
   const refresh = useCallback(async () => {
-    setProviderAccountsReload((value) => value + 1)
     await accounts.refresh()
   }, [accounts.refresh])
   const error = accounts.error ?? hostError
@@ -244,11 +231,11 @@ export function MobileAccountsScreen() {
     [client, refresh, snapshot, t]
   )
 
-  const renderProviderSection = (provider: ProviderKey) => {
+  const renderProviderSection = (provider: 'codex') => {
     if (!snapshot) {
       return null
     }
-    const state = provider === 'claude' ? snapshot.claude : snapshot.codex
+    const state = snapshot.codex
     const activeAccountId =
       provider === 'codex' && snapshot.codex.activeAccountIdsByRuntime
         ? getActiveCodexAccountIdForRateLimitTarget(snapshot)
@@ -259,7 +246,7 @@ export function MobileAccountsScreen() {
     const activeAcct = state.accounts.find((a) => a.id === activeAccountId) ?? null
     const sel = activeAcct ? readingFor(activeAcct) : sysUsage.limits
     const resetCredit = provider === 'codex' ? getCodexResetCreditSummary(sel, now, t) : null
-    const Icon = provider === 'claude' ? ClaudeIcon : OpenAIIcon
+    const Icon = OpenAIIcon
     // Stored rows may name a selection or Codex target the desktop has since changed.
     const switchBlocked = busyAccountId !== null || resettingCodex || !live
     const spinner = <ActivityIndicator size="small" color={colors.textSecondary} />
@@ -275,7 +262,7 @@ export function MobileAccountsScreen() {
         <SectionHeader
           title={getProviderDisplayName(provider)}
           icon={<Icon size={14} />}
-          first={provider === 'claude' && focusedAgent !== 'claude'}
+          first={focusedAgent !== 'codex'}
         />
         <ListGroup>
           {/* A blocked row drops its press instead of dimming, so the picked one keeps full contrast. */}
@@ -424,54 +411,7 @@ export function MobileAccountsScreen() {
                 onRetry={offlineBanner.retry}
               />
             ) : null}
-            {renderProviderSection('claude')}
             {renderProviderSection('codex')}
-            {isLocalHost ? (
-              <>
-                <LocalOpenCodeAuthPanel
-                  reloadKey={providerAccountsReload}
-                  highlighted={focusedAgent === 'opencode'}
-                  onLayout={registerSection('opencode')}
-                />
-                <LocalAntigravityAuthPanel
-                  reloadKey={providerAccountsReload}
-                  highlighted={focusedAgent === 'antigravity'}
-                  onLayout={registerSection('antigravity')}
-                />
-                <LocalGeminiAuthPanel
-                  reloadKey={providerAccountsReload}
-                  highlighted={focusedAgent === 'gemini'}
-                  onLayout={registerSection('gemini')}
-                />
-                <LocalCliLoginPanel
-                  agentId="copilot"
-                  title="GitHub Copilot"
-                  command="copilot login"
-                  highlighted={focusedAgent === 'copilot'}
-                  onLayout={registerSection('copilot')}
-                />
-                <LocalCliLoginPanel
-                  agentId="cline"
-                  title="Cline"
-                  command="cline auth"
-                  highlighted={focusedAgent === 'cline'}
-                  onLayout={registerSection('cline')}
-                />
-              </>
-            ) : null}
-            <ProviderAccountSections
-              client={client}
-              live={live}
-              snapshot={snapshot}
-              now={now}
-              reloadKey={providerAccountsReload}
-              busyAccountId={busyAccountId}
-              switchBlocked={busyAccountId !== null || resettingCodex || !live}
-              onBusyAccountId={setBusyAccountId}
-              onSwitched={refresh}
-              onNotice={setNotice}
-              onToast={showToast}
-            />
             {signIn.supported ? null : <ManageOnDesktopHint />}
           </>
         )}
@@ -485,7 +425,6 @@ export function MobileAccountsScreen() {
         onConfirm={acceptCodexReset}
         onCancel={cancelCodexReset}
       />
-      <TransientToast message={toastMessage} bottomInset={insets.bottom} />
       <ConfirmModal
         visible={notice !== null}
         title={notice?.title ?? ''}

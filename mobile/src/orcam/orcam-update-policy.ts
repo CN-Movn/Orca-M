@@ -1,27 +1,38 @@
-import { canCheckForAppUpdates, appUpdateChecker } from '../app-update/app-update-runtime'
-import {
-  getOrcamPreference,
-  hydrateOrcamPreferences,
-  setOrcamPreference
-} from './orcam-preferences'
+import { isNewerReleaseVersion, type AppUpdateSource } from '../app-update/app-update-source'
+import type { OrcamPreferences } from './orcam-preferences'
 
-const DAILY_MS = 24 * 60 * 60 * 1000
-
-/** Honors the GitHub Release update policy: daily (checker cadence) or every app launch. */
-export async function runOrcamLaunchUpdateCheck(now: number = Date.now()): Promise<void> {
-  if (!canCheckForAppUpdates) {
-    return
-  }
-  await hydrateOrcamPreferences()
-  const policy = getOrcamPreference('updateCheckPolicy')
-  if (policy === 'every-launch') {
-    await appUpdateChecker.checkNow()
-    setOrcamPreference('updateCheckLastAt', now)
-    return
-  }
-  const last = getOrcamPreference('updateCheckLastAt')
-  if (last === 0 || now - last >= DAILY_MS) {
-    await appUpdateChecker.checkNow()
-    setOrcamPreference('updateCheckLastAt', now)
+export function updateInterval(policy: OrcamPreferences['updateCheckPolicy']) {
+  return policy === 'never'
+    ? Infinity
+    : (policy === 'three-days' ? 3 : policy === 'weekly' ? 7 : 1) * 86400000
+}
+const releases = 'https://github.com/CN-Movn/Orca-M/releases/tag/'
+export function isOrcamRelease(url: string) {
+  return (
+    url.startsWith(releases) &&
+    /^v?\d+\.\d+\.\d+(?:\+[a-zA-Z0-9.-]+)?$/.test(url.slice(releases.length))
+  )
+}
+export const orcamReleaseSource: AppUpdateSource = {
+  async check(installed, signal) {
+    const response = await fetch('https://api.github.com/repos/CN-Movn/Orca-M/releases/latest', {
+      signal
+    })
+    if (response.status === 404) {
+      return { kind: 'current' }
+    }
+    if (!response.ok) {
+      throw new Error('Release check failed')
+    }
+    const release = await response.json()
+    const tag = release.tag_name
+    const url = releases + tag
+    if (release.draft || release.prerelease || typeof tag !== 'string' || !isOrcamRelease(url)) {
+      return { kind: 'current' }
+    }
+    const version = tag.replace(/^v/, '')
+    return isNewerReleaseVersion(version, installed)
+      ? { kind: 'available', version, url }
+      : { kind: 'current' }
   }
 }

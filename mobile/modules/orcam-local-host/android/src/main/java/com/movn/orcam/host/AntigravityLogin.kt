@@ -1,6 +1,5 @@
 package com.movn.orcam.host
 
-import java.io.BufferedReader
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -68,8 +67,14 @@ class AntigravityLoginCoordinator(
         return snapshotLocked()
       }
       val flowId = UUID.randomUUID().toString()
-      if (File(rootfs, AgentAuthStore.ANTIGRAVITY_TOKEN).let { it.isFile && it.length() > 2L }) {
-        state = State(flowId = flowId, phase = "signed_in", detail = "Google")
+      val existingToken = AgentAuthStore.antigravityTokenFile(rootfs)
+      if (existingToken != null) {
+        state =
+          State(
+            flowId = flowId,
+            phase = "signed_in",
+            detail = AgentAuthStore.antigravitySummary(existingToken),
+          )
         return snapshotLocked()
       }
       AgentAuthStore.repairAntigravitySettings(rootfs)
@@ -244,18 +249,18 @@ class AntigravityLoginCoordinator(
         synchronized(lock) {
           if (current !== attempt || state.phase != "verifying") return
           val clean = attempt.clean()
-          val token = File(rootfs, AgentAuthStore.ANTIGRAVITY_TOKEN)
+          val token = AgentAuthStore.antigravityTokenFile(rootfs)
           when {
             AntigravityAuthParser.isFailure(clean) -> {
               state = state.copy(phase = "failed", message = "Antigravity rejected the authorization code")
               current = null
               true
             }
-            AntigravityAuthParser.isSignedIn(clean) || (token.isFile && token.length() > 2L) -> {
+            AntigravityAuthParser.isSignedIn(clean) || token != null -> {
               state =
                 state.copy(
                   phase = "signed_in",
-                  detail = if (token.isFile) AgentAuthStore.antigravitySummary(token) else "Google",
+                  detail = token?.let { AgentAuthStore.antigravitySummary(it) } ?: "Google",
                   message = null,
                   url = null,
                 )
@@ -285,9 +290,9 @@ class AntigravityLoginCoordinator(
       if (current !== attempt) return
       current = null
       if (state.phase == "signed_in" || state.phase == "verifying" || state.phase == "failed") return
-      val token = File(rootfs, AgentAuthStore.ANTIGRAVITY_TOKEN)
+      val token = AgentAuthStore.antigravityTokenFile(rootfs)
       state =
-        if (token.isFile && token.length() > 2L) {
+        if (token != null) {
           state.copy(phase = "signed_in", detail = AgentAuthStore.antigravitySummary(token), message = null)
         } else {
           state.copy(

@@ -19,15 +19,9 @@ class AgentStatusTest {
       File(bin, "codex-code-mode-host").writeText("codex-host")
       File(bin, "agy").writeText("agy")
       File(bin, "antigravity").writeText("#!/bin/sh\nexec /usr/local/bin/agy \"$@\"\n")
-      File(bin, "claude").writeText("claude")
-      File(bin, "gemini").writeText("gemini")
-      File(bin, "copilot").writeText("copilot")
-      File(bin, "cline").writeText("cline")
       AgentVersionMarkers.write(rootfs, LocalHostAgentId.OPENCODE, "1.19.6")
       AgentVersionMarkers.write(rootfs, LocalHostAgentId.CODEX, "0.180.0")
       AgentVersionMarkers.write(rootfs, LocalHostAgentId.ANTIGRAVITY, "1.5.27")
-      AgentVersionMarkers.write(rootfs, LocalHostAgentId.CLAUDE, "2.1.358")
-      AgentVersionMarkers.write(rootfs, LocalHostAgentId.GEMINI, "0.74.1")
 
       val agents =
         AgentStatusAggregator.aggregate(
@@ -35,7 +29,7 @@ class AgentStatusTest {
           updating = setOf(LocalHostAgentId.CODEX),
         )
       assertEquals(
-        listOf("opencode", "codex", "antigravity", "claude", "gemini", "copilot", "cline"),
+        listOf("opencode", "codex", "antigravity"),
         agents.map { it.id.wire },
       )
       val openCode = agents[0]
@@ -54,8 +48,6 @@ class AgentStatusTest {
       assertTrue(antigravity.installed)
       assertEquals("1.5.27", antigravity.version)
 
-      assertEquals("2.1.358", agents[3].version)
-      assertEquals("0.74.1", agents[4].version)
       assertTrue(agents.all { it.installed })
 
       val binaries = AgentBinaryInventory.list(rootfs)
@@ -64,10 +56,6 @@ class AgentStatusTest {
           "/usr/local/bin/opencode",
           "/usr/local/bin/codex",
           "/usr/local/bin/agy",
-          "/usr/local/bin/claude",
-          "/usr/local/bin/gemini",
-          "/usr/local/bin/copilot",
-          "/usr/local/bin/cline",
         ),
         binaries.map { it.path },
       )
@@ -80,7 +68,7 @@ class AgentStatusTest {
   @Test
   fun `reports not installed agents with null version and login fields`() {
     val agents = AgentStatusAggregator.aggregate(null)
-    assertEquals(7, agents.size)
+    assertEquals(3, agents.size)
     agents.forEach { agent ->
       assertFalse(agent.installed)
       assertNull(agent.version)
@@ -135,10 +123,6 @@ class AgentStatusTest {
     assertEquals(listOf("opencode"), AgentBinaryPaths.binaryNames(LocalHostAgentId.OPENCODE))
     assertEquals(listOf("codex", "codex-code-mode-host"), AgentBinaryPaths.binaryNames(LocalHostAgentId.CODEX))
     assertEquals(listOf("agy", "antigravity"), AgentBinaryPaths.binaryNames(LocalHostAgentId.ANTIGRAVITY))
-    assertEquals(listOf("claude"), AgentBinaryPaths.binaryNames(LocalHostAgentId.CLAUDE))
-    assertEquals(listOf("gemini"), AgentBinaryPaths.binaryNames(LocalHostAgentId.GEMINI))
-    assertEquals(listOf("copilot"), AgentBinaryPaths.binaryNames(LocalHostAgentId.COPILOT))
-    assertEquals(listOf("cline"), AgentBinaryPaths.binaryNames(LocalHostAgentId.CLINE))
     assertEquals("/usr/local/bin/agy", AgentBinaryPaths.guestPath(LocalHostAgentId.ANTIGRAVITY))
   }
 }

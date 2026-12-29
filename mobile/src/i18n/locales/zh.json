@@ -1,4 +1,24 @@
 {
+  "orcam": {
+    "release": {
+      "incompatible": "本机引擎版本不兼容",
+      "unavailable": "此页面暂不可用",
+      "available": "Orca-M v{{version}} 已可用",
+      "frequency": "更新提醒",
+      "daily": "每天（1 天）",
+      "three": "每 3 天",
+      "week": "每 7 天",
+      "never": "从不"
+    },
+    "bot": { "effort": "思考强度" },
+    "events": { "name": "智能体提醒", "silent": "智能体提醒（静音）" },
+    "artifacts": {
+      "empty": "暂无本地产物",
+      "readFailed": "无法读取本地产物",
+      "openFailed": "无法打开文件",
+      "previewFailed": "无法预览"
+    }
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用智能体自身的登录信息",
@@ -3730,7 +3750,7 @@
   },
   "onboarding": {
     "notificationOnboardingPreview": {
-      "claudeNeedsInput": "Claude 需要输入",
+      "openCodeNeedsInput": "OpenCode 需要输入",
       "codexFinished": "Codex 已完成",
       "now": "现在",
       "testsPassing": "测试已通过",
@@ -5182,8 +5202,8 @@
     },
     "appUpdateSettingsRows": {
       "checkFailed": "检查失败",
-      "checkUpdates": "检查更新",
-      "checkUpdatesStatus": "检查更新，{{status}}",
+      "checkUpdates": "立即检查更新",
+      "checkUpdatesStatus": "立即检查更新，{{status}}",
       "checking": "检查中…",
       "lastCheckedDays_one": "上次检查：{{count}} 天前",
       "lastCheckedDays_other": "上次检查：{{count}} 天前",
@@ -5193,7 +5213,7 @@
       "lastCheckedMinutes_one": "上次检查：{{count}} 分钟前",
       "lastCheckedMinutes_other": "上次检查：{{count}} 分钟前",
       "neverChecked": "从未",
-      "upToDate": "已是最新",
+      "upToDate": "当前已是最新版本",
       "updateToVersion": "更新至 Orca {{version}}"
     },
     "appearance": {

@@ -14,7 +14,10 @@ function sampleNotifications(t: Translate) {
       body: t('onboarding.notificationOnboardingPreview.testsPassing', 'Tests are passing.')
     },
     {
-      title: t('onboarding.notificationOnboardingPreview.claudeNeedsInput', 'Claude needs input'),
+      title: t(
+        'onboarding.notificationOnboardingPreview.openCodeNeedsInput',
+        'OpenCode needs input'
+      ),
       body: t('onboarding.notificationOnboardingPreview.waitingOnYou', 'Waiting on you.')
     }
   ] as const

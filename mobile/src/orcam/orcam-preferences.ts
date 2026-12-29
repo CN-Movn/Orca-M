@@ -28,11 +28,7 @@ export type OrcamPreferences = {
 
   // Agents
   keepScreenOn: boolean
-  keepAwake: boolean
-  autoTrustFolders: boolean
-  autoGenerateTitles: boolean
-  cacheTimerMinutes: 5 | 60
-  cliUpdatePolicy: 'off' | 'remind' | 'auto'
+  cliUpdatePolicy: 'off' | 'remind'
 
   // Bots
   botAskBeforeSwitchAgent: boolean
@@ -69,8 +65,7 @@ export type OrcamPreferences = {
   diagnosticsReviewBeforeShare: boolean
 
   // Updates
-  updateCheckPolicy: 'daily' | 'every-launch'
-  updateCheckLastAt: number
+  updateCheckPolicy: 'daily' | 'three-days' | 'weekly' | 'never'
 
   // Project settings hub local values
   projectDisplayName: string
@@ -114,10 +109,6 @@ export const ORCAM_DEFAULT_PREFERENCES: OrcamPreferences = {
   proxyBypass: 'localhost,127.0.0.1,.internal',
   nodeMirror: '',
   keepScreenOn: false,
-  keepAwake: true,
-  autoTrustFolders: true,
-  autoGenerateTitles: true,
-  cacheTimerMinutes: 5,
   cliUpdatePolicy: 'remind',
   botAskBeforeSwitchAgent: true,
   botQueueFollowUps: true,
@@ -144,7 +135,6 @@ export const ORCAM_DEFAULT_PREFERENCES: OrcamPreferences = {
   sessionSearchOpenInSidebar: false,
   diagnosticsReviewBeforeShare: true,
   updateCheckPolicy: 'daily',
-  updateCheckLastAt: 0,
   projectDisplayName: 'Orca-M',
   projectIconColor: '',
   projectHideFromSidebar: false,
@@ -195,6 +185,12 @@ function sanitizePreferences(raw: unknown): OrcamPreferences {
       next[key] = value
     }
   }
+  if (!['daily', 'three-days', 'weekly', 'never'].includes(String(next.updateCheckPolicy))) {
+    next.updateCheckPolicy = 'daily'
+  }
+  if (next.cliUpdatePolicy !== 'off') {
+    next.cliUpdatePolicy = 'remind'
+  }
   return next as unknown as OrcamPreferences
 }
 
@@ -209,7 +205,7 @@ export function hydrateOrcamPreferences(): Promise<void> {
     .then((raw) => {
       if (raw && !hydrated) {
         try {
-          current = sanitizePreferences(JSON.parse(raw))
+          current = { ...sanitizePreferences(JSON.parse(raw)), ...beforeHydration }
         } catch {
           current = { ...ORCAM_DEFAULT_PREFERENCES }
         }
@@ -223,6 +219,7 @@ export function hydrateOrcamPreferences(): Promise<void> {
   return hydration
 }
 
+const beforeHydration: Partial<OrcamPreferences> = {}
 void hydrateOrcamPreferences()
 
 export function getOrcamPreferencesSnapshot(): OrcamPreferences {
@@ -244,15 +241,20 @@ export function setOrcamPreference<K extends keyof OrcamPreferences>(
   key: K,
   value: OrcamPreferences[K]
 ): void {
-  if (current[key] === value) {
+  if (!hydrated) {
+    beforeHydration[key] = value
+  }
+  if (hydrated && current[key] === value) {
     return
   }
   const next = { ...current, [key]: value }
   current = next
   notify()
-  writeChain = writeChain.then(() =>
-    AsyncStorage.setItem(ORCAM_PREFERENCES_KEY, JSON.stringify(next)).catch(() => undefined)
-  )
+  writeChain = writeChain
+    .then(() => hydrateOrcamPreferences())
+    .then(() =>
+      AsyncStorage.setItem(ORCAM_PREFERENCES_KEY, JSON.stringify(current)).catch(() => undefined)
+    )
 }
 
 export function useOrcamPreference<K extends keyof OrcamPreferences>(key: K): OrcamPreferences[K] {

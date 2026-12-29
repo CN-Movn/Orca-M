@@ -1,3 +1,6 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
+import { useOrcamPreference } from './orcam-preferences'
+import { useInstallSync } from './agent-install-queue'
 import { useEffect, useRef } from 'react'
 import { loadHostCatalog, savePairedHost } from '../host-catalog/host-store'
 import type { HostClientAcquisition } from '../transport/connection/host-client-acquisition-registry'
@@ -8,6 +11,18 @@ import { startLocalRuntime, stopLocalRuntime } from './local-runtime'
 
 /** Runs the local runtime bootstrap once inside RpcClientProvider; draws nothing. */
 export function LocalHostBootstrap() {
+  useInstallSync()
+  const keepScreenOn = useOrcamPreference('keepScreenOn')
+  useEffect(() => {
+    if (!keepScreenOn || !isLocalOnlyMode()) {
+      return
+    }
+    const active = activateKeepAwakeAsync('orcam-screen')
+    void active.catch(() => undefined)
+    return () => {
+      void active.then(() => deactivateKeepAwake('orcam-screen')).catch(() => undefined)
+    }
+  }, [keepScreenOn])
   const clients = useRpcClientContext()
   const acquisitionRef = useRef<HostClientAcquisition | null>(null)
 

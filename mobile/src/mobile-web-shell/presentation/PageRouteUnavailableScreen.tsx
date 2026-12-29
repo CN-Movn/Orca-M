@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { Platform, View } from 'react-native'
 import { CircleAlert, WifiOff } from 'lucide-react-native'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
@@ -31,6 +32,17 @@ export function PageRouteUnavailableScreen({
   const back = {
     label: t('common.back', 'Back'),
     onPress: () => router.replace(hostId === '' ? '/' : hostStackHostRoute(hostId))
+  }
+  if (isLocalOnlyMode()) {
+    return (
+      <View style={styles.root}>
+        <MobileStateView
+          icon={CircleAlert}
+          title={t('orcam.release.unavailable', '此页面暂不可用')}
+          action={back}
+        />
+      </View>
+    )
   }
   return (
     <View style={styles.root} testID="mobile-web-page-route-unavailable">

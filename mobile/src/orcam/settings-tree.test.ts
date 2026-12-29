@@ -74,6 +74,9 @@ describe('full Orca-M settings tree', () => {
     expect(flatten(filterOrcamSettings('隐私 诊断'))).toEqual(['privacy'])
     expect(flatten(filterOrcamSettings('skill'))).toEqual(expect.arrayContaining(['skills-mcp']))
     expect(flatten(filterOrcamSettings('project'))).toEqual(expect.arrayContaining(['projects']))
+    for (const retired of ['terminal', 'shell', 'claude', 'gemini', 'copilot', 'cline']) {
+      expect(flatten(filterOrcamSettings(retired))).toEqual([])
+    }
   })
 
   it('returns all groups for an empty query and an empty result for no match', () => {

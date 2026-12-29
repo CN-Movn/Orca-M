@@ -361,7 +361,7 @@ export class LocalAutoConnector {
     const shouldReconnect = this.reconnectPending
     let reason: LocalAutoConnectReason | null = null
     if (changed) {
-      reason = this.hostSynced ? 'pairing-updated' : 'initial'
+      reason = existingProfile ? 'pairing-updated' : 'initial'
     } else if (!this.hostSynced) {
       reason = 'initial'
     } else if (shouldReconnect || !sameSignature) {

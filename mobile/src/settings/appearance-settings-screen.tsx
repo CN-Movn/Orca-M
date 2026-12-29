@@ -50,15 +50,7 @@ export default function AppearanceSettingsScreen() {
       title={t('settings.appearance.title', 'Appearance')}
       onBack={() => router.back()}
     >
-      <SettingsSection
-        first
-        radioGroup
-        title={t('settings.appearance.theme.heading', 'Theme')}
-        footer={t(
-          'settings.appearance.theme.description',
-          'System follows this device’s light or dark setting.'
-        )}
-      >
+      <SettingsSection first radioGroup title={t('settings.appearance.theme.heading', 'Theme')}>
         {appearanceOptions(t).map(({ value, label }) => (
           <ListRow
             key={value}
@@ -74,10 +66,6 @@ export default function AppearanceSettingsScreen() {
       <SettingsSection
         radioGroup
         title={t('settings.appearance.usage.heading', 'Usage percentages')}
-        footer={t(
-          'settings.appearance.usage.description',
-          'Usage bars on Home and Accounts show how much of each limit is used or left. Saved on this phone.'
-        )}
       >
         {usageDisplayOptions(t).map(({ value, label }) => (
           <ListRow
@@ -89,13 +77,7 @@ export default function AppearanceSettingsScreen() {
         ))}
       </SettingsSection>
 
-      <SettingsSection
-        title={t('settings.appearance.files.heading', 'Files')}
-        footer={t(
-          'settings.appearance.files.compactFoldersDescription',
-          'Show nested folders in one row, like src/main/kotlin.'
-        )}
-      >
+      <SettingsSection title={t('settings.appearance.files.heading', 'Files')}>
         <ListRow
           title={compactFoldersLabel}
           accessory={

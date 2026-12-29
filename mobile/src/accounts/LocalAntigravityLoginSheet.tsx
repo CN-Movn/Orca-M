@@ -1,18 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  Pressable,
-  Text,
-  View,
-  type LayoutChangeEvent
-} from 'react-native'
+import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import { LogIn, LogOut } from 'lucide-react-native'
-import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
+import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { TextField } from '../components/composer-input/TextField'
 import { ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
+import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { SettingsNote } from '../settings/settings-screen-frame'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../theme/themed-styles'
@@ -25,16 +18,15 @@ import {
 import { emptyAuth, extractAuthCode, idleLoginState } from './local-auth-panel-helpers'
 import { localAuthPanelStylesSheet } from './local-auth-panel-styles'
 
-export function LocalAntigravityAuthPanel(props: {
-  reloadKey: number
-  highlighted?: boolean
-  onLayout?: (event: LayoutChangeEvent) => void
+export function LocalAntigravityLoginSheet(props: {
+  visible: boolean
+  onClose: () => void
+  onChanged?: () => void
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(localAuthPanelStylesSheet)
   const colors = useMobileColors()
   const [auth, setAuth] = useState<LocalAgentAuthSnapshot>(emptyAuth)
-  const [loading, setLoading] = useState(true)
   const [login, setLogin] = useState<LocalAgentLoginState>(idleLoginState)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -45,14 +37,16 @@ export function LocalAntigravityAuthPanel(props: {
       setAuth(await getLocalHostBridge().readAgentAuth())
     } catch {
       // ignore
-    } finally {
-      setLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    void reload()
-  }, [reload, props.reloadKey])
+    if (props.visible) {
+      setCode('')
+      setLogin(idleLoginState())
+      void reload()
+    }
+  }, [props.visible, reload])
 
   const stopPoll = useCallback(() => {
     if (pollRef.current) {
@@ -72,7 +66,7 @@ export function LocalAntigravityAuthPanel(props: {
             if (next.phase === 'signed_in') {
               stopPoll()
               setCode('')
-              void reload()
+              void reload().then(() => props.onChanged?.())
             } else if (next.phase === 'failed' || next.phase === 'idle') {
               stopPoll()
             }
@@ -80,7 +74,7 @@ export function LocalAntigravityAuthPanel(props: {
           .catch(() => undefined)
       }, 1000)
     },
-    [reload, stopPoll]
+    [props, reload, stopPoll]
   )
 
   useEffect(() => stopPoll, [stopPoll])
@@ -103,7 +97,8 @@ export function LocalAntigravityAuthPanel(props: {
         startPolling(next.flowId)
       }
       if (next.phase === 'signed_in') {
-        void reload()
+        await reload()
+        props.onChanged?.()
       }
     } catch (reason) {
       Alert.alert(
@@ -164,6 +159,7 @@ export function LocalAntigravityAuthPanel(props: {
     try {
       setAuth(await getLocalHostBridge().logoutAgent('antigravity'))
       setLogin(idleLoginState())
+      props.onChanged?.()
     } catch (reason) {
       Alert.alert(
         t('accounts.local.logoutFailed', '退出登录失败'),
@@ -178,32 +174,21 @@ export function LocalAntigravityAuthPanel(props: {
     login.phase === 'starting' || login.phase === 'awaiting_browser' || login.phase === 'verifying'
 
   return (
-    <View
-      onLayout={props.onLayout}
-      style={[styles.section, props.highlighted && styles.sectionFocused]}
-    >
-      <SectionHeader
-        title="Antigravity"
-        icon={<MobileAgentIcon agentId="antigravity" size={14} />}
-      />
-      <ListGroup>
+    <BottomDrawer visible={props.visible} onClose={props.onClose}>
+      <SheetHeader title="Antigravity" onClose={props.onClose} />
+      <SectionHeader title="Google 账号" />
+      <ListGroup style={styles.drawerGroup}>
         <ListRow
           title={t('accounts.local.googleAccount', 'Google 账号')}
           subtitle={state?.summary ?? undefined}
-          leading={<MobileAgentIcon agentId="antigravity" size={16} />}
           value={
-            loading
-              ? undefined
-              : state?.signedIn
-                ? t('accounts.local.signedIn', '已登录')
-                : t('accounts.local.signedOut', '未登录')
+            state?.signedIn
+              ? t('accounts.local.signedIn', '已登录')
+              : t('accounts.local.signedOut', '未登录')
           }
           valueColor={state?.signedIn ? colors.statusGreen : colors.textMuted}
-          onPress={state?.signedIn && !busy ? () => void logout() : undefined}
           accessory={
-            loading ? (
-              <ActivityIndicator size="small" color={colors.textSecondary} />
-            ) : state?.signedIn ? (
+            state?.signedIn ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('accounts.local.logout', '退出登录')}
@@ -308,12 +293,6 @@ export function LocalAntigravityAuthPanel(props: {
       {login.phase === 'failed' && login.message ? (
         <SettingsNote error>{login.message}</SettingsNote>
       ) : null}
-      <Text style={styles.caption}>
-        {t(
-          'accounts.local.antigravityHint',
-          '调用 PRoot 内官方 agy 完成 Google OAuth，token 落盘到 ~/.gemini/antigravity-cli/antigravity-oauth-token。'
-        )}
-      </Text>
-    </View>
+    </BottomDrawer>
   )
 }

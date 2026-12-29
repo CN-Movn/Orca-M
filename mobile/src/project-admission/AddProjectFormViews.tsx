@@ -230,14 +230,6 @@ export function CloneRepositoryView<Tag>(props: { flow: AddProjectFlow<Tag>; sub
           {t('projectAdmission.clonesTo', 'Clones to {{path}}', { path: shown(clonePath) })}
         </SettingsNote>
       ) : null}
-      {localMode ? (
-        <SettingsNote>
-          {t(
-            'projectAdmission.localStorageNote',
-            '系统运行数据保留在 App 内部安全存储；克隆的项目文件保存到所选父目录。'
-          )}
-        </SettingsNote>
-      ) : null}
     </>
   )
 }
@@ -308,14 +300,6 @@ export function NewRepositoryView<Tag>(props: { flow: AddProjectFlow<Tag>; subti
           {t('projectAdmission.createsWithGit', 'Creates {{path}} with Git.', {
             path: shown(createPath)
           })}
-        </SettingsNote>
-      ) : null}
-      {localMode ? (
-        <SettingsNote>
-          {t(
-            'projectAdmission.localStorageNote',
-            '系统运行数据保留在 App 内部安全存储；项目文件保存到所选父目录。'
-          )}
         </SettingsNote>
       ) : null}
     </>

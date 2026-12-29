@@ -1,10 +1,12 @@
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as z from 'zod'
 import { createStoredSetting } from './create-stored-setting'
 
-const LAST_CHECKED_AT_KEY = 'orca:appUpdate:lastCheckedAt'
-const LATEST_KEY = 'orca:appUpdate:latest'
-const DISMISSED_VERSION_KEY = 'orca:appUpdate:dismissedVersion'
+const prefix = isLocalOnlyMode() ? 'orcam:release:' : 'orca:appUpdate:'
+const LAST_CHECKED_AT_KEY = prefix + 'lastCheckedAt'
+const LATEST_KEY = prefix + 'latest'
+const DISMISSED_VERSION_KEY = prefix + 'dismissedVersion'
 
 export type KnownAppUpdate = { readonly version: string; readonly url: string }
 

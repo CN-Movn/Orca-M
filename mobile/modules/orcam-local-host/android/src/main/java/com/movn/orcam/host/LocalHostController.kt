@@ -30,7 +30,53 @@ class LocalHostController private constructor(context: Context) {
   private val supervisor = OrcadProcessSupervisor()
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val ensureMutex = Mutex()
+  internal val installs = AgentInstallQueue(scope) {
+    setInstallActive(true)
+    try {
+      installAgentBinary(it)
+    } finally {
+      setInstallActive(false)
+    }
+  }
+  private val serviceMutex = Mutex()
+  private var installActive = false
+  private val preferences by lazy { appContext.getSharedPreferences("local-host", 0) }
+
+  suspend fun backgroundEnabled(): Boolean = withContext(Dispatchers.IO) {
+    preferences.getBoolean("keepBackground", true)
+  }
+
+  suspend fun setBackgroundEnabled(enabled: Boolean) = withContext(Dispatchers.IO) {
+    serviceMutex.withLock {
+      val previous = backgroundEnabled()
+      syncForeground(enabled)
+      if (!preferences.edit().putBoolean("keepBackground", enabled).commit()) {
+        syncForeground(previous)
+        error("Unable to save background setting")
+      }
+      enabled
+    }
+  }
+
+  private suspend fun setInstallActive(active: Boolean) {
+    serviceMutex.withLock {
+      installActive = active
+      syncForeground(backgroundEnabled())
+    }
+  }
+
+  private fun syncForeground(enabled: Boolean) {
+    if (installActive || enabled) {
+      if (!serviceRequested) {
+        LocalHostForegroundService.start(appContext)
+        serviceRequested = true
+      }
+    } else if (serviceRequested) {
+      stopForegroundService()
+    }
+  }
   private val agentMutex = Mutex()
+  private val credentialMutex = Mutex()
   private val crashCounter = AtomicInteger(0)
   private val updatingAgents: MutableSet<LocalHostAgentId> = Collections.synchronizedSet(mutableSetOf())
   private val abi: String = resolveAbi()
@@ -70,6 +116,33 @@ class LocalHostController private constructor(context: Context) {
 
   init {
     stateStore.addListener(stateListener)
+    runCatching {
+      val manager =
+        appContext.getSystemService(Context.CONNECTIVITY_SERVICE)
+          as? android.net.ConnectivityManager ?: return@runCatching
+      manager.registerDefaultNetworkCallback(
+        object : android.net.ConnectivityManager.NetworkCallback() {
+          override fun onAvailable(network: android.net.Network) {
+            writeGuestResolvConf()
+          }
+
+          override fun onLinkPropertiesChanged(
+            network: android.net.Network,
+            linkProperties: android.net.LinkProperties,
+          ) {
+            writeGuestResolvConf()
+          }
+        },
+      )
+    }
+  }
+
+  private fun writeGuestResolvConf(rootfs: File? = null) {
+    GuestResolvConf.write(
+      appContext,
+      storage.resolvConfFile,
+      rootfs ?: knownRootfs ?: findActiveRootfs(),
+    )
   }
 
   fun attachEventSink(sink: ((Map<String, Any?>) -> Unit)?) {
@@ -91,6 +164,25 @@ class LocalHostController private constructor(context: Context) {
   fun snapshot(): LocalHostState = stateStore.snapshot()
 
   fun snapshotMap(): Map<String, Any?> = snapshot().toMap()
+
+  suspend fun localArtifacts(workspaces: List<String>) = withContext(Dispatchers.IO) {
+    val external = File(externalStorageRoot()).canonicalFile
+    val roots = mutableListOf(File(storage.orcadDataDir, "artifacts"), File(storage.orcadDataDir, "bots"))
+    findActiveRootfs()?.let {
+      roots.add(File(it, "root/.orca/bots"))
+      roots.add(File(it, "root/.orca/artifacts"))
+      roots.add(File(it, "workspace"))
+    }
+    for (path in workspaces) {
+      val candidate = when {
+        path.startsWith("/sdcard/") -> File(external, path.removePrefix("/sdcard/"))
+        path.startsWith(external.path + "/") -> File(path)
+        else -> continue
+      }
+      if (candidate.canonicalPath.startsWith(external.path + "/")) roots.add(candidate)
+    }
+    LocalArtifacts.list(roots)
+  }
 
   fun storagePaths(): Map<String, String> {
     storage.ensureBaseDirectories()
@@ -209,16 +301,18 @@ class LocalHostController private constructor(context: Context) {
     providerId: String,
     apiKey: String,
     baseUrl: String?,
+    name: String? = null,
+    defaultModel: String? = null,
   ): Map<String, Any?> {
     val id =
       LocalHostAgentId.parse(agentId)
         ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
     return withContext(Dispatchers.IO) {
-      agentMutex.withLock {
+      credentialMutex.withLock {
         val rootfs =
           findActiveRootfs()
             ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
-        AgentAuthStore.saveCredential(rootfs, id, providerId, apiKey, baseUrl)
+        AgentAuthStore.saveCredential(rootfs, id, providerId, apiKey, baseUrl, name, defaultModel)
       }
     }
   }
@@ -228,7 +322,7 @@ class LocalHostController private constructor(context: Context) {
       LocalHostAgentId.parse(agentId)
         ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
     return withContext(Dispatchers.IO) {
-      agentMutex.withLock {
+      credentialMutex.withLock {
         val rootfs =
           findActiveRootfs()
             ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
@@ -248,7 +342,7 @@ class LocalHostController private constructor(context: Context) {
       if (id == LocalHostAgentId.ANTIGRAVITY) {
         antigravityLogin.cancelCurrent(rootfs)
       }
-      agentMutex.withLock { AgentAuthStore.logout(rootfs, id) }
+      credentialMutex.withLock { AgentAuthStore.logout(rootfs, id) }
     }
   }
 
@@ -320,6 +414,8 @@ class LocalHostController private constructor(context: Context) {
       mutableListOf(
         "-b",
         "${runtime.slotDir.absolutePath}:${ProotCommandBuilder.ORCAD_GUEST_DIR}",
+        "-b",
+        "${storage.resolvConfFile.absolutePath}:/etc/resolv.conf",
       )
     return if (pty) {
       val script = "stty rows 24 cols 1000 2>/dev/null; exec /usr/local/bin/agy"
@@ -342,6 +438,7 @@ class LocalHostController private constructor(context: Context) {
   }
 
   private fun agyEnvironment(rootfs: File): Map<String, String> {
+    writeGuestResolvConf(rootfs)
     val runtime =
       knownRuntime
         ?: runtimeSlotManager().activeRuntime()
@@ -357,8 +454,12 @@ class LocalHostController private constructor(context: Context) {
         "TERM" to "xterm-256color",
         "AGY_CLI_DISABLE_AUTO_UPDATE" to "1",
         "AGY_CLI_HIDE_ACCOUNT_INFO" to "1",
+        "AGY_CLI_FORCE_FILE_TOKEN_STORAGE" to "1",
         "SSL_CERT_FILE" to "/etc/ssl/certs/ca-certificates.crt",
         "SSL_CERT_DIR" to "/etc/ssl/certs",
+        "NODE_EXTRA_CA_CERTS" to "/etc/ssl/certs/ca-certificates.crt",
+        "CURL_CA_BUNDLE" to "/etc/ssl/certs/ca-certificates.crt",
+        "REQUESTS_CA_BUNDLE" to "/etc/ssl/certs/ca-certificates.crt",
         "SSH_CONNECTION" to "127.0.0.1 22 127.0.0.1 22",
         "SSH_CLIENT" to "127.0.0.1 22 22",
         "SSH_TTY" to "/dev/pts/0",
@@ -367,10 +468,8 @@ class LocalHostController private constructor(context: Context) {
 
   suspend fun refreshAgents(): Map<String, Any?> =
     withContext(Dispatchers.IO) {
-      agentMutex.withLock {
-        refreshAgentsInternal()
-        snapshotMap()
-      }
+      refreshAgentsInternal()
+      snapshotMap()
     }
 
   suspend fun installAgentBinary(agentId: String): Map<String, Any?> {
@@ -387,10 +486,12 @@ class LocalHostController private constructor(context: Context) {
         stateStore.setCliInstall(CliInstallProgress(id, "resolving", 0.0, "Resolving ${id.wire} binary"))
         var failure: LocalHostException? = null
         try {
-          agentInstallers().installerFor(id).installOrUpdate(rootfs, abi) { fraction ->
-            val clamped = fraction.toDouble().coerceIn(0.0, 1.0)
-            val phase = if (clamped < 0.7) "downloading" else "installing"
-            stateStore.setCliInstall(CliInstallProgress(id, phase, clamped, "Installing ${id.wire} binary"))
+          val staging = File(storage.cacheDir, "agent-install")
+          staging.deleteRecursively()
+          try {
+            agentInstallers(staging).installerFor(id).installOrUpdate(rootfs, abi) {}
+          } finally {
+            staging.deleteRecursively()
           }
           stateStore.setCliInstall(CliInstallProgress(id, "done", 1.0, "${id.wire} binary installed"))
         } catch (error: Throwable) {
@@ -428,6 +529,7 @@ class LocalHostController private constructor(context: Context) {
         var failure: LocalHostException? = null
         try {
           AgentBinaryUninstaller.uninstall(rootfs, id)
+          installs.removed(agentId)
           stateStore.setCliInstall(CliInstallProgress(id, "done", 1.0, "${id.wire} binary removed"))
         } catch (error: Throwable) {
           val local =
@@ -475,6 +577,7 @@ class LocalHostController private constructor(context: Context) {
       }
       try {
         storage.ensureBaseDirectories()
+        writeGuestResolvConf()
         val manifest = loadManifest()
         val proot = prootPaths()
         val rootfsManager = rootfsManager(proot)
@@ -485,6 +588,8 @@ class LocalHostController private constructor(context: Context) {
             }
           }
         knownRootfs = rootfs
+        writeGuestResolvConf(rootfs)
+        rootfsManager.ensureMuslRuntimeLibs(rootfs)
         stateStore.markRootfsReady(true)
         val runtimeSlots = runtimeSlotManager()
         val runtime =
@@ -498,10 +603,7 @@ class LocalHostController private constructor(context: Context) {
         refreshAgentsInternal()
 
         stateStore.setStartingOrcad(message = if (isRestart) "Restarting orcad" else "Starting orcad")
-        if (!serviceRequested) {
-          LocalHostForegroundService.start(appContext)
-          serviceRequested = true
-        }
+        serviceMutex.withLock { syncForeground(backgroundEnabled()) }
         val started = startOrcadWithAutoRollback(proot, rootfsManager, runtimeSlots, rootfs, runtime)
         val pairing =
           started.readiness.pairing
@@ -546,6 +648,8 @@ class LocalHostController private constructor(context: Context) {
       initialRuntime ?: runtimeSlots.activeRuntime()
         ?: throw LocalHostException("runtime_missing", "The orcad runtime is missing")
     try {
+      writeGuestResolvConf(activeRootfs)
+      rootfsManager.ensureMuslRuntimeLibs(activeRootfs)
       prepareLaunchFiles()
       val readiness = startOrcadAndAwaitReadiness(proot, activeRootfs, activeRuntime)
       knownRootfs = activeRootfs
@@ -562,6 +666,8 @@ class LocalHostController private constructor(context: Context) {
       knownRuntime = activeRuntime
       stateStore.markRuntimeVersion(activeRuntime.version)
       try {
+        writeGuestResolvConf(activeRootfs)
+        rootfsManager.ensureMuslRuntimeLibs(activeRootfs)
         prepareLaunchFiles()
         val readiness = startOrcadAndAwaitReadiness(proot, activeRootfs, activeRuntime)
         return StartedOrcad(activeRootfs, activeRuntime, readiness)
@@ -597,6 +703,7 @@ class LocalHostController private constructor(context: Context) {
             dataDirectory = storage.orcadDataDir,
             syntheticProcStat = storage.syntheticProcStatFile,
             externalStorageRoot = externalStorageRoot(),
+            resolvConfFile = storage.resolvConfFile,
           ),
         environment =
           ProotCommandBuilder.orcadEnvironment(
@@ -696,9 +803,9 @@ class LocalHostController private constructor(context: Context) {
     }
   }
 
-  private fun refreshAgentsInternal() {
+  @Synchronized private fun refreshAgentsInternal() {
     val rootfs = findActiveRootfs()
-    val snapshot = AgentStatusAggregator.aggregate(rootfs = rootfs, updating = updatingAgents.toSet())
+    val snapshot = AgentStatusAggregator.aggregate(rootfs = rootfs, updating = synchronized(updatingAgents) { updatingAgents.toSet() })
     stateStore.setAgents(snapshot)
   }
 
@@ -733,6 +840,7 @@ class LocalHostController private constructor(context: Context) {
       textFetcher = textFetcher,
       offlineAssets = offlineAssets,
       runner = runner,
+      resolvConfFile = storage.resolvConfFile,
     )
 
   private fun runtimeSlotManager(): OrcadRuntimeSlotManager =
@@ -742,9 +850,9 @@ class LocalHostController private constructor(context: Context) {
       downloader = downloader,
     )
 
-  private fun agentInstallers(): AgentInstallers =
+  private fun agentInstallers(staging: File): AgentInstallers =
     AgentInstallers(
-      cacheDir = storage.cacheDir,
+      cacheDir = staging,
       downloader = downloader,
       textFetcher = textFetcher,
     )

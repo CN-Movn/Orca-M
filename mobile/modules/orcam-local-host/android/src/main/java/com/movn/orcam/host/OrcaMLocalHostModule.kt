@@ -20,6 +20,7 @@ class OrcaMLocalHostModule : Module() {
     if (attachedController !== controller) {
       attachedController?.attachEventSink(null)
       attachedController?.attachCliProgressSink(null)
+      controller.installs.sink = { sendEvent("orcamAgentInstallQueueChanged", it) }
       controller.attachEventSink(eventSink)
       controller.attachCliProgressSink(cliProgressSink)
       attachedController = controller
@@ -30,13 +31,14 @@ class OrcaMLocalHostModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("OrcaMLocalHost")
 
-    Events(EVENT_STATE_CHANGED, EVENT_CLI_INSTALL_PROGRESS)
+    Events("orcamAgentInstallQueueChanged", EVENT_STATE_CHANGED, EVENT_CLI_INSTALL_PROGRESS)
 
     OnCreate {
       runCatching { controller() }
     }
 
     OnDestroy {
+      attachedController?.installs?.sink = null
       attachedController?.attachEventSink(null)
       attachedController?.attachCliProgressSink(null)
       attachedController = null
@@ -66,6 +68,13 @@ class OrcaMLocalHostModule : Module() {
       controller().refreshAgents()
     }
 
+    AsyncFunction("backgroundEnabled") Coroutine { -> controller().backgroundEnabled() }
+    AsyncFunction("setBackgroundEnabled") Coroutine { enabled: Boolean -> controller().setBackgroundEnabled(enabled) }
+
+    AsyncFunction("enqueueAgentInstall") Coroutine { id: String -> controller().installs.enqueue(id) }
+    AsyncFunction("cancelAgentInstall") Coroutine { id: String -> controller().installs.cancel(id) }
+    AsyncFunction("getAgentInstallQueue") Coroutine { -> controller().installs.snapshot() }
+
     AsyncFunction("installAgentBinary") Coroutine { agentId: String ->
       controller().installAgentBinary(agentId)
     }
@@ -80,6 +89,10 @@ class OrcaMLocalHostModule : Module() {
 
     AsyncFunction("installOrUpdateAgent") Coroutine { agentId: String ->
       controller().installOrUpdateAgent(agentId)
+    }
+
+    AsyncFunction("listLocalArtifacts") Coroutine { workspaces: List<String> ->
+      controller().localArtifacts(workspaces)
     }
 
     AsyncFunction("getStoragePaths") Coroutine { ->
@@ -110,8 +123,17 @@ class OrcaMLocalHostModule : Module() {
       agentId: String,
       providerId: String,
       apiKey: String,
-      baseUrl: String ->
-      controller().saveAgentCredential(agentId, providerId, apiKey, baseUrl.ifEmpty { null })
+      baseUrl: String,
+      name: String,
+      defaultModel: String ->
+      controller().saveAgentCredential(
+        agentId,
+        providerId,
+        apiKey,
+        baseUrl.ifEmpty { null },
+        name.ifEmpty { null },
+        defaultModel.ifEmpty { null },
+      )
     }
 
     AsyncFunction("clearAgentCredential") Coroutine { agentId: String, providerId: String ->

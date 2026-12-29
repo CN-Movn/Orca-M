@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { Platform } from 'react-native'
 import * as Notifications from 'expo-notifications'
 import { canPresentForegroundPush } from './push-receive'
@@ -21,6 +22,7 @@ export async function presentForegroundPush(
   await Notifications.scheduleNotificationAsync({
     identifier,
     content: {
+      ...(isLocalOnlyMode() ? { threadIdentifier: 'orcam_agent_events' } : {}),
       title: content.title,
       body: content.body,
       data: content.data,

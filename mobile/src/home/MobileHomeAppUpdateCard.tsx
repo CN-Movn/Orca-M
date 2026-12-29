@@ -1,3 +1,5 @@
+import { useOrcamPreference } from '../orcam/orcam-preferences'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import { undismissedAppUpdate } from '../app-update/app-update-checker'
 import {
   appUpdateChecker,
@@ -10,7 +12,8 @@ import { AppUpdateCard } from './AppUpdateCard'
 export function MobileHomeAppUpdateCard() {
   const available = undismissedAppUpdate(useAppUpdateState())
   // The Play move card takes its place on the retired GitHub app.
-  if (!available || isRetiredGithubAndroidApp) {
+  const policy = useOrcamPreference('updateCheckPolicy')
+  if ((isLocalOnlyMode() && policy === 'never') || !available || isRetiredGithubAndroidApp) {
     return null
   }
   return (

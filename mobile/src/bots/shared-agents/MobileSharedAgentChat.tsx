@@ -58,7 +58,7 @@ export function MobileSharedAgentChat() {
     environmentId,
     sessionId,
     // Until the host lists it, as the desktop's placeholder does.
-    agent: agent?.bot?.agent ?? 'claude',
+    agent: agent?.bot?.agent ?? 'codex',
     title: params.title ?? '',
     capabilities: agent?.capabilities ?? null,
     showToast

@@ -71,11 +71,7 @@ const DEV_RUNTIME_ID = 'orcam-local-dev-runtime'
 const AGENT_BINARY_PATHS: Record<LocalAgentId, string> = {
   opencode: '/usr/local/bin/opencode',
   codex: '/usr/local/bin/codex',
-  antigravity: '/usr/local/bin/agy',
-  claude: '/usr/local/bin/claude',
-  gemini: '/usr/local/bin/gemini',
-  copilot: '/usr/local/bin/copilot',
-  cline: '/usr/local/bin/cline'
+  antigravity: '/usr/local/bin/agy'
 }
 
 function defaultAgents(): LocalAgentInfo[] {

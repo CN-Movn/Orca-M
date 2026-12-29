@@ -26,7 +26,6 @@ import { RpcClientProvider } from '../src/transport/connection/client-context'
 import { OrcaQueryProvider } from '../src/query/orca-query-provider'
 import { LocalHostBootstrap } from '../src/orcam/LocalHostBootstrap'
 import { isRemoteOnlyFeatureHidden } from '../src/orcam/local-mode-config'
-import { runOrcamLaunchUpdateCheck } from '../src/orcam/orcam-update-policy'
 import { getNotificationNavigationTarget } from '../src/notifications/navigation/notification-routing'
 import { useOpenNotificationRoute } from '../src/notifications/navigation/use-open-notification-route'
 import {
@@ -174,10 +173,6 @@ export default function RootLayout() {
   useEffect(() => startPushTokenSync(), [])
   // Cold start, then foreground and timer checks on the desktop updater's cadence.
   useEffect(() => appUpdateChecker.start(), [])
-  // Orca-M GitHub Release policy: daily or every launch, chosen in Settings → Local Engine & Updates.
-  useEffect(() => {
-    void runOrcamLaunchUpdateCheck()
-  }, [])
   useEffect(() => startAndroidForegroundPushPresentation(), [])
   useEffect(() => startJsStallWatch(), [])
   useEffect(() => phoneAccount.start(), [])

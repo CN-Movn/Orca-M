@@ -48,7 +48,7 @@ export function useSharedAgentChat(args: {
       id: tabId,
       title: args.title,
       sessionId,
-      agent: isStructuredAgentId(agent) ? agent : 'claude',
+      agent: isStructuredAgentId(agent) ? agent : 'codex',
       isActive: true
     }),
     [tabId, args.title, sessionId, agent]

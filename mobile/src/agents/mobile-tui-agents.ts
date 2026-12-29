@@ -30,5 +30,8 @@ function asDisabledList(disabled: unknown): Iterable<unknown> | null {
 }
 
 export function isMobileTuiAgentEnabled(agent: TuiAgent, disabled?: unknown): boolean {
-  return isTuiAgentEnabled(agent, asDisabledList(disabled))
+  return (
+    ['codex', 'opencode', 'antigravity'].includes(agent) &&
+    isTuiAgentEnabled(agent, asDisabledList(disabled))
+  )
 }

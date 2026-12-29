@@ -1,3 +1,13 @@
+import { requireOptionalNativeModule } from 'expo-modules-core'
+import { useEffect } from 'react'
+import { MobileSwitch } from '../components/controls/MobileSwitch'
+import { useOrcamPreference } from './orcam-preferences'
+import {
+  changeInstall,
+  useInstalledRevision,
+  useInstallItems,
+  type InstallItem
+} from './agent-install-queue'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, View } from 'react-native'
@@ -22,9 +32,8 @@ import { useLocalRuntimeSnapshot } from './local-runtime'
 import {
   mergeOrcamAgents,
   planAgentCardPress,
-  planAgentPrimaryAction,
+  isOrcamInstallableAgent,
   type OrcamAgentRow,
-  type OrcamInstallableAgentId,
   type OrcamOrcadUpdate
 } from './orcam-agent-merge'
 import {
@@ -37,13 +46,17 @@ import { readOrcamInstalledAgents } from './orcam-rpc'
 import { InstalledAgentCard } from './LocalAgentCard'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { orcaMIconButton } from './ui/orcam-icon-adapter'
+import { LocalOpenCodeConfigSheet } from '../accounts/LocalOpenCodeConfigSheet'
+import { LocalAntigravityLoginSheet } from '../accounts/LocalAntigravityLoginSheet'
+import { AntigravityCardAuth, CodexCardAuth, OpenCodeCardAuth } from './LocalAgentAuthSections'
+import { useLocalCodexAccount } from './use-local-codex-account'
 
 const RefreshIcon = orcaMIconButton('refresh')
 
 export function LocalAgentsScreen() {
+  const updatePolicy = useOrcamPreference('cliUpdatePolicy')
   const t = useMobileTranslation()
   const colors = useMobileColors()
-  const styles = useThemedStyles(stylesSheet)
   const router = useRouter()
   const host = useHostClient(ORCAM_LOCAL_HOST_ID)
   const hostSettings = useOrcamHostSettings()
@@ -56,9 +69,29 @@ export function LocalAgentsScreen() {
   } | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pendingInstall, setPendingInstall] = useState<OrcamInstallableAgentId | null>(null)
+  const completed = useInstalledRevision()
+  const [auth, setAuth] = useState<
+    Record<string, import('./local-host-contract').LocalAgentAuthState>
+  >({})
   const [pendingDefault, setPendingDefault] = useState<string | null>(null)
   const [pendingUpdate, setPendingUpdate] = useState<string | null>(null)
+  const [openCodeConfigVisible, setOpenCodeConfigVisible] = useState(false)
+  const [antigravityLoginVisible, setAntigravityLoginVisible] = useState(false)
+
+  const reloadAuth = useCallback(async () => {
+    try {
+      const value = await getLocalHostBridge().readAgentAuth()
+      setAuth(value.agents)
+    } catch {
+      setAuth({})
+    }
+  }, [])
+
+  const codex = useLocalCodexAccount({
+    fallbackSignedIn: auth.codex?.signedIn,
+    fallbackSummary: auth.codex?.summary ?? null,
+    onChanged: () => void reloadAuth()
+  })
 
   const loadOrcad = useCallback(
     async (refreshPath: boolean) => {
@@ -81,14 +114,16 @@ export function LocalAgentsScreen() {
           defaultAgent: next.defaultAgent,
           disabledAgents: next.disabledAgents
         })
-        void checkHostAgentCliUpdates(ORCAM_LOCAL_HOST_ID, host.client, {
-          force: refreshPath
-        }).catch(() => undefined)
+        if (updatePolicy !== 'off' || refreshPath) {
+          void checkHostAgentCliUpdates(ORCAM_LOCAL_HOST_ID, host.client, {
+            force: refreshPath
+          }).catch(() => undefined)
+        }
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : String(reason))
       }
     },
-    [host.client, host.state]
+    [host.client, host.state, updatePolicy]
   )
 
   const refresh = useCallback(async () => {
@@ -100,6 +135,7 @@ export function LocalAgentsScreen() {
       await Promise.all([
         loadOrcad(true),
         hostSettings.reload(),
+        reloadAuth(),
         getLocalHostBridge()
           .refreshAgents()
           .catch(() => undefined)
@@ -107,31 +143,36 @@ export function LocalAgentsScreen() {
     } finally {
       setLoading(false)
     }
-  }, [hostSettings, loadOrcad, loading])
+  }, [hostSettings, loadOrcad, loading, reloadAuth])
 
   useFocusEffect(
     useCallback(() => {
       void loadOrcad(false)
+      void reloadAuth()
       return undefined
-    }, [loadOrcad])
+    }, [loadOrcad, completed, reloadAuth])
   )
 
   const updates = useMemo<OrcamOrcadUpdate[]>(
     () =>
-      cliUpdates.updates.map((update) => ({
+      (updatePolicy === 'off' ? [] : cliUpdates.updates).map((update) => ({
         agent: update.agent,
         installedVersion: update.installedVersion,
         latestVersion: update.latestVersion,
         runnable: update.runnable
       })),
-    [cliUpdates.updates]
+    [cliUpdates.updates, updatePolicy]
   )
   const rows = useMemo(
     () =>
       mergeOrcamAgents({
         orcad: {
           installed: snapshot?.installed ?? [],
-          defaultAgent: snapshot?.defaultAgent ?? null,
+          defaultAgent:
+            pendingDefault ??
+            (typeof hostSettings.settings?.defaultTuiAgent === 'string'
+              ? hostSettings.settings.defaultTuiAgent
+              : (snapshot?.defaultAgent ?? null)),
           updates
         },
         local: {
@@ -143,7 +184,14 @@ export function LocalAgentsScreen() {
           }))
         }
       }),
-    [runtime.hostState.agents, runtime.hostState.phase, snapshot, updates]
+    [
+      runtime.hostState.agents,
+      runtime.hostState.phase,
+      snapshot,
+      updates,
+      pendingDefault,
+      hostSettings.settings
+    ]
   )
   const installedRows = rows.filter((row) => row.installed)
   const installableRows = rows.filter((row) => !row.installed && row.installable)
@@ -162,7 +210,7 @@ export function LocalAgentsScreen() {
       if (!accepted) {
         throw new Error(hostSettings.error ?? '本机引擎拒绝了默认智能体设置')
       }
-      await loadOrcad(false)
+      setSnapshot((previous) => previous && { ...previous, defaultAgent: row.id })
     } catch (reason) {
       Alert.alert(
         t('orcam.agents.setDefaultFailed', '切换默认智能体失败'),
@@ -173,32 +221,15 @@ export function LocalAgentsScreen() {
     }
   }
 
-  const installAgent = async (row: OrcamAgentRow) => {
-    const action = planAgentPrimaryAction(row)
-    if (action.kind !== 'install' || pendingInstall) {
-      return
-    }
-    setPendingInstall(action.agent)
-    try {
-      await getLocalHostBridge().installAgentBinary(action.agent)
-      await loadOrcad(true)
-    } catch (reason) {
-      Alert.alert(
-        t('orcam.agents.installFailed', '安装失败'),
-        reason instanceof Error ? reason.message : String(reason)
-      )
-    } finally {
-      setPendingInstall(null)
-    }
-  }
-
   const updateAgent = async (row: OrcamAgentRow) => {
     if (!host.client || !isAgentCliUpdateAgent(row.id) || pendingUpdate) {
       return
     }
     setPendingUpdate(row.id)
     try {
-      await runHostAgentCliUpdate(ORCAM_LOCAL_HOST_ID, host.client, row.id)
+      if (!(await runHostAgentCliUpdate(ORCAM_LOCAL_HOST_ID, host.client, row.id))) {
+        throw new Error('更新未完成，请稍后重试')
+      }
       await loadOrcad(true)
     } catch (reason) {
       Alert.alert(
@@ -225,85 +256,91 @@ export function LocalAgentsScreen() {
         />
       }
     >
-      {host.state !== 'connected' || error ? (
+      {host.state !== 'connected' || error || hostSettings.error ? (
         <SettingsNote error>
-          {error ?? t('orcam.agents.notConnected', '本机引擎连接后将自动显示可用的智能体。')}
+          {error ??
+            hostSettings.error ??
+            t('orcam.agents.notConnected', '本机引擎连接后将自动显示可用的智能体。')}
         </SettingsNote>
       ) : null}
 
-      <SettingsSection
-        title={t('orcam.agents.installedHeading', '已安装')}
-        separatorInset={LIST_LEADING_INSET}
-      >
-        {snapshot === null && host.state === 'connected' ? (
-          <ListRow
-            title={t('orcam.agents.loading', '正在读取智能体状态…')}
-            accessory={<ActivityIndicator size="small" color={colors.textSecondary} />}
-          />
-        ) : installedRows.length === 0 ? (
-          <ListRow
-            title={t('orcam.agents.noneInstalled', '尚未安装智能体')}
-            subtitle={t(
-              'orcam.agents.noneInstalledHint',
-              '可在下方按需安装 Claude、Codex、OpenCode、Antigravity、Gemini 等'
-            )}
-            subtitleLines={1}
-            wrapTitle
-          />
-        ) : (
-          <View style={styles.agentCards}>
-            {installedRows.map((row) => (
-              <InstalledAgentCard
-                key={row.id}
-                row={row}
-                pendingDefault={pendingDefault === row.id}
-                pendingUpdate={pendingUpdate === row.id}
-                onSelect={() => void selectDefault(row)}
-                onUpdate={() => void updateAgent(row)}
-                onAccounts={() =>
-                  router.push(row.accountPath as `/orcam-accounts?hostId=${string}`)
+      {snapshot === null && !error && host.state === 'connected' ? (
+        <ActivityIndicator color={colors.textSecondary} />
+      ) : null}
+      {snapshot !== null &&
+        installedRows.map((row) => (
+          <InstalledAgentCard
+            key={row.id}
+            row={row}
+            onUninstall={() =>
+              Alert.alert('卸载 ' + row.name + '？', '将保留账户和会话。', [
+                { text: '取消', style: 'cancel' },
+                {
+                  text: '卸载',
+                  style: 'destructive',
+                  onPress: async () => {
+                    const id = row.id
+                    if (!isOrcamInstallableAgent(id)) {
+                      return
+                    }
+                    try {
+                      await getLocalHostBridge().uninstallAgentBinary(id)
+                      const fallback = installedRows.find((other) => other.id !== id)
+                      if (row.isDefault) {
+                        await hostSettings.update({ defaultTuiAgent: fallback?.id ?? null })
+                      }
+                      await loadOrcad(true)
+                    } catch {
+                      setError('卸载失败，请重试')
+                    }
+                  }
                 }
+              ])
+            }
+            pendingDefault={pendingDefault === row.id}
+            pendingUpdate={pendingUpdate === row.id}
+            onSelect={() => void selectDefault(row)}
+            onUpdate={() => void updateAgent(row)}
+          >
+            {row.id === 'opencode' ? (
+              <OpenCodeCardAuth
+                state={auth.opencode}
+                onConfigure={() => setOpenCodeConfigVisible(true)}
               />
-            ))}
-          </View>
-        )}
-      </SettingsSection>
+            ) : null}
+            {row.id === 'codex' ? <CodexCardAuth codex={codex} /> : null}
+            {row.id === 'antigravity' ? (
+              <AntigravityCardAuth
+                state={auth.antigravity}
+                onLogin={() => setAntigravityLoginVisible(true)}
+                onChanged={() => void reloadAuth()}
+              />
+            ) : null}
+          </InstalledAgentCard>
+        ))}
 
-      <SettingsSection
-        title={t('orcam.agents.installableHeading', '可安装的智能体')}
-        separatorInset={LIST_LEADING_INSET}
-        footer={
-          !runtimeReady
-            ? (runtime.hostState.errorMessage ??
-              runtime.lastError ??
-              t('orcam.agents.runtimeUnavailable', '本机引擎尚未就绪，暂时无法安装或更新。'))
-            : undefined
-        }
-      >
-        {installableRows.length === 0 ? (
-          <ListRow
-            title={t('orcam.agents.allInstallableReady', '所有支持一键安装的智能体均已安装')}
-          />
-        ) : (
-          installableRows.map((row) => (
-            <ListRow
+      {snapshot !== null && installableRows.length > 0 && (
+        <SettingsSection
+          title={t('orcam.agents.installableHeading', '可安装的智能体')}
+          separatorInset={LIST_LEADING_INSET}
+          footer={
+            !runtimeReady
+              ? (runtime.hostState.errorMessage ??
+                runtime.lastError ??
+                t('orcam.agents.runtimeUnavailable', '本机引擎尚未就绪，暂时无法安装或更新。'))
+              : undefined
+          }
+        >
+          {installableRows.map((row) => (
+            <InstallRow
               key={row.id}
-              title={row.name}
-              leading={<MobileAgentIcon agentId={row.id} size={24} />}
-              value={
-                pendingInstall === row.id
-                  ? t('orcam.agents.installing', '安装中…')
-                  : t('orcam.agents.install', '安装')
-              }
-              valueColor={pendingInstall === row.id ? colors.textMuted : colors.accentBlue}
-              busy={pendingInstall === row.id}
-              disabled={!runtimeReady || pendingInstall !== null}
-              accessibilityLabel={`${row.name}, ${t('orcam.agents.install', '安装')}`}
-              onPress={() => void installAgent(row)}
+              row={row}
+
+              ready={runtimeReady}
             />
-          ))
-        )}
-      </SettingsSection>
+          ))}
+        </SettingsSection>
+      )}
 
       <SettingsSection title={t('orcam.agents.behaviorHeading', '偏好与保活')}>
         <HostSwitchRow
@@ -322,39 +359,139 @@ export function LocalAgentsScreen() {
           prefKey="keepScreenOn"
           title={t('orcam.agents.keepScreenOn', '保持屏幕常亮')}
         />
-        <PreferenceSwitchRow
-          prefKey="keepAwake"
-          title={t('orcam.agents.keepAwake', '保持后台运行')}
-        />
-        <PreferenceSwitchRow
-          prefKey="autoTrustFolders"
-          title={t('orcam.agents.autoTrust', '自动信任项目文件夹')}
-        />
-        <PreferenceSwitchRow
-          prefKey="autoGenerateTitles"
-          title={t('orcam.agents.autoTitles', '自动生成会话标题')}
-        />
-        <PreferenceChoiceRow
-          prefKey="cacheTimerMinutes"
-          title={t('orcam.agents.cacheTimer', '提示缓存计时器')}
-          options={[
-            { value: 5, label: t('orcam.agents.cache5m', '5 分钟') },
-            { value: 60, label: t('orcam.agents.cache60m', '1 小时') }
-          ]}
-        />
+        <BackgroundSwitch />
         <PreferenceChoiceRow
           prefKey="cliUpdatePolicy"
-          title={t('orcam.agents.cliUpdatePolicy', '智能体自动更新')}
+          title={t('orcam.agents.updateChecks', '检查智能体更新')}
           options={[
             { value: 'off', label: t('orcam.agents.cliUpdateOff', '关闭') },
-            { value: 'remind', label: t('orcam.agents.cliUpdateRemind', '提醒') },
-            { value: 'auto', label: t('orcam.agents.cliUpdateAuto', '自动') }
+            { value: 'remind', label: t('orcam.agents.cliUpdateRemind', '提醒') }
           ]}
         />
       </SettingsSection>
+      <LocalOpenCodeConfigSheet
+        visible={openCodeConfigVisible}
+        onClose={() => setOpenCodeConfigVisible(false)}
+        onChanged={() => void reloadAuth()}
+      />
+      <LocalAntigravityLoginSheet
+        visible={antigravityLoginVisible}
+        onClose={() => setAntigravityLoginVisible(false)}
+        onChanged={() => void reloadAuth()}
+      />
+      {codex.overlay}
     </SettingsScreen>
   )
 }
 const stylesSheet = themedStyleSheet(() => ({
-  agentCards: { paddingVertical: spacing.sm }
+  track: {
+    height: 3,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    overflow: 'hidden',
+    borderRadius: 2
+  }
 }))
+
+function InstallRow({ row, ready }: { row: OrcamAgentRow; ready: boolean }) {
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
+  const mb = (bytes: number) => (bytes / 1048576).toFixed(1)
+  const item: InstallItem | undefined = useInstallItems().find((entry) => entry.agentId === row.id)
+  const status = item?.status
+  const cancel = status === 'queued' || status === 'downloading'
+  const busy = status === 'extracting' || status === 'activating' || status === 'verifying'
+  const label = cancel ? '取消' : status === 'failed' ? '重试' : busy ? '处理中' : '安装'
+  const detail = item
+    ? {
+        queued: '排队中 · 第 ' + item.queuePosition + ' 位',
+        downloading: item.totalBytes
+          ? '下载中 ' +
+            Math.floor(item.progress * 100) +
+            '% · ' +
+            mb(item.downloadedBytes) +
+            ' / ' +
+            mb(item.totalBytes) +
+            ' MB'
+          : '下载中 · ' + mb(item.downloadedBytes) + ' MB',
+        verifying: '校验中',
+        extracting: '解压中',
+        activating: '配置中',
+        installed: undefined,
+        failed: item.errorMessage ?? '安装失败',
+        cancelled: undefined
+      }[item.status]
+    : undefined
+  return (
+    <View>
+      <ListRow
+        title={row.name}
+        subtitle={detail}
+        leading={<MobileAgentIcon agentId={row.id} size={24} />}
+        value={label}
+        valueColor={colors.accentBlue}
+        disabled={busy || (!ready && !cancel)}
+        onPress={() =>
+          void changeInstall(row.id, cancel).catch(() => Alert.alert('无法操作安装队列，请重试'))
+        }
+      />
+      {item?.status === 'downloading' &&
+        (item.totalBytes ? (
+          <View style={[styles.track, { backgroundColor: colors.borderSubtle }]}>
+            <View
+              style={{
+                height: 3,
+                width: (item.progress * 100 + '%') as `${number}%`,
+                backgroundColor: colors.accentBlue
+              }}
+            />
+          </View>
+        ) : (
+          <ActivityIndicator size="small" color={colors.accentBlue} />
+        ))}
+    </View>
+  )
+}
+
+const background = requireOptionalNativeModule<{
+  backgroundEnabled(): Promise<boolean>
+  setBackgroundEnabled(enabled: boolean): Promise<boolean>
+}>('OrcaMLocalHost')
+function BackgroundSwitch() {
+  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [saving, setSaving] = useState(false)
+  const t = useMobileTranslation()
+  const title = t('orcam.agents.keepAwake', '保持后台运行')
+  useEffect(() => {
+    void background
+      ?.backgroundEnabled?.()
+      .then(setEnabled)
+      .catch(() => setEnabled(null))
+  }, [])
+  if (!background || enabled === null) {
+    return null
+  }
+  return (
+    <ListRow
+      title={title}
+      accessory={
+        <MobileSwitch
+          accessibilityLabel={title}
+          value={enabled}
+          disabled={saving}
+          onValueChange={(next) => {
+            setSaving(true)
+            setEnabled(next)
+            void background
+              .setBackgroundEnabled(next)
+              .catch(() => {
+                setEnabled(!next)
+                Alert.alert('无法更改后台运行设置，请检查通知权限和存储空间')
+              })
+              .finally(() => setSaving(false))
+          }}
+        />
+      }
+    />
+  )
+}

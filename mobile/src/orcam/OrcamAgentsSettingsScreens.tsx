@@ -119,12 +119,6 @@ export function OrcamChatVoiceSettingsScreen() {
         />
         <HostSwitchRow
           host={host}
-          settingKey="nativeChatClaudeArtifactTool"
-          title={t('orcam.settings.chatVoice.claudeArtifactTool', 'Claude Artifacts 工具')}
-          fallback={false}
-        />
-        <HostSwitchRow
-          host={host}
           settingKey="nativeChatPromptSuggestionsFallback"
           title={t('orcam.settings.chatVoice.promptFallback', '提示建议回退')}
           fallback={false}
@@ -234,9 +228,9 @@ export function OrcamStatsSettingsScreen() {
           />
         )}
         <NavRow
-          title={t('orcam.settings.stats.accounts', 'AI 提供商账户与额度')}
+          title={t('orcam.settings.stats.accounts', '智能体登录与额度')}
           icon="accounts"
-          onPress={() => router.push(`/orcam-accounts?hostId=${ORCAM_LOCAL_HOST_ID}`)}
+          onPress={() => router.push('/orcam-agents')}
         />
       </SettingsSection>
       <SettingsSection title={t('orcam.settings.stats.display', '用量条显示')}>

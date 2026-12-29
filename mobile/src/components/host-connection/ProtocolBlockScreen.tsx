@@ -1,3 +1,5 @@
+import { MobileStateView } from '../feedback/MobileStateView'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { isGooglePlayInstall, useWallAppUpdate } from '../../app-update/use-wall-app-update'
 import { openExternalLink } from '../../platform/external-links/external-link'
 import { leaveHostRoute } from '../../host-route-exit'
@@ -12,7 +14,9 @@ import type { MobileWebBundleCompatVerdict } from '../../transport/web-bundle/mo
 import type { PageRouteRefusalVerdict } from '../../mobile-web-shell/routing/page-route-policy'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
 
-const RELEASES_URL = 'https://github.com/stablyai/orca/releases'
+const RELEASES_URL = isLocalOnlyMode()
+  ? 'https://github.com/CN-Movn/Orca-M/releases'
+  : 'https://github.com/stablyai/orca/releases'
 const IOS_APP_STORE_URL = 'itms-apps://apps.apple.com/app/orca-ide/id6766130217'
 const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=dev.orca.app'
 
@@ -140,6 +144,9 @@ function blockBody(
 export function useMobileUpdateLink(): { label: string; url: string } {
   const t = useMobileTranslation()
   const mobileUpdate = useWallAppUpdate()
+  if (isLocalOnlyMode()) {
+    return { label: 'Orca-M', url: mobileUpdate?.url ?? RELEASES_URL }
+  }
   return mobileUpdate
     ? {
         label: t('components.protocolBlockScreen.getVersion', 'Get Orca {{version}}', {
@@ -151,6 +158,16 @@ export function useMobileUpdateLink(): { label: string; url: string } {
 }
 
 export function ProtocolBlockScreen({ verdict }: Props) {
+  const t = useMobileTranslation()
+  const router = useRouteHandoff()
+  if (isLocalOnlyMode()) {
+    return (
+      <MobileStateView
+        title={t('orcam.release.incompatible', '本机引擎版本不兼容')}
+        action={{ label: t('common.back', 'Back'), onPress: () => leaveHostRoute(router) }}
+      />
+    )
+  }
   const remedy = blockRemedy(verdict)
   return remedy === 'update-desktop' ? (
     <DesktopUpdateWall reachable={verdict.reason !== 'desktop-too-old'} />

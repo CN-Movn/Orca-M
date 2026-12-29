@@ -52,12 +52,7 @@ export function UiLanguageSettingsSection() {
 
   return (
     <>
-      <SettingsSection
-        footer={t(
-          'settings.appearance.language.footer',
-          'Permission prompts use the device language.'
-        )}
-      >
+      <SettingsSection>
         <ListRow
           key="language"
           title={title}

@@ -271,9 +271,6 @@ const DestinationList = memo(function DestinationList({
         scrollContentHeight.value = height
       }}
     >
-      <Text style={styles.explainer}>
-        {t('home.more.reorderExplainer', '拖动或使用上下按钮调整顺序，前 3 项会显示在底栏。')}
-      </Text>
       <ListGroup separatorInset={LIST_LEADING_INSET}>
         {row('feed', true)}
         <DragReorderList
@@ -393,7 +390,6 @@ function PreviewTabBar({
 const stylesSheet = themedStyleSheet((colors) => ({
   shrink: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   content: { gap: spacing.md, paddingBottom: spacing.lg },
-  explainer: { ...type.sectionHeader, color: colors.textSecondary, textAlign: 'center' },
   // Lines up with the grips below it.
   lock: { width: 18, alignItems: 'center' },
   leadingWrap: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },

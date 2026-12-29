@@ -12,11 +12,7 @@ enum class LocalHostPhase(val wire: String) {
 enum class LocalHostAgentId(val wire: String) {
   OPENCODE("opencode"),
   CODEX("codex"),
-  ANTIGRAVITY("antigravity"),
-  CLAUDE("claude"),
-  GEMINI("gemini"),
-  COPILOT("copilot"),
-  CLINE("cline");
+  ANTIGRAVITY("antigravity");
 
   companion object {
     fun parse(value: String): LocalHostAgentId? = entries.firstOrNull { it.wire == value }

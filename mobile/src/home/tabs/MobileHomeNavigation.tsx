@@ -1,3 +1,5 @@
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
+import { LocalArtifacts } from '../../artifacts/LocalArtifacts'
 import { useRouter } from 'expo-router'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Alert } from 'react-native'
@@ -48,7 +50,9 @@ export function MobileHomeNavigation(props: {
   const tasksPicker = useConnectedHostPicker(connectedHosts)
   const artifactsInBar = order.indexOf('artifacts') < HOME_BAR_SLOTS
   const navigationRequest = useRef(0)
-  const artifacts = useArtifactHosts(connectedHosts, moreOpen)
+  const local = isLocalOnlyMode()
+  const [localLibrary, setLocalLibrary] = useState(false)
+  const artifacts = useArtifactHosts(local ? [] : connectedHosts, moreOpen)
   const currentOffer = useRef(artifacts.offer)
   useLayoutEffect(() => {
     currentOffer.current = artifacts.offer
@@ -144,7 +148,9 @@ export function MobileHomeNavigation(props: {
         })
       }
     } else if (id === 'artifacts') {
-      if (artifactsInBar) {
+      if (local) {
+        setLocalLibrary(true)
+      } else if (artifactsInBar) {
         void artifacts.refresh().then((offer) => {
           if (request === navigationRequest.current) {
             showArtifacts(offer)
@@ -200,7 +206,7 @@ export function MobileHomeNavigation(props: {
         bottomInset={props.bottomInset}
         badges={badges}
         signals={signals}
-        showArtifacts={artifactsInBar || artifacts.offer.hosts.length > 0}
+        showArtifacts={local || artifactsInBar || artifacts.offer.hosts.length > 0}
         onOpen={openFromMore}
         onClose={closeMore}
         onAfterClose={() => {
@@ -221,6 +227,7 @@ export function MobileHomeNavigation(props: {
           }
         }}
       />
+      {localLibrary ? <LocalArtifacts onClose={() => setLocalLibrary(false)} /> : null}
       {library ? (
         <MobileArtifacts
           host={connectedHosts.find((host) => host.id === library.id)}

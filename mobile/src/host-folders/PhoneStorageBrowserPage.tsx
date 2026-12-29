@@ -1,4 +1,3 @@
-// Local Android project folder picker: browses the phone's shared storage mapped at /sdcard.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -25,25 +24,14 @@ import { feedback, radii, spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { HostFolder } from './HostFolderBrowserPage'
-
-const SDCARD_ROOT = '/sdcard'
-
-function parentOf(path: string): string | null {
-  const normalized = normalizeLocalRootPath(path) ?? DEFAULT_PROJECTS_ROOT
-  if (normalized === SDCARD_ROOT) {
-    return null
-  }
-  const parent = normalized.slice(0, normalized.lastIndexOf('/')) || '/'
-  return parent === '/' ? SDCARD_ROOT : parent
-}
-
-function baseNameOf(path: string): string {
-  const normalized = normalizeLocalRootPath(path) ?? SDCARD_ROOT
-  if (normalized === SDCARD_ROOT) {
-    return '手机存储'
-  }
-  return normalized.slice(normalized.lastIndexOf('/') + 1) || normalized
-}
+import {
+  baseNameOf,
+  isPhoneStoragePermissionError,
+  parentOf,
+  phoneStorageQuickPlaces,
+  promptPhoneStorageAccess,
+  SDCARD_ROOT
+} from './phone-storage-browser-helpers'
 
 export function PhoneStorageBrowserPage(props: {
   onBack: () => void
@@ -141,7 +129,6 @@ export function PhoneStorageBrowserPage(props: {
       active = false
       subscription.remove()
     }
-    // Only the initial path opens the first folder; later changes use open().
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -163,11 +150,7 @@ export function PhoneStorageBrowserPage(props: {
       .catch(() => undefined)
   }
 
-  const quickPlaces = [
-    { path: '/sdcard/Download', label: t('hostFolders.phoneDownload', '手机下载') },
-    { path: '/sdcard/Documents', label: t('hostFolders.phoneDocuments', '手机文档') },
-    { path: SDCARD_ROOT, label: t('hostFolders.phoneRoot', '手机根目录') }
-  ]
+  const quickPlaces = phoneStorageQuickPlaces(t)
 
   const choose = (target = path) => {
     const normalized = normalizeLocalRootPath(target) ?? path
@@ -190,12 +173,28 @@ export function PhoneStorageBrowserPage(props: {
     setCreateBusy(true)
     setCreateError(null)
     try {
+      const access = await getLocalHostBridge().getPhoneStorageAccess()
+      if (!access.granted) {
+        setAccessGranted(false)
+        setCreating(false)
+        setFolderName('')
+        promptPhoneStorageAccess(t, requestAccess)
+        return
+      }
       const made = await getLocalHostBridge().createPhoneDirectory(path, name)
       setFolderName('')
       setCreating(false)
       await open(made.path, '..')
     } catch (reason) {
-      setCreateError(reason instanceof Error ? reason.message : String(reason))
+      const message = reason instanceof Error ? reason.message : String(reason)
+      if (isPhoneStoragePermissionError(message)) {
+        setAccessGranted(false)
+        setCreating(false)
+        setFolderName('')
+        promptPhoneStorageAccess(t, requestAccess)
+        return
+      }
+      setCreateError(message)
     } finally {
       setCreateBusy(false)
     }
@@ -330,6 +329,10 @@ export function PhoneStorageBrowserPage(props: {
             title={t('hostFolders.newFolder', '新建文件夹')}
             disabled={busy}
             onPress={() => {
+              if (!accessGranted) {
+                promptPhoneStorageAccess(t, requestAccess)
+                return
+              }
               setCreateError(null)
               setCreating(true)
             }}
@@ -457,7 +460,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     justifyContent: 'center'
   },
   permissionButtonText: { fontSize: 13, fontWeight: '600', color: colors.bgBase },
-  list: { flex: 1 },
+  list: { flex: 1, marginTop: spacing.md },
   group: {
     flexGrow: 0,
     flexShrink: 1,

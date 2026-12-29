@@ -33,6 +33,8 @@ class AgentAuthTest {
         "custom",
         "sk-custom-9999",
         "https://gateway.example/v1",
+        "Custom Provider",
+        "model-1",
       )
       val authFile = File(rootfs, AgentAuthStore.OPENCODE_AUTH)
       assertTrue(authFile.isFile)
@@ -41,10 +43,46 @@ class AgentAuthTest {
       assertEquals("sk-ant-secret-1234", json.getJSONObject("anthropic").getString("key"))
       assertEquals("sk-custom-9999", json.getJSONObject("custom").getString("key"))
       val config = JSONObject(File(rootfs, AgentAuthStore.OPENCODE_CONFIG).readText())
+      val customProvider = config.getJSONObject("provider").getJSONObject("custom")
+      assertEquals("@ai-sdk/openai-compatible", customProvider.getString("npm"))
+      assertEquals("Custom Provider", customProvider.getString("name"))
+      val customOptions = customProvider.getJSONObject("options")
+      assertEquals("https://gateway.example/v1", customOptions.getString("baseURL"))
+      assertEquals("sk-custom-9999", customOptions.getString("apiKey"))
+      assertEquals(
+        "model-1",
+        customProvider.getJSONObject("models").getJSONObject("model-1").getString("name"),
+      )
+
+      AgentAuthStore.saveCredential(
+        rootfs,
+        LocalHostAgentId.OPENCODE,
+        "custom",
+        "",
+        null,
+        "Custom Provider Renamed",
+        "model-2",
+      )
+      val updatedProvider =
+        JSONObject(File(rootfs, AgentAuthStore.OPENCODE_CONFIG).readText())
+          .getJSONObject("provider")
+          .getJSONObject("custom")
+      assertEquals("Custom Provider Renamed", updatedProvider.getString("name"))
       assertEquals(
         "https://gateway.example/v1",
-        config.getJSONObject("provider").getJSONObject("custom").getJSONObject("options").getString("baseURL"),
+        updatedProvider.getJSONObject("options").getString("baseURL"),
       )
+      assertEquals("sk-custom-9999", updatedProvider.getJSONObject("options").getString("apiKey"))
+      assertTrue(updatedProvider.getJSONObject("models").has("model-1"))
+      assertTrue(updatedProvider.getJSONObject("models").has("model-2"))
+      val opencodeAfterUpdate =
+        (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["opencode"] as Map<*, *>
+      val customCredential =
+        (opencodeAfterUpdate["credentials"] as List<*>)
+          .map { it as Map<*, *> }
+          .first { it["providerId"] == "custom" }
+      assertEquals("https://gateway.example/v1", customCredential["baseUrl"])
+      assertEquals("model-1", customCredential["defaultModel"])
 
       val state = AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>
       val opencode = state["opencode"] as Map<*, *>
@@ -61,46 +99,15 @@ class AgentAuthTest {
 
       AgentAuthStore.logout(rootfs, LocalHostAgentId.OPENCODE)
       assertEquals(0, JSONObject(authFile.readText()).length())
+      val loggedOut = AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>
+      val opencodeLoggedOut = loggedOut["opencode"] as Map<*, *>
+      assertFalse(opencodeLoggedOut["signedIn"] as Boolean)
     } finally {
       rootfs.deleteRecursively()
     }
   }
 
-  @Test
-  fun `gemini api key writes env and settings and clears cleanly`() {
-    val rootfs = rootfs("orcam-auth-gemini-")
-    try {
-      AgentAuthStore.saveCredential(
-        rootfs,
-        LocalHostAgentId.GEMINI,
-        "gemini-api-key",
-        "AIza-secret-5678",
-        null,
-      )
-      val env = File(rootfs, AgentAuthStore.GEMINI_ENV)
-      assertEquals("GEMINI_API_KEY=AIza-secret-5678", env.readText().trim())
-      val settings = JSONObject(File(rootfs, AgentAuthStore.GEMINI_SETTINGS).readText())
-      assertEquals(
-        "gemini-api-key",
-        settings.getJSONObject("security").getJSONObject("auth").getString("selectedType"),
-      )
-      val gemini = (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["gemini"] as Map<*, *>
-      assertTrue(gemini["signedIn"] as Boolean)
-      assertEquals("Gemini API Key", gemini["summary"])
-      val credential = (gemini["credentials"] as List<*>).first() as Map<*, *>
-      assertEquals("••••5678", credential["keyHint"])
 
-      AgentAuthStore.clearCredential(rootfs, LocalHostAgentId.GEMINI, "gemini-api-key")
-      assertFalse(env.exists())
-      val cleared = JSONObject(File(rootfs, AgentAuthStore.GEMINI_SETTINGS).readText())
-      assertFalse(cleared.has("security"))
-      val after = (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["gemini"] as Map<*, *>
-      assertFalse(after["signedIn"] as Boolean)
-      assertNull(after["summary"])
-    } finally {
-      rootfs.deleteRecursively()
-    }
-  }
 
   @Test
   fun `antigravity token presence drives signed in state and logout removes only its token`() {
@@ -121,6 +128,57 @@ class AgentAuthTest {
       assertEquals("always-proceed", settings.getString("toolPermission"))
       val after = (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["antigravity"] as Map<*, *>
       assertFalse(after["signedIn"] as Boolean)
+    } finally {
+      rootfs.deleteRecursively()
+    }
+  }
+
+  @Test
+  fun `antigravity unified token drives signed in state and logout clears every token slot`() {
+    val rootfs = rootfs("orcam-auth-agy-unified-")
+    try {
+      val unified = File(rootfs, AgentAuthStore.ANTIGRAVITY_UNIFIED_TOKEN)
+      val session = File(rootfs, AgentAuthStore.ANTIGRAVITY_UNIFIED_SESSION)
+      val legacy = File(rootfs, AgentAuthStore.ANTIGRAVITY_TOKEN)
+      unified.parentFile.mkdirs()
+      unified.writeText(
+        """{"token":{"access_token":"secret","refresh_token":"refresh"},"auth_method":"consumer","unified":true,"id_token_email":"unified@example.com"}""",
+      )
+      session.writeText("1")
+      legacy.writeText("""{"email":"legacy@example.com","access_token":"old"}""")
+      val state = AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>
+      val agy = state["antigravity"] as Map<*, *>
+      assertTrue(agy["signedIn"] as Boolean)
+      assertEquals("unified@example.com", agy["summary"])
+      assertTrue(AgentAuthStore.hasAntigravityToken(rootfs))
+
+      AgentAuthStore.logout(rootfs, LocalHostAgentId.ANTIGRAVITY)
+      assertFalse(unified.exists())
+      assertFalse(session.exists())
+      assertFalse(legacy.exists())
+      val after = (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["antigravity"] as Map<*, *>
+      assertFalse(after["signedIn"] as Boolean)
+    } finally {
+      rootfs.deleteRecursively()
+    }
+  }
+
+  @Test
+  fun `antigravity settings repair preserves existing trusted workspaces`() {
+    val rootfs = rootfs("orcam-auth-agy-settings-")
+    try {
+      val settingsFile = File(rootfs, AgentAuthStore.ANTIGRAVITY_SETTINGS)
+      settingsFile.parentFile.mkdirs()
+      settingsFile.writeText("""{"trustedWorkspaces":["/sdcard/Download"],"custom":true}""")
+      AgentAuthStore.repairAntigravitySettings(rootfs)
+      val json = JSONObject(settingsFile.readText())
+      assertEquals("never", json.getString("altScreenMode"))
+      assertEquals("always-proceed", json.getString("toolPermission"))
+      assertTrue(json.getBoolean("custom"))
+      val trusted = json.getJSONArray("trustedWorkspaces")
+      val values = (0 until trusted.length()).map { trusted.getString(it) }
+      assertTrue(values.contains("/sdcard/Download"))
+      assertTrue(values.contains("/workspace"))
     } finally {
       rootfs.deleteRecursively()
     }

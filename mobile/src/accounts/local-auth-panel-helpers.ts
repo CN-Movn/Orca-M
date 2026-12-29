@@ -13,7 +13,7 @@ export function extractAuthCode(input: string): string {
   if (!trimmed) {
     return ''
   }
-  const match = /[?&]code=([^&\s]+)/.exec(trimmed)
+  const match = /(?:^|[?&])code=([^&\s]+)/.exec(trimmed)
   if (match?.[1]) {
     try {
       return decodeURIComponent(match[1])

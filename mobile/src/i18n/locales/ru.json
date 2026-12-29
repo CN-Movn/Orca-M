@@ -3910,7 +3910,7 @@
   },
   "onboarding": {
     "notificationOnboardingPreview": {
-      "claudeNeedsInput": "Claude ждёт ответа",
+      "openCodeNeedsInput": "OpenCode ждёт ответа",
       "codexFinished": "Codex завершил работу",
       "now": "сейчас",
       "testsPassing": "Тесты проходят успешно.",

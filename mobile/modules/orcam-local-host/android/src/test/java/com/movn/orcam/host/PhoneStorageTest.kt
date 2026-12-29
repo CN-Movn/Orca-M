@@ -13,6 +13,25 @@ class PhoneStorageTest {
   private fun tempRoot(): File = Files.createTempDirectory("orcam-phone-storage-").toFile()
 
   @Test
+  fun `only lists visible local outputs once and never follows links outside a workspace`() {
+    val root = tempRoot().canonicalFile
+    try {
+      val workspace = File(root, "workspace").apply { mkdirs() }
+      val outputs = File(workspace, "reports").apply { mkdirs() }
+      File(outputs, "summary.html").writeText("ok")
+      File(workspace, "AGENTS.md").writeText("instructions")
+      File(workspace, ".hidden.png").createNewFile()
+      val secret = File(root, "private.md").apply { writeText("private") }
+      if (File.separatorChar == '/') {
+        Files.createSymbolicLink(File(workspace, "link.md").toPath(), secret.toPath())
+      }
+      assertEquals(listOf("summary.html"), LocalArtifacts.list(listOf(workspace, outputs)).map { it["name"] })
+    } finally {
+      root.deleteRecursively()
+    }
+  }
+
+  @Test
   fun `normalizes and validates sdcard guest paths`() {
     val root = tempRoot()
     try {

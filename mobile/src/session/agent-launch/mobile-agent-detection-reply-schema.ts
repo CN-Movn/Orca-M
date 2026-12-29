@@ -7,7 +7,11 @@ export const runtimeRepoListSchema = z
   .transform((reply) => reply.repos)
 
 // Require the array before option construction spreads it; isMobileTuiAgent filters individual entries.
-export const detectedAgentsSchema = z.array(z.unknown())
+export const detectedAgentsSchema = z
+  .array(z.unknown())
+  .transform((ids) =>
+    ids.filter((id) => typeof id === 'string' && ['codex', 'opencode', 'antigravity'].includes(id))
+  )
 
 /** `preflight.refreshAgents` wraps the same list with PATH diagnostics the drawer never reads. */
 export const refreshedAgentsSchema = z

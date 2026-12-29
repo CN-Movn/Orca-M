@@ -1,9 +1,19 @@
 import type { LocalAgentId } from './local-host-contract'
 
+type MockCredential = {
+  providerId: string
+  type: string
+  keyHint: string
+  name?: string | null
+  baseUrl?: string | null
+  defaultModel?: string | null
+  custom?: boolean
+}
+
 type MockAuthState = {
   signedIn: boolean
   summary: string | null
-  credentials: { providerId: string; type: string; keyHint: string }[]
+  credentials: MockCredential[]
 }
 
 type MockLoginState = {
@@ -32,10 +42,7 @@ function maskKey(key: string): string {
 export function createMockAgentAuth() {
   const authAgents: Record<string, MockAuthState> = {
     opencode: { signedIn: true, summary: 'Local workspace', credentials: [] },
-    antigravity: { signedIn: false, summary: null, credentials: [] },
-    gemini: { signedIn: false, summary: null, credentials: [] },
-    copilot: { signedIn: false, summary: null, credentials: [] },
-    cline: { signedIn: false, summary: null, credentials: [] }
+    antigravity: { signedIn: false, summary: null, credentials: [] }
   }
   let loginFlow: MockLoginState | null = null
   const authSnapshot = () => ({
@@ -59,31 +66,43 @@ export function createMockAgentAuth() {
       agentId: LocalAgentId,
       providerId: string,
       apiKey: string,
-      baseUrl?: string | null
+      baseUrl?: string | null,
+      name?: string | null,
+      defaultModel?: string | null
     ) => {
-      const id = agentId === 'gemini' ? 'gemini-api-key' : providerId.trim()
+      const id = providerId.trim()
       const entry = authAgents[agentId] ?? { signedIn: false, summary: null, credentials: [] }
       const key = apiKey.trim()
       if (!key) {
         throw new Error('API key is empty')
       }
+      const custom = Boolean(name?.trim() || baseUrl?.trim() || defaultModel?.trim())
       entry.credentials = [
         ...entry.credentials.filter((credential) => credential.providerId !== id),
-        { providerId: id, type: 'api', keyHint: maskKey(key) }
+        {
+          providerId: id,
+          type: 'api',
+          keyHint: maskKey(key),
+          ...(custom
+            ? {
+                name: name?.trim() || id,
+                baseUrl: baseUrl?.trim() || null,
+                defaultModel: defaultModel?.trim() || null,
+                custom: true
+              }
+            : {})
+        }
       ]
       entry.signedIn = true
-      entry.summary =
-        agentId === 'gemini'
-          ? 'Gemini API Key'
-          : baseUrl?.trim()
-            ? `${id} · ${baseUrl.trim()}`
-            : `${entry.credentials.length} providers`
+      entry.summary = baseUrl?.trim()
+        ? `${id} · ${baseUrl.trim()}`
+        : `${entry.credentials.length} providers`
       authAgents[agentId] = entry
       return authSnapshot()
     },
     clearAgentCredential: (agentId: LocalAgentId, providerId: string) => {
       const entry = authAgents[agentId] ?? { signedIn: false, summary: null, credentials: [] }
-      const id = agentId === 'gemini' ? 'gemini-api-key' : providerId.trim()
+      const id = providerId.trim()
       entry.credentials = entry.credentials.filter((credential) => credential.providerId !== id)
       entry.signedIn = entry.credentials.length > 0 || agentId === 'opencode'
       entry.summary = entry.credentials.length > 0 ? `${entry.credentials.length} providers` : null

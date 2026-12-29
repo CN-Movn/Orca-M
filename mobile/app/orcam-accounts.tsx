@@ -1,5 +1,5 @@
-import { MobileAccountsScreen } from '../src/accounts/MobileAccountsScreen'
+import { Redirect } from 'expo-router'
 
 export default function OrcamAccountsRoute() {
-  return <MobileAccountsScreen />
+  return <Redirect href="/orcam-agents" />
 }

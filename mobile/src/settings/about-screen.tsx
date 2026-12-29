@@ -77,10 +77,16 @@ export default function AboutScreen({
         />
         <ListRow
           key="source"
-          title="stablyai/orca"
+          title={isLocalOnlyMode() ? 'CN-Movn/Orca-M' : 'stablyai/orca'}
           leading={<GithubIcon size={18} />}
           accessibilityLabel={t('settings.aboutScreen.sourceCode', 'Orca source code')}
-          onPress={() => openLink('https://github.com/stablyai/orca')}
+          onPress={() =>
+            openLink(
+              isLocalOnlyMode()
+                ? 'https://github.com/CN-Movn/Orca-M'
+                : 'https://github.com/stablyai/orca'
+            )
+          }
         />
         <ListRow
           key="social"

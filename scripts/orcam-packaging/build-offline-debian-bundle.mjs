@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { createTarGz } from './lib/tar-gz.mjs'
+import { createTarGz, readTarGz } from './lib/tar-gz.mjs'
 
 export const DEBIAN_BOOKWORM_ROOTFS = Object.freeze({
   'arm64-v8a': Object.freeze({
@@ -29,6 +29,54 @@ export const DEBIAN_BSDUTILS = Object.freeze({
   x86_64: Object.freeze({
     sha256: '6cae172b006a4603e710e046c3acba8d98d36748894cbe3eeda31d415fec331e',
     sizeBytes: 94_412
+  })
+})
+
+// OpenCode's musl binaries link libstdc++/libgcc; Debian only ships the glibc builds.
+export const ALPINE_MUSL_RUNTIME = Object.freeze({
+  'arm64-v8a': Object.freeze({
+    libstdcxx: Object.freeze({
+      filename: 'musl-libstdcxx-arm64-v8a.so',
+      sha256: '1ea5e2a290a59dcb1952dfce49288614c88b436d58119948c17eacc9c02140b8',
+      sizeBytes: 2_361_696,
+      apkUrl:
+        'https://dl-cdn.alpinelinux.org/alpine/v3.17/main/aarch64/libstdc++-12.2.1_git20220924-r4.apk',
+      apkSha256: '57b51627a9694bcf3c2a664b57e5d3626b3b0d74e0a030ba24a93b2160836c70',
+      apkSizeBytes: 767_340,
+      apkEntry: 'usr/lib/libstdc++.so.6.0.30'
+    }),
+    libgcc: Object.freeze({
+      filename: 'musl-libgcc-arm64-v8a.so',
+      sha256: '6b424cf79aa3c814757096a7f7e2cb3c5d54dd5cb60f77523b9cb98ff82f15c1',
+      sizeBytes: 132_808,
+      apkUrl:
+        'https://dl-cdn.alpinelinux.org/alpine/v3.17/main/aarch64/libgcc-12.2.1_git20220924-r4.apk',
+      apkSha256: '4247daeec6d4f005c2c5e420c49b12f3deadb5640f0eb58e8e1a3c8cd0a32206',
+      apkSizeBytes: 43_319,
+      apkEntry: 'usr/lib/libgcc_s.so.1'
+    })
+  }),
+  x86_64: Object.freeze({
+    libstdcxx: Object.freeze({
+      filename: 'musl-libstdcxx-x86_64.so',
+      sha256: '3d302ea75eee195ed28e974e8f79a75db6abd5f4b86e807afdf157c0d273babb',
+      sizeBytes: 2_398_664,
+      apkUrl:
+        'https://dl-cdn.alpinelinux.org/alpine/v3.17/main/x86_64/libstdc++-12.2.1_git20220924-r4.apk',
+      apkSha256: '495a88687dbc7a63e44c6555f1b6aca6ba80f772d359623f4da5edc362afae08',
+      apkSizeBytes: 800_687,
+      apkEntry: 'usr/lib/libstdc++.so.6.0.30'
+    }),
+    libgcc: Object.freeze({
+      filename: 'musl-libgcc-x86_64.so',
+      sha256: '129f75c688ae122d337692697ff1d9f29bc5c601ddb8e9e5da8b25574b075711',
+      sizeBytes: 120_672,
+      apkUrl:
+        'https://dl-cdn.alpinelinux.org/alpine/v3.17/main/x86_64/libgcc-12.2.1_git20220924-r4.apk',
+      apkSha256: '2c0282ec5c2d78fe94b1e0ab676d6fe675e6656796b8a92e29ce4b17234add6a',
+      apkSizeBytes: 54_809,
+      apkEntry: 'usr/lib/libgcc_s.so.1'
+    })
   })
 })
 
@@ -68,7 +116,9 @@ async function fetchOk(url, options = {}) {
       return response
     } catch (error) {
       lastError = error
-      if (attempt < 2) await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000 * (attempt + 1)))
+      if (attempt < 2) {
+        await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000 * (attempt + 1)))
+      }
     }
   }
   throw lastError
@@ -96,23 +146,33 @@ async function downloadVerified(url, destination, expectedSha256, expectedSizeBy
 function parsePackagesIndex(text) {
   const packages = new Map()
   for (const block of text.split(/\n\n+/)) {
-    if (!block.trim()) continue
+    if (!block.trim()) {
+      continue
+    }
     const fields = {}
     const rawLines = []
     let currentKey = null
     for (const line of block.split(/\r?\n/)) {
-      if (!line) continue
+      if (!line) {
+        continue
+      }
       rawLines.push(line)
       if (line.startsWith(' ')) {
-        if (currentKey) fields[currentKey] += `\n${line.slice(1)}`
+        if (currentKey) {
+          fields[currentKey] += `\n${line.slice(1)}`
+        }
         continue
       }
       const colon = line.indexOf(':')
-      if (colon < 0) continue
+      if (colon === -1) {
+        continue
+      }
       currentKey = line.slice(0, colon)
       fields[currentKey] = line.slice(colon + 1).trim()
     }
-    if (!fields.Package) continue
+    if (!fields.Package) {
+      continue
+    }
     packages.set(fields.Package, {
       fields,
       rawLines,
@@ -133,12 +193,16 @@ function dependencyAlternatives(field) {
   const groups = []
   for (const rawGroup of field.split(',')) {
     const group = rawGroup.trim()
-    if (!group) continue
+    if (!group) {
+      continue
+    }
     const names = group
       .split('|')
       .map((part) => /^([a-zA-Z0-9+._-]+)/.exec(part.trim())?.[1])
       .filter(Boolean)
-    if (names.length > 0) groups.push(names)
+    if (names.length > 0) {
+      groups.push(names)
+    }
   }
   return groups
 }
@@ -148,12 +212,16 @@ export function resolvePackages(packages, requiredPackages = REQUIRED_RUNTIME_PA
   for (const entry of packages.values()) {
     for (const provided of entry.provides.split(',')) {
       const name = provided.trim().split(/\s/)[0]
-      if (name && !providers.has(name)) providers.set(name, entry.package)
+      if (name && !providers.has(name)) {
+        providers.set(name, entry.package)
+      }
     }
   }
   const selected = new Map()
   const visit = (name, chain) => {
-    if (selected.has(name)) return
+    if (selected.has(name)) {
+      return
+    }
     const entry = packages.get(name)
     if (!entry) {
       throw new Error(`Missing Debian package ${name} (dependency chain: ${chain.join(' > ')})`)
@@ -169,10 +237,14 @@ export function resolvePackages(packages, requiredPackages = REQUIRED_RUNTIME_PA
       if (!target) {
         throw new Error(`No provider for ${alternatives.join('|')} required by ${name}`)
       }
-      if (!selected.has(target)) visit(target, [...chain, name])
+      if (!selected.has(target)) {
+        visit(target, [...chain, name])
+      }
     }
   }
-  for (const name of requiredPackages) visit(name, [])
+  for (const name of requiredPackages) {
+    visit(name, [])
+  }
   return [...selected.values()]
 }
 
@@ -194,7 +266,9 @@ async function fetchBaseRootfs(abi, cacheDir) {
   }
   const tokenResponse = await fetchOk(DOCKER_TOKEN_URL)
   const { token } = await tokenResponse.json()
-  if (!token) throw new Error('Docker registry token response did not include a token')
+  if (!token) {
+    throw new Error('Docker registry token response did not include a token')
+  }
   await downloadVerified(
     `${DOCKER_BLOB_BASE}sha256:${info.sha256}`,
     destination,
@@ -229,7 +303,9 @@ export async function buildOfflineDebianBundle({
   mkdirSync(outDir, { recursive: true })
   mkdirSync(cacheDir, { recursive: true })
 
-  log(`[orcam-offline] fetching official Debian Bookworm ${rootfsInfo.arch} rootfs blob (${rootfsInfo.sizeBytes} B)`)
+  log(
+    `[orcam-offline] fetching official Debian Bookworm ${rootfsInfo.arch} rootfs blob (${rootfsInfo.sizeBytes} B)`
+  )
   const baseCache = await fetchBaseRootfs(abi, cacheDir)
   const baseFilename = `debian-bookworm-slim-${abi}.tgz`
   writeFileSync(join(outDir, baseFilename), readFileSync(baseCache))
@@ -282,6 +358,28 @@ export async function buildOfflineDebianBundle({
   const bsdutilsSource = join(cacheDir, 'debs', bsdutilsEntry.filename.split('/').pop())
   writeFileSync(join(outDir, bsdutilsFilename), readFileSync(bsdutilsSource))
 
+  const muslInfo = ALPINE_MUSL_RUNTIME[abi]
+  if (!muslInfo) {
+    throw new Error(`Unsupported ABI ${abi} for Alpine musl runtime libraries`)
+  }
+  const musl = {}
+  for (const [key, info] of Object.entries(muslInfo)) {
+    const apkCache = join(cacheDir, 'alpine', info.apkUrl.split('/').pop())
+    await downloadVerified(info.apkUrl, apkCache, info.apkSha256, info.apkSizeBytes)
+    const archive = readTarGz(apkCache)
+    const entry = archive.entries.find(
+      (candidate) => candidate.path === info.apkEntry && candidate.type === 'file'
+    )
+    if (!entry || !entry.data) {
+      throw new Error(`Alpine package ${info.apkUrl} did not contain ${info.apkEntry}`)
+    }
+    if (entry.data.length !== info.sizeBytes || sha256(entry.data) !== info.sha256) {
+      throw new Error(`Extracted musl library ${info.filename} does not match the pinned digest`)
+    }
+    writeFileSync(join(outDir, info.filename), entry.data)
+    musl[key] = info
+  }
+
   const bundle = {
     schemaVersion: 1,
     abi,
@@ -295,6 +393,12 @@ export async function buildOfflineDebianBundle({
     bsdutilsFilename,
     bsdutilsSha256: bsdutilsInfo.sha256,
     bsdutilsSizeBytes: bsdutilsInfo.sizeBytes,
+    muslLibstdcxxFilename: musl.libstdcxx.filename,
+    muslLibstdcxxSha256: musl.libstdcxx.sha256,
+    muslLibstdcxxSizeBytes: musl.libstdcxx.sizeBytes,
+    muslLibgccFilename: musl.libgcc.filename,
+    muslLibgccSha256: musl.libgcc.sha256,
+    muslLibgccSizeBytes: musl.libgcc.sizeBytes,
     packages: selected.map((entry) => entry.package).sort(),
     totalDebBytes
   }
@@ -313,15 +417,23 @@ function parseCliArgs(argv) {
     const arg = argv[index]
     const next = () => {
       const value = argv[index + 1]
-      if (!value || value.startsWith('--')) throw new Error(`Missing value for ${arg}`)
+      if (!value || value.startsWith('--')) {
+        throw new Error(`Missing value for ${arg}`)
+      }
       index += 1
       return value
     }
-    if (arg === '--abi') options.abi = next()
-    else if (arg === '--out-dir') options.outDir = next()
-    else if (arg === '--cache-dir') options.cacheDir = next()
-    else if (arg === '--help' || arg === '-h') options.help = true
-    else throw new Error(`Unknown argument: ${arg}`)
+    if (arg === '--abi') {
+      options.abi = next()
+    } else if (arg === '--out-dir') {
+      options.outDir = next()
+    } else if (arg === '--cache-dir') {
+      options.cacheDir = next()
+    } else if (arg === '--help' || arg === '-h') {
+      options.help = true
+    } else {
+      throw new Error(`Unknown argument: ${arg}`)
+    }
   }
   return options
 }
