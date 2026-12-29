@@ -1,3 +1,5 @@
+import * as Clipboard from 'expo-clipboard'
+import { canSendFeedback } from '../mobile-feedback-post'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
@@ -94,6 +96,7 @@ export function MobileCrashReportPrompt() {
     }
   }, [askNext])
 
+  const localOnly = !canSendFeedback()
   const contained = report ? isContainedMobileCrash(report) : false
 
   // Asked once: a report the user closed the sheet on does not come back at the next launch.
@@ -119,6 +122,15 @@ export function MobileCrashReportPrompt() {
 
   const send = (): void => {
     if (!report || sendInFlight.current) {
+      return
+    }
+    if (localOnly) {
+      void Clipboard.setStringAsync(formatMobileCrashReportText(report, notes))
+        .then(() => {
+          toast.showToast(t('common.copied', 'Copied'))
+          close()
+        })
+        .catch(() => toast.showToast(t('common.copyFailed', 'Copy failed')))
       return
     }
     sendInFlight.current = true
@@ -165,12 +177,14 @@ export function MobileCrashReportPrompt() {
               }
             />
             <SettingsNote>
-              {contained
-                ? t(
-                    'crashReport.uiErrorDescription',
-                    'Send a privacy-safe diagnostic report to help us understand the failed UI surface.'
-                  )
-                : t('crashReport.closedSummary', 'Send a privacy-safe report so we can fix it.')}
+              {localOnly
+                ? t('orcam.crashLocal', 'You can copy this report. It stays on this device.')
+                : contained
+                  ? t(
+                      'crashReport.uiErrorDescription',
+                      'Send a privacy-safe diagnostic report to help us understand the failed UI surface.'
+                    )
+                  : t('crashReport.closedSummary', 'Send a privacy-safe report so we can fix it.')}
             </SettingsNote>
             <MessageBox
               value={notes}
@@ -217,12 +231,16 @@ export function MobileCrashReportPrompt() {
             {/* The two answers at the foot, as the desktop's dialog has them; a header has no room for the words. */}
             <View style={styles.foot}>
               <SheetPrimaryButton
-                label={t('crashReport.sendReport', 'Send report')}
+                label={
+                  localOnly ? t('common.copy', 'Copy') : t('crashReport.sendReport', 'Send report')
+                }
                 onPress={send}
                 busy={sending}
               />
               <SheetSecondaryButton
-                label={t('crashReport.dontSend', 'Don’t send')}
+                label={
+                  localOnly ? t('common.close', 'Close') : t('crashReport.dontSend', 'Don’t send')
+                }
                 onPress={dontSend}
                 disabled={sending}
               />

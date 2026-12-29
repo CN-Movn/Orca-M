@@ -1,3 +1,4 @@
+import { setLocalOnlyModeOverride } from '../orcam/local-mode-config'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void }
@@ -48,7 +49,7 @@ vi.mock('../transport/relay/mobile-relay-orphan-cleanup', () => ({
 }))
 
 import { dropSharedHostListLoad } from './host-list-load-sharing'
-import { loadHostCatalog, updateHostNameAndEndpoint } from './host-store'
+import { loadHosts, loadHostCatalog, updateHostNameAndEndpoint } from './host-store'
 import { STORED_HOST_PROFILES_STORAGE_KEY, writeStoredHostProfiles } from './host-metadata-store'
 import { hostListMutationsSettled } from './host-list-mutation-queue'
 import { isHostUserDisconnected, setHostUserDisconnected } from './host-user-disconnect'
@@ -63,6 +64,7 @@ import {
 
 describe('host-store cold-start catalog loading', () => {
   beforeEach(() => {
+    setLocalOnlyModeOverride(false)
     storage.clear()
     tokenReads.clear()
     keyReads.clear()
@@ -73,9 +75,26 @@ describe('host-store cold-start catalog loading', () => {
   })
 
   afterEach(() => {
+    setLocalOnlyModeOverride(null)
     forgetHostInstallation('host-1')
   })
 
+  it('keeps stored remote credentials out of both local-only readers', async () => {
+    await writeStoredHostProfiles([
+      {
+        id: 'host-1',
+        name: 'Desk',
+        endpoint: 'ws://10.0.0.1:6768',
+        publicKeyB64: 'pk1',
+        lastConnected: 20
+      }
+    ])
+    setLocalOnlyModeOverride(true)
+    expect(await loadHostCatalog()).toEqual([])
+    expect(await loadHosts()).toEqual([])
+    setLocalOnlyModeOverride(false)
+    expect(await loadHostCatalog()).toHaveLength(1)
+  })
   it('persists lastKnownInstallationId, seeds direct pairings on load, and clears it on endpoint change or revocation', async () => {
     await writeStoredHostProfiles([
       {

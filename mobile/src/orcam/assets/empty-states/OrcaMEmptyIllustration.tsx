@@ -1,3 +1,4 @@
+import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import Svg, { Path } from 'react-native-svg'
 import { ORCAM_ASSET_SPEC } from '../spec'
 import { ORCAM_EMPTY_ILLUSTRATIONS, type OrcaMEmptyIllustrationProps } from './empty-illustrations'
@@ -5,8 +6,10 @@ import { ORCAM_EMPTY_ILLUSTRATIONS, type OrcaMEmptyIllustrationProps } from './e
 export function OrcaMEmptyIllustration({
   kind,
   size = ORCAM_ASSET_SPEC.empty.defaultSize,
-  color = ORCAM_ASSET_SPEC.colors.light.secondary
+  color: override
 }: OrcaMEmptyIllustrationProps): React.JSX.Element {
+  const scheme = useMobileColorScheme()
+  const color = override ?? ORCAM_ASSET_SPEC.colors[scheme].secondary
   const def = ORCAM_EMPTY_ILLUSTRATIONS[kind]
 
   return (

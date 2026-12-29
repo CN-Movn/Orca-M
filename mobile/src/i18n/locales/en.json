@@ -14,7 +14,10 @@
       "server": "GitHub is unavailable. Try again later."
     },
     "bot": {
-      "effort": "Reasoning effort"
+      "effort": "Reasoning effort",
+      "keepFiles": "Its local files (soul and memory) will stay on this device.",
+      "loginFirst": "Sign in to Google under Settings → Agents, then try again.",
+      "noModels": "No models available yet. Try again later."
     },
     "events": {
       "name": "Agent alerts",
@@ -130,13 +133,13 @@
       "startingTitle": "Starting local engine",
       "startingMessage": "Starting the Orca-M engine on this device…",
       "syncingTitle": "Setting up local connection",
-      "syncingMessage": "Saving pairing details and establishing a secure connection…",
+      "syncingMessage": "Establishing a secure local connection…",
       "connectingTitle": "Connecting to local engine",
       "connectingMessage": "Connecting over an end-to-end encrypted channel…",
       "stoppingTitle": "Stopping local engine",
       "stoppingMessage": "Shutting down safely…",
       "preparingTitle": "Preparing local runtime",
-      "preparingMessage": "First-time setup runs automatically. No QR code or computer needed.",
+      "preparingMessage": "First-time setup runs automatically.",
       "progressLabel": "Local runtime startup progress",
       "errorCode": "Error code: {{code}}",
       "errorFallbackTitle": "Unable to start",
@@ -260,13 +263,13 @@
         "engine": "Local engine and updates"
       },
       "unknownSection": "Page not found. Go back and choose another setting.",
-      "searchPlaceholder": "Search settings, agents, MCP, Git or orca.yaml",
+      "searchPlaceholder": "Search settings, agents, MCP or Git",
       "searchLabel": "Search all settings",
       "clearSearch": "Clear search",
       "emptyTitle": "No matching settings",
       "emptyBody": "Try “Appearance”, “Agents”, “MCP”, “Git” or “orca.yaml”.",
       "workspace": {
-        "title": "Workspaces and cleanup",
+        "title": "Workspaces",
         "defaultRoot": "Default parent folder for projects",
         "workspaceDir": "Workspace folder",
         "nest": "Group by project",
@@ -308,7 +311,7 @@
         "openGit": "Git and review settings"
       },
       "privacy": {
-        "title": "Privacy, search and diagnostics",
+        "title": "Privacy and diagnostics",
         "telemetry": "Share anonymous usage data",
         "sessionSearch": "Search within sessions",
         "sessionSearchSidebar": "Open search in sidebar",
@@ -316,7 +319,7 @@
         "diagnostics": "Diagnostics and logs",
         "troubleshoot": "Troubleshooting",
         "connectionLog": "Connection logs",
-        "about": "About and privacy policy",
+        "about": "About and project homepage",
         "policy": "Privacy policy (orca.dev/privacy)"
       },
       "experimental": {
@@ -433,7 +436,27 @@
     "menu": {
       "agents": "Agents"
     },
-    "localDevice": "This device"
+    "localDevice": "This device",
+    "connectionRefresh": "Refresh the local connection",
+    "reconnectFailed": "Could not reconnect",
+    "host": {
+      "awaitingPairing": "Waiting for the local engine…"
+    },
+    "localAlerts": "Receive alerts from agents running on this device.",
+    "permission": "Notifications",
+    "permissionHelp": "Allow notifications for Orca-M in Android settings.",
+    "battery": "Background activity",
+    "batteryHelp": "Allow background battery use so the local engine can keep running.",
+    "storage": "Storage",
+    "storageHelp": "Check that Orca-M can access the project folder.",
+    "restartHelp": "Open engine settings and restart the local engine.",
+    "noRepository": "Add a Git repository in Projects before creating an issue.",
+    "restartTimeout": "Restart timed out. Try again.",
+    "crashLocal": "You can copy this report. It stays on this device.",
+    "offline": {
+      "localMessage": "Reconnecting to the local engine…"
+    },
+    "invalidInteger": "Enter a whole number of at least {{minimum}}."
   },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
@@ -510,7 +533,7 @@
       "openLinks": "Open links",
       "askHint": "Pick a browser or copy the link",
       "desktopHint": "Streamed from your computer",
-      "phoneHint": "Safari, Chrome or another app"
+      "phoneHint": "Chrome or your default browser"
     },
     "menuItems": {
       "appearance": "Appearance",
@@ -616,18 +639,18 @@
       "deleteFailed": "Delete failed",
       "noneSelected": "None selected",
       "title": "Voice",
-      "connectDesktop": "Connect to a desktop to manage voice settings.",
+      "connectDesktop": "Connect to the local engine to manage voice settings.",
       "loadFailedMessage": "Failed to load voice settings.",
       "autoMode": "Auto",
       "loading": "Loading voice settings…",
       "toggleModeHint": "Tap to start, tap again to stop",
       "holdModeHint": "Talk while you hold",
-      "autoModeHint": "Tap to start and stop; hold the shortcut on the computer",
+      "autoModeHint": "Tap to start or stop recording.",
       "dictation": "Dictation",
       "mode": "Mode",
       "model": "Model",
       "runsOn": "Runs on {{name}}",
-      "dictationOffFooter": "Talk instead of typing in chats and terminals.",
+      "dictationOffFooter": "Speak instead of typing in chat.",
       "swipeToDelete": "Swipe a downloaded model left to delete it.",
       "hostUpdateFeature": "Voice settings need a newer version."
     },
@@ -741,7 +764,11 @@
     "listSeparator": ", ",
     "listAnd": "{{head}} and {{last}}",
     "listOr": "{{head}} or {{last}}",
-    "none": "Not set"
+    "none": "Not set",
+    "create": "Create",
+    "copyFailed": "Copy failed",
+    "selected": "Selected",
+    "share": "Share"
   },
   "host": {
     "edit": {
@@ -1046,7 +1073,44 @@
     },
     "local": {
       "logoutFailed": "Could not sign out",
-      "loginFailed": "Sign-in failed"
+      "loginFailed": "Sign-in failed",
+      "googlePlaceholder": "Paste the Google authorization code or callback URL",
+      "customProvider": "Custom provider",
+      "name": "Name",
+      "keepKey": "Leave blank to keep the current key",
+      "defaultModel": "Default model (optional)",
+      "config": "OpenCode settings",
+      "presets": "Built-in providers",
+      "addCustom": "Add custom provider",
+      "reserved": "Reserved provider ID",
+      "changeId": "Choose another provider ID.",
+      "needKey": "Enter an API key.",
+      "codeRequired": "Paste the authorization code or callback URL.",
+      "googleAccount": "Google account",
+      "signedIn": "Signed in",
+      "signedOut": "Signed out",
+      "logout": "Sign out",
+      "startingLogin": "Starting sign-in…",
+      "loginWithGoogle": "Sign in with Google",
+      "loginPreparing": "Preparing authorization link…",
+      "loginVerifying": "Verifying authorization code…",
+      "oauthUrl": "Google OAuth authorization link",
+      "openBrowser": "Open in browser",
+      "open": "Open",
+      "copyUrl": "Copy authorization link",
+      "copy": "Copy",
+      "authCode": "Authorization code or callback URL",
+      "submitCode": "Submit code",
+      "providerRequired": "Enter a provider name.",
+      "apiKey": "API Key",
+      "baseUrlRequired": "Enter a base URL.",
+      "baseUrlRequiredDetail": "Custom providers need a base URL to call models.",
+      "saveFailed": "Could not save",
+      "clearFailed": "Could not remove credentials",
+      "saving": "Saving…",
+      "saveApiKey": "Save API key",
+      "removeCredential": "Remove provider credentials",
+      "configure": "Configure API key"
     }
   },
   "agentHistory": {
@@ -1546,7 +1610,7 @@
       "workspaces": "Workspaces",
       "agents": "Agents",
       "noResults": "No bots, workspaces or agents match “{{query}}”.",
-      "hint": "Search bots, workspaces and agents on every computer."
+      "hint": "Search bots, workspaces and agents on this device."
     },
     "start": {
       "title": "Start",
@@ -1568,7 +1632,8 @@
       "saveFailed": "Could not save tab order. Previous order restored.",
       "resetOrder": "Reset",
       "moveUp": "Move up",
-      "moveDown": "Move down"
+      "moveDown": "Move down",
+      "skills": "Skills"
     },
     "feed": {
       "nothingNeedsYou": "Nothing needs you",
@@ -7079,7 +7144,8 @@
       "jiraSite": "Jira site",
       "linearTeams": "Linear teams",
       "linearWorkspace": "Linear workspace",
-      "sources": "Sources"
+      "sources": "Sources",
+      "reset": "Reset"
     },
     "itemComments": {
       "noComments": "No comments yet",
@@ -7274,7 +7340,7 @@
       "githubProjects": "GitHub Projects"
     },
     "connectSource": {
-      "gitlabHint": "Install glab on your computer and sign in there."
+      "gitlabHint": "GitLab requires glab authentication in the local runtime."
     },
     "tabs": {
       "forYou": "For you"
@@ -7407,7 +7473,7 @@
       "agent": "Agent",
       "agentAndModel": "Agent and model",
       "chatDefault": "your chat default",
-      "computer": "Computer",
+      "computer": "Device",
       "schedule": "Schedule",
       "items": "Items",
       "access": "Access",
@@ -7555,7 +7621,7 @@
       "cantReach": "Can’t reach {{host}}. Pick another computer.",
       "otherAccount": "{{host}} uses its own Orca account ({{email}}). Its bots post and connect as that account.",
       "agent": "Agent",
-      "computer": "Computer",
+      "computer": "Device",
       "computerMessage": "Where the bot runs.",
       "agentOn": "On {{host}}.",
       "noAgent": "None",
@@ -7569,7 +7635,14 @@
       "unreachable": "Can’t reach {{host}}.",
       "template": "Template",
       "removeTemplate": "Remove template",
-      "changeTemplate": "Change template, {{name}}"
+      "changeTemplate": "Change template, {{name}}",
+      "uninstalledAgents": "Not installed",
+      "chooseAvatar": "Choose avatar",
+      "noneInstalled": "Not installed",
+      "installedAgents": "Installed",
+      "noInstalledAgentsHint": "Install an agent in Settings → Agents first.",
+      "notInstalled": "Not installed",
+      "manageAgents": "Install agents"
     },
     "connectorOffer": {
       "paused": "Paused until {{host}} signs in to Orca.",
@@ -8954,7 +9027,11 @@
       "tooBig": "That image is over 10 MB.",
       "tooSmall": "Too small. Use an image at least 128 px.",
       "color": "Color",
-      "profile": "Bot profile"
+      "profile": "Bot profile",
+      "chooseAvatar": "Choose avatar",
+      "orcamPresets": "Minimal",
+      "letterBadge": "Initials",
+      "letterLabel": "Initials or short name (up to 4 characters)"
     },
     "agentSwitch": {
       "title": "Switch {{name}} to {{agent}}?",
@@ -10030,6 +10107,12 @@
       "mainChat": "Main chat",
       "collapseChildren": "Collapse sessions",
       "expandChildren": "Expand sessions"
+    },
+    "avatar": {
+      "uploadFailed": "Avatar upload failed: {{message}}"
+    },
+    "photo": {
+      "pickFailed": "Could not read image"
     }
   },
   "mobileWebShell": {
@@ -10188,7 +10271,7 @@
       "catchUpMinutes": "Within {{count}} minutes",
       "offlineSaved": "Offline. Showing saved automations.",
       "noAutomations": "No automations yet",
-      "noAutomationsHint": "Schedule an agent to work on this computer.",
+      "noAutomationsHint": "Schedule an agent to work on this device.",
       "runNoLongerRetained": "This run is no longer in the host’s history.",
       "status": "Status",
       "copyRunId": "Copy run ID",
@@ -10864,7 +10947,19 @@
     "computer": "Computer",
     "enclosingFolder": "Enclosing folder",
     "chooseADrive": "Choose a drive",
-    "selectFolder": "Select folder"
+    "selectFolder": "Select folder",
+    "phoneStorage": "Phone storage",
+    "storageAccessHint": "Allow storage access to browse and create project folders.",
+    "storageAccessAction": "Grant access",
+    "newFolderPlaceholder": "New folder name",
+    "newFolder": "New folder",
+    "storageAccessTitle": "Storage access required",
+    "storageAccessMessage": "Allow storage access to browse and create project folders.",
+    "loadFailed": "Could not read folder",
+    "newFolderNeedsAccess": "Allow access to all files before creating a folder.",
+    "phoneDownload": "Downloads",
+    "phoneDocuments": "Documents",
+    "phoneRoot": "Storage root"
   },
   "projectAdmission": {
     "openFolder": "Open folder",

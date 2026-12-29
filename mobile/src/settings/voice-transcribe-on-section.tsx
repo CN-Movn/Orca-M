@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import {
@@ -164,12 +165,14 @@ export function VoiceTranscribeOnSection() {
         disabled={phone?.status === 'unsupported'}
         onPress={() => choose('phone')}
       />
-      <ListRow
-        key="computer"
-        title={t('settings.voiceTranscribeOn.computer', 'Computer')}
-        selected={preference === 'computer'}
-        onPress={() => choose('computer')}
-      />
+      {!isLocalOnlyMode() ? (
+        <ListRow
+          key="computer"
+          title={t('settings.voiceTranscribeOn.computer', 'Computer')}
+          selected={preference === 'computer'}
+          onPress={() => choose('computer')}
+        />
+      ) : null}
       {phone?.status === 'needs-download' || phone?.status === 'downloading' ? (
         <ListRow
           key="download"

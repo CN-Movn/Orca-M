@@ -21,6 +21,7 @@ type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor' | 's
   trailing?: ReactNode
   /** A label before the text, where a ListRow's title sits, for a field among other rows. */
   label?: string
+  labelAbove?: boolean
   monospace?: boolean
   style?: StyleProp<ViewStyle>
 }
@@ -31,6 +32,7 @@ export function TextField({
   leading,
   trailing,
   label,
+  labelAbove,
   monospace = false,
   style,
   editable = true,
@@ -58,6 +60,7 @@ export function TextField({
         styles.field,
         label ? styles.labelledField : null,
         !editable && styles.disabled,
+        labelAbove && { flexDirection: 'column', alignItems: 'stretch' },
         style
       ]}
     >
@@ -75,7 +78,11 @@ export function TextField({
         editable={editable}
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.accentBlue}
-        style={[styles.fieldText, monospace && styles.mono]}
+        style={[
+          styles.fieldText,
+          labelAbove && { flex: 0, minHeight: 48 },
+          monospace && styles.mono
+        ]}
         accessibilityLabel={label}
         {...inputProps}
       />

@@ -97,26 +97,18 @@ export function OrcamSkillsScreen() {
           navigates
           onPress={() => router.push(`/h/${ORCAM_LOCAL_HOST_ID}/mcp`)}
         />
-        <ListRow
-          title={t('orcam.skills.projectMcp', 'Project MCP settings')}
-          leading={<OrcaMIcon name="projects" size={19} color={colors.textSecondary} />}
-          navigates
-          onPress={() =>
-            router.push({ pathname: '/orcam-settings/projects', params: { page: 'mcp' } })
-          }
-        />
       </SettingsSection>
 
+      <MobileSearchField
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t('orcam.skills.search', 'Search local skills')}
+        style={{ marginHorizontal: 0 }}
+      />
       <SettingsSection
         title={t('orcam.skills.localHeading', 'Local skills')}
         separatorInset={LIST_LEADING_INSET}
       >
-        <MobileSearchField
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('orcam.skills.search', 'Search local skills')}
-          style={{ marginHorizontal: 0 }}
-        />
         {host.state !== 'connected' ? (
           <ListRow title={t('orcam.skills.offline', 'Waiting for the local engine…')} />
         ) : loading && skills === null ? (

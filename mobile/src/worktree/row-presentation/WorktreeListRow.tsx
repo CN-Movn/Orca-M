@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { memo } from 'react'
 import {
   Bell,
@@ -168,6 +169,10 @@ function WorktreeListRowComponent({
         pairedHostId={pairedHostId}
         // Open the chat the row previews when it names a side chat or thread; otherwise Home Chat.
         onPress={(previewPaneKey) => {
+          if (isLocalOnlyMode()) {
+            onPress(item)
+            return
+          }
           const targetPaneKey =
             previewPaneKey ??
             (view.botFacts?.line.chatSessionId

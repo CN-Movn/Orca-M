@@ -63,6 +63,7 @@ export function SettingsScreen({
     <SafeAreaView style={settingsScreenStyles.container} edges={['top']}>
       <SettingsNavBar title={title} onBack={onBack} trailing={trailing} />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           settingsScreenStyles.scrollContent,
           fillContent && settingsScreenStyles.fill,

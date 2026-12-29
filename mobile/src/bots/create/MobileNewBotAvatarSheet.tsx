@@ -22,14 +22,14 @@ export function MobileNewBotAvatarSheet(props: {
       onClose={props.onClose}
     >
       <SheetHeader
-        title={t('bots.picture.chooseAvatar', '选择头像')}
+        title={t('bots.picture.chooseAvatar', 'Choose avatar')}
         leading={{
-          label: t('common.cancel', '取消'),
+          label: t('common.cancel', 'Cancel'),
           onPress: props.onClose,
           disabled: props.photoBusy
         }}
         trailing={{
-          label: t('common.done', '完成'),
+          label: t('common.done', 'Done'),
           onPress: props.onClose,
           disabled: props.photoBusy
         }}

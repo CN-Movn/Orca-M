@@ -148,7 +148,7 @@ export function MobileHomeFeedSearchResults(props: {
       ) : null}
       {!searching ? (
         <Text style={styles.hint}>
-          {t('home.search.hint', 'Search bots, workspaces and agents on every computer.')}
+          {t('home.search.hint', 'Search bots, workspaces and agents on this device.')}
         </Text>
       ) : null}
     </ScrollView>

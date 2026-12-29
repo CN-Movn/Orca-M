@@ -261,7 +261,7 @@ function SelectTextScreen({
             <X size={20} color={colors.textSecondary} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={styles.body}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
           <Text selectable style={styles.text}>
             {text}
           </Text>

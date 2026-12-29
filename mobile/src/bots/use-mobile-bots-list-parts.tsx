@@ -158,5 +158,5 @@ export function useMobileBotsListParts(
       />
     ) : null
   }
-  return { header, footer, groupRow, toggleBot }
+  return { header, footer, groupRow, toggleBot, openBotChat }
 }

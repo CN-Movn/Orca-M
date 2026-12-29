@@ -45,12 +45,16 @@ export function InstalledAgentCard({
         <View style={styles.agentHeader}>
           <View style={styles.agentTitleRow}>
             <MobileAgentIcon agentId={row.id} size={24} />
-            <Text style={styles.agentName}>{row.name}</Text>
-            <Text style={styles.agentVersion}>{versionLabel}</Text>
+            <Text numberOfLines={2} style={styles.agentName}>
+              {row.name}
+            </Text>
+            <Text numberOfLines={2} style={styles.agentVersion}>
+              {versionLabel}
+            </Text>
           </View>
           {row.isDefault ? (
             <View style={styles.defaultChip}>
-              <Text style={styles.defaultChipText}>
+              <Text numberOfLines={2} style={styles.defaultChipText}>
                 {t('orcam.agents.currentDefault', 'Default')}
               </Text>
             </View>
@@ -78,7 +82,7 @@ export function InstalledAgentCard({
             ) : (
               <OrcaMIcon name="refresh" size={14} color={colors.onAccent} />
             )}
-            <Text style={[styles.chipButtonText, { color: colors.onAccent }]}>
+            <Text numberOfLines={2} style={[styles.chipButtonText, { color: colors.onAccent }]}>
               {pendingUpdate
                 ? t('orcam.agents.updatingShort', 'Updating')
                 : t('orcam.agents.updateToLatest', 'Update CLI')}
@@ -86,13 +90,15 @@ export function InstalledAgentCard({
           </Pressable>
         ) : null}
         <Pressable onPress={onUninstall} style={styles.chipButton}>
-          <Text style={styles.chipButtonText}>{t('orcam.agents.remove', 'Uninstall')}</Text>
+          <Text numberOfLines={2} style={styles.chipButtonText}>
+            {t('orcam.agents.remove', 'Uninstall')}
+          </Text>
         </Pressable>
       </View>
       {row.updateAvailable && !row.updateRunnable ? (
         <View style={styles.manualNote}>
           <OrcaMIcon name="alert" size={13} color={colors.statusAmber} />
-          <Text style={styles.manualNoteText}>
+          <Text numberOfLines={2} style={styles.manualNoteText}>
             {t('orcam.agents.manualUpdate', 'Update manually in agent settings')}
           </Text>
         </View>
@@ -104,14 +110,14 @@ export function InstalledAgentCard({
 const stylesSheet = themedStyleSheet((colors) => ({
   agentCard: {
     marginBottom: spacing.sm,
-    padding: spacing.md,
+    padding: spacing.lg,
     borderRadius: radii.surface,
     borderWidth: 0.5,
     borderColor: colors.borderSubtle,
     backgroundColor: colors.sheetGroup,
     gap: spacing.xs
   },
-  agentCardSelected: { borderWidth: 2, borderColor: colors.textPrimary },
+  agentCardSelected: { borderColor: colors.textPrimary },
   agentCardPressed: { opacity: 0.72 },
   agentHeaderPress: { borderRadius: radii.surface },
   agentHeader: {
@@ -124,10 +130,17 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    minWidth: 0,
     flexShrink: 1
   },
-  agentName: { ...type.rowTitle, color: colors.textPrimary, fontWeight: '600' },
-  agentVersion: { ...type.meta, color: colors.textMuted },
+  agentName: {
+    minWidth: 0,
+    flexShrink: 1,
+    ...type.rowTitle,
+    color: colors.textPrimary,
+    fontWeight: '600'
+  },
+  agentVersion: { minWidth: 0, flexShrink: 1, ...type.meta, color: colors.textMuted },
   agentMeta: { ...type.footnote, color: colors.textSecondary },
   defaultChip: {
     paddingHorizontal: spacing.sm,

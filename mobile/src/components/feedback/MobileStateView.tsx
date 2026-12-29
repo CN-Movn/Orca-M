@@ -237,7 +237,7 @@ export function MobileOfflineState({
       message={
         message ??
         (isRemoteOnlyFeatureHidden('remoteOfflineWake')
-          ? t('orcam.offline.localMessage', '本机引擎正在重新连接…')
+          ? t('orcam.offline.localMessage', 'Reconnecting to the local engine…')
           : t('common.offline.message', 'Check that the host is awake and Orca is running.'))
       }
       action={

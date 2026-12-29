@@ -184,4 +184,4 @@ export function automationRowSubtitle(
 export const automationsEmptyTitle = (t: Translate) =>
   t('automations.mobile.noAutomations', 'No automations yet')
 export const automationsEmptyMessage = (t: Translate) =>
-  t('automations.mobile.noAutomationsHint', 'Schedule an agent to work on this computer.')
+  t('automations.mobile.noAutomationsHint', 'Schedule an agent to work on this device.')

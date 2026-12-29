@@ -53,10 +53,7 @@ export function OrcamSettingsTreeScreen() {
         <MobileSearchField
           value={query}
           onChangeText={setQuery}
-          placeholder={t(
-            'orcam.settings.searchPlaceholder',
-            'Search settings, agents, MCP, Git or orca.yaml'
-          )}
+          placeholder={t('orcam.settings.searchPlaceholder', 'Search settings, agents, MCP or Git')}
           accessibilityLabel={t('orcam.settings.searchLabel', 'Search all settings')}
           onClear={() => setQuery('')}
           clearAccessibilityLabel={t('orcam.settings.clearSearch', 'Clear search')}
@@ -143,12 +140,12 @@ const stylesSheet = themedStyleSheet((colors) => ({
   groupTitle: {
     ...type.sectionHeader,
     color: colors.textSecondary,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs
   },
   emptyCard: {
     marginTop: spacing.lg,
-    padding: spacing.xl,
+    padding: spacing.lg,
     borderRadius: radii.surface,
     backgroundColor: colors.sheetGroup,
     alignItems: 'center',

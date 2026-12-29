@@ -239,6 +239,7 @@ beforeAll(async () => {
 }, 60_000)
 
 beforeEach(() => {
+  vi.stubEnv('EXPO_PUBLIC_ORCAM_LOCAL_ONLY', '0')
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.stubGlobal('__DEV__', true)
   vi.stubEnv('EXPO_PUBLIC_ORCA_ACCOUNT_SERVICE', 'https://login.example.com')

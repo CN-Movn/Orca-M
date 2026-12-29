@@ -31,17 +31,19 @@ export function nativeChatTextSizeLabel(size: number, t: Translate): string {
 /** A row whose control sits under its title, for controls too wide to share the line. */
 export function StackedRow({
   title,
+  fullWidth = false,
   value,
   children
 }: {
+  fullWidth?: boolean
   title: string
   value?: string
   children: ReactNode
 }) {
   const styles = useThemedStyles(stylesSheet)
   return (
-    <View style={styles.stacked}>
-      <View style={styles.stackedHeader}>
+    <View style={[styles.stacked, fullWidth && { paddingHorizontal: 0 }]}>
+      <View style={[styles.stackedHeader, fullWidth && { paddingHorizontal: spacing.lg }]}>
         <Text style={styles.stackedTitle}>{title}</Text>
         {value !== undefined ? <Text style={styles.stackedValue}>{value}</Text> : null}
       </View>

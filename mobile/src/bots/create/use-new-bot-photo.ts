@@ -21,12 +21,12 @@ export function useNewBotPhoto(setAvatarChoice: (value: BotAvatarChoice) => void
       setAvatarChoice({ kind: 'photo', png })
     } catch (reason) {
       Alert.alert(
-        t('bots.photo.pickFailed', '无法读取图片'),
+        t('bots.photo.pickFailed', 'Could not read image'),
         reason instanceof BotAvatarPhotoError
           ? reason.message
           : reason instanceof ImageLibraryPermissionError
-            ? t('bots.picture.permissionDenied', '需要相册权限才能选择图片')
-            : t('bots.picture.unreadable', '无法读取该图片，请尝试 PNG 或 JPEG')
+            ? t('bots.picture.permissionDenied', 'Photo permission denied')
+            : t('bots.picture.unreadable', "Orca can't read that image. Try PNG or JPEG.")
       )
     } finally {
       setPhotoBusy(false)

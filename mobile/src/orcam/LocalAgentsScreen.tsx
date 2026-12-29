@@ -151,15 +151,24 @@ export function LocalAgentsScreen() {
     }, [loadOrcad, completed, reloadAuth])
   )
 
+  const [retryUpdates, setRetryUpdates] = useState<OrcamOrcadUpdate[]>([])
   const updates = useMemo<OrcamOrcadUpdate[]>(
     () =>
-      (updatePolicy === 'off' ? [] : cliUpdates.updates).map((update) => ({
+      (updatePolicy === 'off'
+        ? []
+        : [
+            ...cliUpdates.updates,
+            ...retryUpdates.filter(
+              (row) => !cliUpdates.updates.some((update) => update.agent === row.agent)
+            )
+          ]
+      ).map((update) => ({
         agent: update.agent,
         installedVersion: update.installedVersion,
         latestVersion: update.latestVersion,
         runnable: update.runnable
       })),
-    [cliUpdates.updates, updatePolicy]
+    [cliUpdates.updates, updatePolicy, retryUpdates]
   )
   const rows = useMemo(
     () =>
@@ -215,7 +224,8 @@ export function LocalAgentsScreen() {
     } catch (reason) {
       Alert.alert(
         t('orcam.agents.setDefaultFailed', 'Could not change the default agent'),
-        reason instanceof Error ? reason.message : String(reason)
+        reason instanceof Error ? reason.message : String(reason),
+        [{ text: t('common.ok', 'OK') }]
       )
     } finally {
       setPendingDefault(null)
@@ -231,11 +241,17 @@ export function LocalAgentsScreen() {
       if (!(await runHostAgentCliUpdate(ORCAM_LOCAL_HOST_ID, host.client, row.id))) {
         throw new Error(t('orcam.agents.retryUpdate', 'Update incomplete. Try again later.'))
       }
+      setRetryUpdates((prev) => prev.filter((update) => update.agent !== row.id))
       await loadOrcad(true)
     } catch (reason) {
+      const target = updates.find((update) => update.agent === row.id)
+      if (target) {
+        setRetryUpdates((prev) => [...prev.filter((update) => update.agent !== row.id), target])
+      }
       Alert.alert(
         t('orcam.agents.updateFailed', 'Update failed'),
-        reason instanceof Error ? reason.message : String(reason)
+        reason instanceof Error ? reason.message : String(reason),
+        [{ text: t('common.ok', 'OK') }]
       )
     } finally {
       setPendingUpdate(null)
@@ -397,9 +413,14 @@ export function LocalAgentsScreen() {
   )
 }
 const stylesSheet = themedStyleSheet(() => ({
+  pendingProgress: {
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
+    alignSelf: 'flex-start'
+  },
   track: {
     height: 3,
-    marginHorizontal: spacing.md,
+    marginHorizontal: spacing.lg,
     marginBottom: spacing.sm,
     overflow: 'hidden',
     borderRadius: 2
@@ -457,7 +478,9 @@ function InstallRow({ row, ready }: { row: OrcamAgentRow; ready: boolean }) {
         onPress={() =>
           void changeInstall(row.id, cancel).catch(() =>
             Alert.alert(
-              t('orcam.agents.queueFailed', 'Could not update the install queue. Try again.')
+              t('orcam.agents.queueFailed', 'Could not update the install queue. Try again.'),
+              undefined,
+              [{ text: t('common.ok', 'OK') }]
             )
           )
         }
@@ -474,7 +497,11 @@ function InstallRow({ row, ready }: { row: OrcamAgentRow; ready: boolean }) {
             />
           </View>
         ) : (
-          <ActivityIndicator size="small" color={colors.accentBlue} />
+          <ActivityIndicator
+            style={styles.pendingProgress}
+            size="small"
+            color={colors.accentBlue}
+          />
         ))}
     </View>
   )

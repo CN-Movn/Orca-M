@@ -102,6 +102,7 @@ export default function NativeChatSettingsScreen({ onBack }: { onBack?: () => vo
           />
           <StackedRow
             key="spacing"
+            fullWidth
             title={t('settings.nativeChatText.lineSpacing', 'Line spacing')}
           >
             <MobileSegmentedControl

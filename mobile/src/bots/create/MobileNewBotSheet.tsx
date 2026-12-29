@@ -250,7 +250,7 @@ function NewBotForm(props: NewBotSheetProps) {
           madeBot = uploaded.bot
         } catch (uploadError) {
           const message = uploadError instanceof Error ? uploadError.message : String(uploadError)
-          setError(t('bots.avatar.uploadFailed', '头像上传失败：{{message}}', { message }))
+          setError(t('bots.avatar.uploadFailed', 'Avatar upload failed: {{message}}', { message }))
         }
       }
       setTypedName(null)

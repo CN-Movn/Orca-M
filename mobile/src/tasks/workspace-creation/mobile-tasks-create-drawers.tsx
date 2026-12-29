@@ -234,6 +234,29 @@ export function renderMobileTasksCreateTargetPicker(model: ConnectionPresentatio
     t,
     taskUiReady
   } = model
+  if (createSource !== 'linear' && !createTargetOptions.length) {
+    return (
+      <BottomDrawer
+        visible={taskUiReady && showCreateTask && showCreateTargetPicker}
+        onClose={() => setShowCreateTargetPicker(false)}
+      >
+        <ListGroup>
+          <ListRow
+            title={t('tasks.tasksCreateDrawers.repository', 'Repository')}
+            subtitle={t(
+              'orcam.noRepository',
+              'Add a Git repository in Projects before creating an issue.'
+            )}
+          />
+          <ListRow
+            title={t('common.close', 'Close')}
+            accent
+            onPress={() => setShowCreateTargetPicker(false)}
+          />
+        </ListGroup>
+      </BottomDrawer>
+    )
+  }
   return (
     <PickerModal
       visible={taskUiReady && showCreateTask && showCreateTargetPicker}

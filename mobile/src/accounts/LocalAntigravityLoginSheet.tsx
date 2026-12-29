@@ -24,12 +24,15 @@ export function LocalAntigravityLoginSheet(props: {
   onChanged?: () => void
 }) {
   const t = useMobileTranslation()
+  const showAlert = (title: string, message?: string) =>
+    Alert.alert(title, message, [{ text: t('common.ok', 'OK') }])
   const styles = useThemedStyles(localAuthPanelStylesSheet)
   const colors = useMobileColors()
   const [auth, setAuth] = useState<LocalAgentAuthSnapshot>(emptyAuth)
   const [login, setLogin] = useState<LocalAgentLoginState>(idleLoginState)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
+  const generation = useRef(0)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const reload = useCallback(async () => {
@@ -58,10 +61,19 @@ export function LocalAntigravityLoginSheet(props: {
   const startPolling = useCallback(
     (flowId: string) => {
       stopPoll()
+      const current = generation.current
+      let pending = false
       pollRef.current = setInterval(() => {
+        if (pending) {
+          return
+        }
+        pending = true
         void getLocalHostBridge()
           .getAgentLoginState('antigravity', flowId)
           .then((next) => {
+            if (current !== generation.current || !pollRef.current || next.flowId !== flowId) {
+              return
+            }
             setLogin(next)
             if (next.phase === 'signed_in') {
               stopPoll()
@@ -72,21 +84,39 @@ export function LocalAntigravityLoginSheet(props: {
             }
           })
           .catch(() => undefined)
+          .finally(() => {
+            pending = false
+          })
       }, 1000)
     },
     [props, reload, stopPoll]
   )
 
-  useEffect(() => stopPoll, [stopPoll])
+  useEffect(() => {
+    if (!props.visible) {
+      stopPoll()
+      setBusy(false)
+      setCode('')
+    }
+    return () => {
+      generation.current++
+      stopPoll()
+    }
+  }, [props.visible, stopPoll])
 
   const state = auth.agents.antigravity
   const startLogin = async () => {
     if (busy) {
       return
     }
+    stopPoll()
+    const request = ++generation.current
     setBusy(true)
     try {
       const next = await getLocalHostBridge().startAgentLogin('antigravity')
+      if (request !== generation.current) {
+        return
+      }
       setLogin(next)
       if (
         next.flowId &&
@@ -101,12 +131,17 @@ export function LocalAntigravityLoginSheet(props: {
         props.onChanged?.()
       }
     } catch (reason) {
-      Alert.alert(
-        t('accounts.local.loginFailed', '登录失败'),
+      if (request !== generation.current) {
+        return
+      }
+      showAlert(
+        t('accounts.local.loginFailed', 'Sign-in failed'),
         reason instanceof Error ? reason.message : String(reason)
       )
     } finally {
-      setBusy(false)
+      if (request === generation.current) {
+        setBusy(false)
+      }
     }
   }
 
@@ -116,9 +151,11 @@ export function LocalAntigravityLoginSheet(props: {
     }
     const extracted = extractAuthCode(code)
     if (!extracted) {
-      Alert.alert(t('accounts.local.codeRequired', '请粘贴授权码或回调链接'))
+      showAlert(t('accounts.local.codeRequired', 'Paste the authorization code or callback URL.'))
       return
     }
+    stopPoll()
+    const request = ++generation.current
     setBusy(true)
     try {
       const next = await getLocalHostBridge().submitAgentLoginCode(
@@ -126,17 +163,25 @@ export function LocalAntigravityLoginSheet(props: {
         login.flowId,
         extracted
       )
+      if (request !== generation.current) {
+        return
+      }
       setLogin(next)
       if (next.flowId) {
         startPolling(next.flowId)
       }
     } catch (reason) {
-      Alert.alert(
-        t('accounts.local.loginFailed', '登录失败'),
+      if (request !== generation.current) {
+        return
+      }
+      showAlert(
+        t('accounts.local.loginFailed', 'Sign-in failed'),
         reason instanceof Error ? reason.message : String(reason)
       )
     } finally {
-      setBusy(false)
+      if (request === generation.current) {
+        setBusy(false)
+      }
     }
   }
 
@@ -145,28 +190,40 @@ export function LocalAntigravityLoginSheet(props: {
       return
     }
     stopPoll()
+    const request = ++generation.current
     try {
-      setLogin(await getLocalHostBridge().cancelAgentLogin('antigravity', login.flowId))
+      const next = await getLocalHostBridge().cancelAgentLogin('antigravity', login.flowId)
+      if (request === generation.current) {
+        setLogin(next)
+      }
     } catch {
-      setLogin(idleLoginState())
+      if (request === generation.current) {
+        setLogin(idleLoginState())
+      }
     }
     setCode('')
   }
 
   const logout = async () => {
     stopPoll()
+    const request = ++generation.current
     setBusy(true)
     try {
       setAuth(await getLocalHostBridge().logoutAgent('antigravity'))
       setLogin(idleLoginState())
       props.onChanged?.()
     } catch (reason) {
-      Alert.alert(
-        t('accounts.local.logoutFailed', '退出登录失败'),
+      if (request !== generation.current) {
+        return
+      }
+      showAlert(
+        t('accounts.local.logoutFailed', 'Could not sign out'),
         reason instanceof Error ? reason.message : String(reason)
       )
     } finally {
-      setBusy(false)
+      if (request === generation.current) {
+        setBusy(false)
+      }
     }
   }
 
@@ -174,24 +231,24 @@ export function LocalAntigravityLoginSheet(props: {
     login.phase === 'starting' || login.phase === 'awaiting_browser' || login.phase === 'verifying'
 
   return (
-    <BottomDrawer visible={props.visible} onClose={props.onClose}>
+    <BottomDrawer dragContentToDismiss={false} visible={props.visible} onClose={props.onClose}>
       <SheetHeader title="Antigravity" onClose={props.onClose} />
-      <SectionHeader title="Google 账号" />
+      <SectionHeader title={t('accounts.local.googleAccount', 'Google account')} />
       <ListGroup style={styles.drawerGroup}>
         <ListRow
-          title={t('accounts.local.googleAccount', 'Google 账号')}
+          title={t('accounts.local.googleAccount', 'Google account')}
           subtitle={state?.summary ?? undefined}
           value={
             state?.signedIn
-              ? t('accounts.local.signedIn', '已登录')
-              : t('accounts.local.signedOut', '未登录')
+              ? t('accounts.local.signedIn', 'Signed in')
+              : t('accounts.local.signedOut', 'Signed out')
           }
           valueColor={state?.signedIn ? colors.statusGreen : colors.textMuted}
           accessory={
             state?.signedIn ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('accounts.local.logout', '退出登录')}
+                accessibilityLabel={t('accounts.local.logout', 'Sign out')}
                 hitSlop={10}
                 disabled={busy}
                 onPress={() => void logout()}
@@ -205,8 +262,8 @@ export function LocalAntigravityLoginSheet(props: {
           <ListRow
             title={
               busy
-                ? t('accounts.local.startingLogin', '正在启动登录…')
-                : t('accounts.local.loginWithGoogle', '使用 Google 登录')
+                ? t('accounts.local.startingLogin', 'Starting sign-in…')
+                : t('accounts.local.loginWithGoogle', 'Sign in with Google')
             }
             leading={<LogIn size={16} color={colors.accentBlue} />}
             value="OAuth"
@@ -222,10 +279,10 @@ export function LocalAntigravityLoginSheet(props: {
             <ListRow
               title={
                 login.phase === 'starting'
-                  ? t('accounts.local.loginPreparing', '正在准备授权链接…')
+                  ? t('accounts.local.loginPreparing', 'Preparing authorization link…')
                   : login.phase === 'verifying'
-                    ? t('accounts.local.loginVerifying', '正在校验授权码…')
-                    : t('accounts.local.loginFailed', '登录失败')
+                    ? t('accounts.local.loginVerifying', 'Verifying authorization code…')
+                    : t('accounts.local.loginFailed', 'Sign-in failed')
               }
               subtitle={login.message ?? undefined}
               accessory={<ActivityIndicator size="small" color={colors.textSecondary} />}
@@ -234,7 +291,7 @@ export function LocalAntigravityLoginSheet(props: {
           {login.url ? (
             <>
               <ListRow
-                title={t('accounts.local.oauthUrl', 'Google OAuth 授权链接')}
+                title={t('accounts.local.oauthUrl', 'Google OAuth authorization link')}
                 subtitle={login.url}
                 subtitleLines={3}
                 subtitleMono
@@ -242,22 +299,25 @@ export function LocalAntigravityLoginSheet(props: {
                 onPress={() => void Linking.openURL(login.url ?? '').catch(() => undefined)}
               />
               <ListRow
-                title={t('accounts.local.openBrowser', '在系统浏览器打开授权')}
+                title={t('accounts.local.openBrowser', 'Open in browser')}
                 leading={<LogIn size={16} color={colors.accentBlue} />}
-                value={t('accounts.local.open', '打开')}
+                value={t('accounts.local.open', 'Open')}
                 valueColor={colors.accentBlue}
                 onPress={() => void Linking.openURL(login.url ?? '').catch(() => undefined)}
               />
               <ListRow
-                title={t('accounts.local.copyUrl', '复制授权链接')}
-                value={t('accounts.local.copy', '复制')}
+                title={t('accounts.local.copyUrl', 'Copy authorization link')}
+                value={t('accounts.local.copy', 'Copy')}
                 onPress={() => void Clipboard.setStringAsync(login.url ?? '')}
               />
               <TextField
                 value={code}
                 onChangeText={setCode}
-                label={t('accounts.local.authCode', '授权码 / 回调链接')}
-                placeholder="粘贴 Google 返回的授权码或回调 URL"
+                label={t('accounts.local.authCode', 'Authorization code or callback URL')}
+                placeholder={t(
+                  'accounts.local.googlePlaceholder',
+                  'Paste the Google authorization code or callback URL'
+                )}
                 autoCapitalize="none"
                 autoCorrect={false}
                 editable={!busy}
@@ -274,7 +334,7 @@ export function LocalAntigravityLoginSheet(props: {
                   ]}
                 >
                   <Text style={styles.primaryChipText}>
-                    {t('accounts.local.submitCode', '提交授权码')}
+                    {t('accounts.local.submitCode', 'Submit code')}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -283,7 +343,7 @@ export function LocalAntigravityLoginSheet(props: {
                   onPress={() => void cancel()}
                   style={({ pressed }) => [styles.textButton, pressed && styles.pressed]}
                 >
-                  <Text style={styles.textButtonText}>{t('common.cancel', '取消')}</Text>
+                  <Text style={styles.textButtonText}>{t('common.cancel', 'Cancel')}</Text>
                 </Pressable>
               </View>
             </>

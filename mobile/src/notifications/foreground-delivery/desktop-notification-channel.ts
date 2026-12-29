@@ -15,7 +15,7 @@ export async function ensureDesktopNotificationChannel(): Promise<void> {
   }
   await Notifications.setNotificationChannelAsync(`${DESKTOP_NOTIFICATION_CHANNEL_ID}-silent`, {
     name: isLocalOnlyMode()
-      ? translate('orcam.events.silent', '智能体提醒（静音）')
+      ? translate('orcam.events.silent', 'Agent alerts (silent)')
       : translate('notifications.desktopChannel.silentName', 'Orca silent notifications'),
     importance: Notifications.AndroidImportance.HIGH,
     sound: null,
@@ -23,7 +23,7 @@ export async function ensureDesktopNotificationChannel(): Promise<void> {
   })
   await Notifications.setNotificationChannelAsync(DESKTOP_NOTIFICATION_CHANNEL_ID, {
     name: isLocalOnlyMode()
-      ? translate('orcam.events.name', '智能体提醒')
+      ? translate('orcam.events.name', 'Agent alerts')
       : translate('notifications.desktopChannel.name', 'Desktop Notifications'),
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250],

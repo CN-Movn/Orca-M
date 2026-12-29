@@ -87,7 +87,13 @@ function HomeBotListRowComponent(props: {
         ]
           .filter(Boolean)
           .join(', ')}
-        onPress={ask ? ask.onPress : () => props.onOpen(row, previewPaneKey)}
+        onPress={
+          row.kind === 'bot'
+            ? () => props.onOpen(row)
+            : ask
+              ? ask.onPress
+              : () => props.onOpen(row, previewPaneKey)
+        }
         style={({ pressed }) => [
           styles.row,
           props.nested && { paddingLeft: NESTED_INSET },
@@ -120,7 +126,7 @@ function HomeBotListRowComponent(props: {
                     : t('bots.botsTab.expandChildren', 'Expand sessions')
                 }
                 accessibilityState={{ expanded: props.childrenExpanded === true }}
-                hitSlop={10}
+                hitSlop={{ top: 10, bottom: 10, left: 4, right: 8 }}
                 onPress={(event) => {
                   event.stopPropagation()
                   props.onToggleChildren?.()
@@ -182,6 +188,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
   fill: { flex: 1 },
   age: { ...type.meta, flexShrink: 0, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   childToggle: {
+    marginLeft: 'auto',
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,

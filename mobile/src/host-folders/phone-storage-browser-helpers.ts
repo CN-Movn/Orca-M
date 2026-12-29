@@ -23,11 +23,11 @@ export function baseNameOf(path: string): string {
 
 export function promptPhoneStorageAccess(t: Translate, requestAccess: () => void): void {
   Alert.alert(
-    t('hostFolders.storageAccessTitle', '需要访问手机存储'),
-    t('hostFolders.newFolderNeedsAccess', '请先授予“所有文件访问”权限，再新建文件夹'),
+    t('hostFolders.storageAccessTitle', 'Storage access required'),
+    t('hostFolders.newFolderNeedsAccess', 'Allow access to all files before creating a folder.'),
     [
-      { text: t('common.cancel', '取消'), style: 'cancel' },
-      { text: t('hostFolders.storageAccessAction', '去授权'), onPress: requestAccess }
+      { text: t('common.cancel', 'Cancel'), style: 'cancel' },
+      { text: t('hostFolders.storageAccessAction', 'Grant access'), onPress: requestAccess }
     ]
   )
 }
@@ -38,8 +38,8 @@ export function isPhoneStoragePermissionError(message: string): boolean {
 
 export function phoneStorageQuickPlaces(t: Translate): { path: string; label: string }[] {
   return [
-    { path: '/sdcard/Download', label: t('hostFolders.phoneDownload', '手机下载') },
-    { path: '/sdcard/Documents', label: t('hostFolders.phoneDocuments', '手机文档') },
-    { path: SDCARD_ROOT, label: t('hostFolders.phoneRoot', '手机根目录') }
+    { path: '/sdcard/Download', label: t('hostFolders.phoneDownload', 'Downloads') },
+    { path: '/sdcard/Documents', label: t('hostFolders.phoneDocuments', 'Documents') },
+    { path: SDCARD_ROOT, label: t('hostFolders.phoneRoot', 'Storage root') }
   ]
 }

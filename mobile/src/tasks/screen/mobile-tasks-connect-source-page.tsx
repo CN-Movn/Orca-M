@@ -76,7 +76,7 @@ export function ConnectSourcePage({ model }: { model: ConnectionPresentationMode
             title={PROVIDER_LABELS.gitlab}
             subtitle={t(
               'tasks.connectSource.gitlabHint',
-              'Install glab on your computer and sign in there.'
+              'GitLab requires glab authentication in the local runtime.'
             )}
           />
         ) : null}

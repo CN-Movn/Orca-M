@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import { ensureDesktopNotificationChannel } from './foreground-delivery/desktop-notification-channel'
 import {
   createHostPushSupportCompletion,
@@ -241,6 +242,9 @@ export function attachPushRegistration(
 export async function setRemotePushEnabled(enabled: boolean): Promise<void> {
   consentGeneration++
   await savePushNotificationsEnabled(enabled)
+  if (isLocalOnlyMode()) {
+    return
+  }
   try {
     await mutateRecords((current) => {
       if (!enabled) {
@@ -294,6 +298,9 @@ export async function unregisterPushForRemovedHost(hostId: string): Promise<() =
 
 // Provider token rollover invalidates delivery, so refresh every connected host immediately.
 export function startPushTokenSync(): () => void {
+  if (isLocalOnlyMode()) {
+    return () => {}
+  }
   // Opening or returning to the app resets the iOS icon badge so handled or stale counts clear.
   let stopAppState: (() => void) | undefined
   if (Platform.OS === 'ios') {

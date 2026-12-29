@@ -1,3 +1,4 @@
+import { filterLocalModeHosts } from '../orcam/local-mode-config'
 import type { MobileRelayEndpoint } from '../../../src/shared/remote-runtime/relay/mobile-relay-credential-contract'
 import { HostProfileSchema } from './host-profile'
 import type { HostCatalogEntry, HostProfile, StoredHostProfile } from './host-profile'
@@ -45,12 +46,15 @@ async function commitDeviceToken(hostId: string, token: string): Promise<void> {
 // Cache slow keychain reads per host; invalidate on save/remove.
 const tokenCache = new Map<string, string>()
 
-export const loadHosts = async (): Promise<HostProfile[]> => (await loadHostListSnapshot()).profiles
+export const loadHosts = async (): Promise<HostProfile[]> =>
+  filterLocalModeHosts((await loadHostListSnapshot()).profiles)
 /** The last host list read this launch, or null before the first; for first-frame titles only. */
-export const peekHosts = (): HostProfile[] | null =>
-  hostListLoads.peekSettledHostList()?.profiles ?? null
+export const peekHosts = (): HostProfile[] | null => {
+  const profiles = hostListLoads.peekSettledHostList()?.profiles
+  return profiles ? filterLocalModeHosts(profiles) : null
+}
 export const loadHostCatalog = async (): Promise<HostCatalogEntry[]> =>
-  (await loadHostListSnapshot()).catalog
+  filterLocalModeHosts((await loadHostListSnapshot()).catalog)
 
 async function loadHostListSnapshot(): Promise<hostListLoads.HostListSnapshot> {
   // Wait for full serialized mutations so loads cannot read half-written state.

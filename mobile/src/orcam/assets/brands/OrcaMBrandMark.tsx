@@ -1,3 +1,4 @@
+import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import Svg, { G, Path } from 'react-native-svg'
 import { ORCAM_ASSET_SPEC } from '../spec'
 import { ORCAM_BRANDS, type OrcaMBrandMarkProps } from './brand-marks'
@@ -6,8 +7,10 @@ export function OrcaMBrandMark({
   brand,
   size = 24,
   tone = ORCAM_ASSET_SPEC.brand.defaultTone,
-  dark = false
+  dark: override
 }: OrcaMBrandMarkProps): React.JSX.Element {
+  const scheme = useMobileColorScheme()
+  const dark = override ?? scheme === 'dark'
   const def = ORCAM_BRANDS[brand]
   const color =
     tone === 'subtle'

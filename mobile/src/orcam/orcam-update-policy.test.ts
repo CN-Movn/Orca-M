@@ -99,13 +99,61 @@ describe('Orca-M releases', () => {
     [null, 'current']
   ])('handles %s', async (tag, kind) => {
     vi.stubGlobal('fetch', async (url: string) => {
+      if (url.startsWith('https://github.com/')) {
+        throw new TypeError('HEAD unavailable')
+      }
       expect(url).toBe('https://api.github.com/repos/CN-Movn/Orca-M/releases/latest')
       return tag === null ? new Response(null, { status: 404 }) : Response.json({ tag_name: tag })
     })
     const result = await orcamReleaseSource.check('1.9.0', new AbortController().signal)
     expect(result.kind).toBe(kind)
     if (result.kind === 'available') {
-      expect(result.url).toBe('https://github.com/CN-Movn/Orca-M/releases/tag/v1.10.0')
+      expect(result.url).toBe(
+        'https://github.com/CN-Movn/Orca-M/releases/download/v1.10.0/Orca-M-v1.10.0-arm64-v8a.apk'
+      )
     }
   })
+  it.each(['', '/tag/v1.0.0', '/tag/v2.0.0', '/tag/v2.0.0-beta'])(
+    'resolves redirect %s without API',
+    async (suffix) => {
+      const base = 'https://github.com/CN-Movn/Orca-M/releases'
+      const urls: string[] = []
+      vi.stubGlobal('fetch', async (url: string) => {
+        urls.push(url)
+        return { ok: true, url: base + suffix }
+      })
+      const result = await orcamReleaseSource.check('1.0.0', new AbortController().signal)
+      expect(urls).toEqual([base + '/latest'])
+      expect(result.kind).toBe(suffix === '/tag/v2.0.0' ? 'available' : 'current')
+      if (result.kind === 'available') {
+        expect(isOrcamRelease(result.url)).toBe(true)
+        expect(isOrcamRelease(result.url + '?redirect=evil')).toBe(false)
+        expect(isOrcamRelease(result.url.replace('Orca-M-v2', 'Orca-M-v3'))).toBe(false)
+      }
+    }
+  )
+  it('does not retry a cancelled redirect through the API', async () => {
+    const controller = new AbortController()
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      calls++
+      controller.abort()
+      throw new Error('aborted')
+    })
+    await expect(orcamReleaseSource.check('0.1.0', controller.signal)).rejects.toThrow('aborted')
+    expect(calls).toBe(1)
+  })
+  it.each([{ draft: true }, { prerelease: true }])(
+    'ignores unreleased API responses %j',
+    async (flags) => {
+      vi.stubGlobal('fetch', async (url: string) =>
+        url.startsWith('https://api.')
+          ? Response.json({ ...flags, tag_name: 'v1.1.0' })
+          : new Response(null, { status: 403 })
+      )
+      expect(await orcamReleaseSource.check('0.1.0', new AbortController().signal)).toEqual({
+        kind: 'current'
+      })
+    }
+  )
 })

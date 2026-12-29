@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
   DICTATION_ENGINE_PREFERENCES,
@@ -20,8 +21,9 @@ export async function loadDictationEnginePreference(): Promise<DictationEnginePr
     const raw = await AsyncStorage.getItem(DICTATION_ENGINE_PREFERENCE_KEY)
     // A save during the read wins over what the read found.
     cached ??=
-      DICTATION_ENGINE_PREFERENCES.find((known) => known === raw) ??
-      DEFAULT_DICTATION_ENGINE_PREFERENCE
+      DICTATION_ENGINE_PREFERENCES.find(
+        (known) => known === raw && (!isLocalOnlyMode() || known !== 'computer')
+      ) ?? DEFAULT_DICTATION_ENGINE_PREFERENCE
     return cached
   } catch {
     return DEFAULT_DICTATION_ENGINE_PREFERENCE

@@ -329,12 +329,14 @@ export function selectItemRow(
     )
   }
   const { kind } = descriptor
-  // An unreported effort marks nothing, rather than reading as a confirmed choice.
   const marked =
-    kind.type !== 'select' ||
-    (descriptor.category === 'thought_level' && descriptor.valueSource === 'unknown')
+    kind.type !== 'select'
       ? undefined
-      : (descriptor.fallbackModel ?? kind.currentValue)
+      : descriptor.category === 'thought_level'
+        ? (kind.choices.find((choice) => choice.value === kind.currentValue)?.value ??
+          kind.choices.find((choice) => choice.value.toLowerCase() === 'default')?.value ??
+          kind.reportedValue)
+        : (descriptor.fallbackModel ?? kind.currentValue)
   const copy = mobileSessionOptionChoiceCopy(descriptor, item, t)
   return (
     <ListRow

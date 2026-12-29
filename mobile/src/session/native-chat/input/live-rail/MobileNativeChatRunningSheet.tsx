@@ -135,7 +135,11 @@ function RunningSheetContent(): React.JSX.Element {
         }
         onClose={onClose}
       />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+      >
         {failed.length ? (
           <>
             <SectionHeader first title={t('chat.liveRail.failedSection', 'Failed')} />

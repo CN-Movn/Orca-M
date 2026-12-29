@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { useState, type ReactNode } from 'react'
 import { useHostUpdateToast } from '../../host-update-notice/HostUpdateNotice'
 import {
@@ -234,17 +235,22 @@ export function MobileBotSettingsTab(props: {
         <ConfirmContent
           title={t('bots.settings.deleteTitle', 'Delete {{name}}?', { name: bot.name })}
           message={
-            props.home.folderPath
+            isLocalOnlyMode()
               ? t(
-                  'bots.settings.deleteDetail',
-                  'Its folder stays at {{path}}, with its soul and memory.',
-                  { path: props.home.folderPath }
+                  'orcam.bot.keepFiles',
+                  'Its local files (soul and memory) will stay on this device.'
                 )
-              : t(
-                  'bots.settings.deleteDetailNoPath',
-                  'Its folder stays on {{host}}, with its soul and memory.',
-                  { host: props.hostName }
-                )
+              : props.home.folderPath
+                ? t(
+                    'bots.settings.deleteDetail',
+                    'Its folder stays at {{path}}, with its soul and memory.',
+                    { path: props.home.folderPath }
+                  )
+                : t(
+                    'bots.settings.deleteDetailNoPath',
+                    'Its folder stays on {{host}}, with its soul and memory.',
+                    { host: props.hostName }
+                  )
           }
           confirmLabel={t('bots.settings.deleteConfirm', 'Delete bot')}
           destructive
