@@ -68,6 +68,9 @@ class OrcaMLocalHostModule : Module() {
       controller().refreshAgents()
     }
 
+    AsyncFunction("backgroundEnabled") Coroutine { -> controller().backgroundEnabled() }
+    AsyncFunction("setBackgroundEnabled") Coroutine { enabled: Boolean -> controller().setBackgroundEnabled(enabled) }
+
     AsyncFunction("enqueueAgentInstall") Coroutine { id: String -> controller().installs.enqueue(id) }
     AsyncFunction("cancelAgentInstall") Coroutine { id: String -> controller().installs.cancel(id) }
     AsyncFunction("getAgentInstallQueue") Coroutine { -> controller().installs.snapshot() }

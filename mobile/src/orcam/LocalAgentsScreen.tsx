@@ -1,3 +1,6 @@
+import { requireOptionalNativeModule } from 'expo-modules-core'
+import { useEffect } from 'react'
+import { MobileSwitch } from '../components/controls/MobileSwitch'
 import { useOrcamPreference } from './orcam-preferences'
 import {
   changeInstall,
@@ -329,25 +332,13 @@ export function LocalAgentsScreen() {
           prefKey="keepScreenOn"
           title={t('orcam.agents.keepScreenOn', '保持屏幕常亮')}
         />
-        <PreferenceSwitchRow
-          prefKey="keepAwake"
-          title={t('orcam.agents.keepAwake', '保持后台运行')}
-        />
-        <PreferenceSwitchRow
-          prefKey="autoTrustFolders"
-          title={t('orcam.agents.autoTrust', '自动信任项目文件夹')}
-        />
-        <PreferenceSwitchRow
-          prefKey="autoGenerateTitles"
-          title={t('orcam.agents.autoTitles', '自动生成会话标题')}
-        />
+        <BackgroundSwitch />
         <PreferenceChoiceRow
           prefKey="cliUpdatePolicy"
-          title={t('orcam.agents.cliUpdatePolicy', '智能体自动更新')}
+          title={t('orcam.agents.updateChecks', '检查智能体更新')}
           options={[
             { value: 'off', label: t('orcam.agents.cliUpdateOff', '关闭') },
-            { value: 'remind', label: t('orcam.agents.cliUpdateRemind', '提醒') },
-            { value: 'auto', label: t('orcam.agents.cliUpdateAuto', '自动') }
+            { value: 'remind', label: t('orcam.agents.cliUpdateRemind', '提醒') }
           ]}
         />
       </SettingsSection>
@@ -421,5 +412,48 @@ function InstallRow({ row, ready }: { row: OrcamAgentRow; ready: boolean }) {
           <ActivityIndicator size="small" color={colors.accentBlue} />
         ))}
     </View>
+  )
+}
+
+const background = requireOptionalNativeModule<{
+  backgroundEnabled(): Promise<boolean>
+  setBackgroundEnabled(enabled: boolean): Promise<boolean>
+}>('OrcaMLocalHost')
+function BackgroundSwitch() {
+  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [saving, setSaving] = useState(false)
+  const t = useMobileTranslation()
+  const title = t('orcam.agents.keepAwake', '保持后台运行')
+  useEffect(() => {
+    void background
+      ?.backgroundEnabled?.()
+      .then(setEnabled)
+      .catch(() => setEnabled(null))
+  }, [])
+  if (!background || enabled === null) {
+    return null
+  }
+  return (
+    <ListRow
+      title={title}
+      accessory={
+        <MobileSwitch
+          accessibilityLabel={title}
+          value={enabled}
+          disabled={saving}
+          onValueChange={(next) => {
+            setSaving(true)
+            setEnabled(next)
+            void background
+              .setBackgroundEnabled(next)
+              .catch(() => {
+                setEnabled(!next)
+                Alert.alert('无法更改后台运行设置，请检查通知权限和存储空间')
+              })
+              .finally(() => setSaving(false))
+          }}
+        />
+      }
+    />
   )
 }

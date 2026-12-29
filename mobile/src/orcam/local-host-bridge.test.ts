@@ -515,6 +515,8 @@ describe('OrcaMLocalHost thin host contract integration', () => {
         'restartOrcad',
         'getLogs',
         'refreshAgents',
+        'backgroundEnabled',
+        'setBackgroundEnabled',
         'enqueueAgentInstall',
         'cancelAgentInstall',
         'getAgentInstallQueue',

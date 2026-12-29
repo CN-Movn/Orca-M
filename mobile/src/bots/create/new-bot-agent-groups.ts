@@ -1,3 +1,4 @@
+import { isOrcamInstallableAgent } from '../../orcam/orcam-agent-merge'
 import { BOT_AGENTS, type BotAgent } from '../../../../src/shared/bot-types'
 import type { NewBotAgentChoices } from './new-bot-host-reads'
 
@@ -7,10 +8,6 @@ export type NewBotAgentGroups = {
   unavailable: Partial<Record<BotAgent, string>>
 }
 
-/**
- * The picker always shows the same complete catalog: installed agents first, then every other
- * Orca-supported agent marked not installed, so installing three never hides the rest.
- */
 function isMissingAgent(reason: string | undefined): boolean {
   return reason === 'not-installed' || reason === 'check-failed'
 }
@@ -19,7 +16,7 @@ export function groupNewBotAgents(
   choices: NewBotAgentChoices | null,
   catalog: readonly BotAgent[] = BOT_AGENTS
 ): NewBotAgentGroups {
-  catalog = catalog.filter((id) => ['codex', 'opencode', 'antigravity'].includes(id))
+  catalog = catalog.filter((id) => isOrcamInstallableAgent(id))
   const known = choices && !choices.failed ? choices.agents : []
   // orcad lists install-first agents in `agents` too; its `unavailable` map marks them not-installed.
   const installedSet = new Set<string>(

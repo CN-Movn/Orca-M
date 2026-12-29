@@ -30,7 +30,51 @@ class LocalHostController private constructor(context: Context) {
   private val supervisor = OrcadProcessSupervisor()
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val ensureMutex = Mutex()
-  internal val installs = AgentInstallQueue(scope) { installAgentBinary(it) }
+  internal val installs = AgentInstallQueue(scope) {
+    setInstallActive(true)
+    try {
+      installAgentBinary(it)
+    } finally {
+      setInstallActive(false)
+    }
+  }
+  private val serviceMutex = Mutex()
+  private var installActive = false
+  private val preferences by lazy { appContext.getSharedPreferences("local-host", 0) }
+
+  suspend fun backgroundEnabled(): Boolean = withContext(Dispatchers.IO) {
+    preferences.getBoolean("keepBackground", true)
+  }
+
+  suspend fun setBackgroundEnabled(enabled: Boolean) = withContext(Dispatchers.IO) {
+    serviceMutex.withLock {
+      val previous = backgroundEnabled()
+      syncForeground(enabled)
+      if (!preferences.edit().putBoolean("keepBackground", enabled).commit()) {
+        syncForeground(previous)
+        error("Unable to save background setting")
+      }
+      enabled
+    }
+  }
+
+  private suspend fun setInstallActive(active: Boolean) {
+    serviceMutex.withLock {
+      installActive = active
+      syncForeground(backgroundEnabled())
+    }
+  }
+
+  private fun syncForeground(enabled: Boolean) {
+    if (installActive || enabled) {
+      if (!serviceRequested) {
+        LocalHostForegroundService.start(appContext)
+        serviceRequested = true
+      }
+    } else if (serviceRequested) {
+      stopForegroundService()
+    }
+  }
   private val agentMutex = Mutex()
   private val credentialMutex = Mutex()
   private val crashCounter = AtomicInteger(0)
@@ -369,10 +413,8 @@ class LocalHostController private constructor(context: Context) {
 
   suspend fun refreshAgents(): Map<String, Any?> =
     withContext(Dispatchers.IO) {
-      agentMutex.withLock {
-        refreshAgentsInternal()
-        snapshotMap()
-      }
+      refreshAgentsInternal()
+      snapshotMap()
     }
 
   suspend fun installAgentBinary(agentId: String): Map<String, Any?> {
@@ -503,10 +545,7 @@ class LocalHostController private constructor(context: Context) {
         refreshAgentsInternal()
 
         stateStore.setStartingOrcad(message = if (isRestart) "Restarting orcad" else "Starting orcad")
-        if (!serviceRequested) {
-          LocalHostForegroundService.start(appContext)
-          serviceRequested = true
-        }
+        serviceMutex.withLock { syncForeground(backgroundEnabled()) }
         val started = startOrcadWithAutoRollback(proot, rootfsManager, runtimeSlots, rootfs, runtime)
         val pairing =
           started.readiness.pairing
@@ -701,9 +740,9 @@ class LocalHostController private constructor(context: Context) {
     }
   }
 
-  private fun refreshAgentsInternal() {
+  @Synchronized private fun refreshAgentsInternal() {
     val rootfs = findActiveRootfs()
-    val snapshot = AgentStatusAggregator.aggregate(rootfs = rootfs, updating = updatingAgents.toSet())
+    val snapshot = AgentStatusAggregator.aggregate(rootfs = rootfs, updating = synchronized(updatingAgents) { updatingAgents.toSet() })
     stateStore.setAgents(snapshot)
   }
 

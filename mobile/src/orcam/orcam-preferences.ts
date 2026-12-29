@@ -28,10 +28,7 @@ export type OrcamPreferences = {
 
   // Agents
   keepScreenOn: boolean
-  keepAwake: boolean
-  autoTrustFolders: boolean
-  autoGenerateTitles: boolean
-  cliUpdatePolicy: 'off' | 'remind' | 'auto'
+  cliUpdatePolicy: 'off' | 'remind'
 
   // Bots
   botAskBeforeSwitchAgent: boolean
@@ -113,9 +110,6 @@ export const ORCAM_DEFAULT_PREFERENCES: OrcamPreferences = {
   proxyBypass: 'localhost,127.0.0.1,.internal',
   nodeMirror: '',
   keepScreenOn: false,
-  keepAwake: true,
-  autoTrustFolders: true,
-  autoGenerateTitles: true,
   cliUpdatePolicy: 'remind',
   botAskBeforeSwitchAgent: true,
   botQueueFollowUps: true,
@@ -192,6 +186,9 @@ function sanitizePreferences(raw: unknown): OrcamPreferences {
     ) {
       next[key] = value
     }
+  }
+  if (next.cliUpdatePolicy !== 'off') {
+    next.cliUpdatePolicy = 'remind'
   }
   return next as unknown as OrcamPreferences
 }

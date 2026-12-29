@@ -1,3 +1,8 @@
+import { createInstallSnapshot, type InstallItem } from './install-snapshot'
+import { orderMobileNewTabAgents } from '../session/agent-launch/mobile-new-tab-agent-options'
+import { groupNewBotAgents } from '../bots/create/new-bot-agent-groups'
+import { LOCAL_AGENT_IDS } from './local-host-contract'
+import { BOT_AGENTS } from '../../../src/shared/bot-types'
 import { describe, expect, it } from 'vitest'
 import {
   mergeOrcamAgents,
@@ -73,11 +78,47 @@ describe('agents single source of truth merge', () => {
     expect(planAgentPrimaryAction(opencode)).toEqual({ kind: 'update', agent: 'opencode' })
   })
 
-  it('exposes the expanded installable catalog for both agent families', () => {
+  it('lists only the supported mobile installers', () => {
     const rows = mergeOrcamAgents({ orcad: { installed: [], defaultAgent: null, updates: [] } })
     expect(rows.map((row) => row.id)).toEqual(['codex', 'opencode', 'antigravity'])
     const antigravity = rows.find((row) => row.id === 'antigravity')!
     expect(planAgentPrimaryAction(antigravity)).toEqual({ kind: 'install', agent: 'antigravity' })
     expect(antigravity.accountPath).toContain('agent=antigravity')
   })
+})
+
+it('keeps newer native progress across unsubscribe and a delayed foreground snapshot', () => {
+  const store = createInstallSnapshot()
+  const item: InstallItem = {
+    agentId: 'codex',
+    status: 'downloading',
+    downloadedBytes: 2,
+    totalBytes: 10,
+    progress: 0.2,
+    queuePosition: 0,
+    errorMessage: null
+  }
+  const observed: number[] = []
+  const listen = () => observed.push(store.get().revision)
+  const leave = store.subscribe(listen)
+  store.receive({ revision: 3, items: [item] })
+  leave()
+  store.receive({ revision: 5, items: [{ ...item, downloadedBytes: 8, progress: 0.8 }] })
+  const close = store.subscribe(listen)
+  store.receive({ revision: 4, items: [] })
+  store.receive({ revision: 5, items: [] })
+  expect(store.get().items[0]?.progress).toBe(0.8)
+  store.receive({ revision: 6, items: [{ ...item, status: 'installed', progress: 1 }] })
+  close()
+  expect(observed).toEqual([3, 6])
+})
+it('filters legacy defaults and every host agent across installation, bots and tabs', () => {
+  const all = [...BOT_AGENTS]
+  const expected = ['antigravity', 'codex', 'opencode']
+  expect([...LOCAL_AGENT_IDS].sort()).toEqual(expected)
+  expect(groupNewBotAgents({ agents: all }).installed.sort()).toEqual(expected)
+  expect(orderMobileNewTabAgents('claude', all).sort()).toEqual(expected)
+  const rows = mergeOrcamAgents({ orcad: { installed: all, defaultAgent: 'claude', updates: [] } })
+  expect(rows.map((row) => row.id).sort()).toEqual(expected)
+  expect(rows.filter((row) => row.isDefault).map((row) => row.id)).toEqual(['codex'])
 })

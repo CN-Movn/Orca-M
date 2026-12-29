@@ -1,9 +1,12 @@
+import { useRouter } from 'expo-router'
+import { groupNewBotAgents } from '../create/new-bot-agent-groups'
+import { isOrcamInstallableAgent } from '../../orcam/orcam-agent-merge'
 // Agent and model: the agents this bot's computer can run; switching asks first
 // because it changes the bot's Home Chat and default agent for new work.
 import { useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { RotateCcw } from 'lucide-react-native'
-import { isBotAgent, type BotAgent } from '../../../../src/shared/bot-types'
+import type { BotAgent } from '../../../../src/shared/bot-types'
 import {
   botLaunchFromChoices,
   botLaunchWithPicks,
@@ -48,9 +51,8 @@ export function MobileBotAgentPage(props: {
   const t = useMobileTranslation()
   const { bot } = props
   const read = useNewBotAgentChoices(props.client)
-  // The host's `agents` also has ones it would install first; as on desktop, those show only when none is ready.
-  const ready = read?.agents.filter((agent) => read.unavailable?.[agent] === undefined)
-  const choices = ready?.length ? ready : (read?.agents ?? null)
+  const router = useRouter()
+  const groups = groupNewBotAgents(read)
   const [switching, setSwitching] = useState<BotAgent | null>(null)
   const [picking, setPicking] = useState<'model' | 'effort' | null>(null)
   const [legacyToggled, setLegacyToggled] = useState<boolean | null>(null)
@@ -167,12 +169,7 @@ export function MobileBotAgentPage(props: {
         />
       )
     }
-    // The current agent stays listed while the computer answers, and if it no longer offers it.
-    const current = isBotAgent(bot.agent) ? [bot.agent] : []
-    const agents: readonly BotAgent[] =
-      choices && current.every((agent) => choices.includes(agent))
-        ? choices
-        : [...current, ...(choices ?? []).filter((agent) => agent !== bot.agent)]
+    const agents = groups.installed.filter((id) => !read?.unavailable?.[id])
     return (
       <>
         <SheetHeader
@@ -196,7 +193,20 @@ export function MobileBotAgentPage(props: {
             />
           ))}
         </SettingsSection>
-        {modelChoices && modelChoices.models.length > 0 ? (
+        {read && !read.failed && groups.uninstalled.length > 0 ? (
+          <SettingsSection title={t('bots.new.uninstalledAgents', '未安装')}>
+            {groups.uninstalled.map((agent) => (
+              <DrillRow
+                key={agent}
+                label={botAgentLabel(agent)}
+                value={t('orcam.agents.install', '安装')}
+                disabled={props.disabled}
+                onPress={() => router.push('/orcam-agents')}
+              />
+            ))}
+          </SettingsSection>
+        ) : null}
+        {isOrcamInstallableAgent(bot.agent) && modelChoices && modelChoices.models.length > 0 ? (
           <SettingsSection
             title={botAgentLabel(bot.agent)}
             footer={

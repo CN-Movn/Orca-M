@@ -41,7 +41,7 @@ export function MobileHostAccountSignInSheet(props: {
 }) {
   const t = useMobileTranslation()
   const { target, view } = props
-  const shown: HostAccountSignInProvider = target?.provider ?? 'claude'
+  const shown: HostAccountSignInProvider = target?.provider ?? 'codex'
   const status = view.kind === 'running' ? view.status : null
   const prompt =
     status?.phase === 'waiting' || status?.phase === 'verifying' ? status.prompt : undefined
