@@ -192,6 +192,9 @@ export type OrcaMLocalHostModule = {
   getInstalledBinaries(): Promise<OrcaMLocalHostInstalledBinary[]>
   /** @deprecated alias of installAgentBinary kept for R1 callers. */
   installOrUpdateAgent(agentId: OrcaMLocalHostAgentId): Promise<OrcaMLocalHostState>
+  listLocalArtifacts(
+    workspaces: string[]
+  ): Promise<{ path: string; name: string; folder: string }[]>
   getStoragePaths(): Promise<OrcaMLocalHostStoragePaths>
   getPhoneStorageAccess(): Promise<OrcaMLocalHostPhoneStorageAccess>
   openPhoneStorageSettings(): Promise<void>

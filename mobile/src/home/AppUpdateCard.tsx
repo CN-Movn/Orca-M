@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import { ArrowUpFromLine, X } from 'lucide-react-native'
 import { Pressable, Text, View } from 'react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -13,18 +14,24 @@ export function AppUpdateCard(props: {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
-  const title = t('home.appUpdateCard.title', 'Orca {{version}} is available', {
-    version: props.version
-  })
+  const title = isLocalOnlyMode()
+    ? t('orcam.release.available', 'Orca-M v{{version}} 已可用', { version: props.version })
+    : t('home.appUpdateCard.title', 'Orca {{version}} is available', {
+        version: props.version
+      })
   return (
     <View style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t(
-          'home.appUpdateCard.updateAccessibilityLabel',
-          'Orca {{version}} is available, tap to update',
-          { version: props.version }
-        )}
+        accessibilityLabel={
+          isLocalOnlyMode()
+            ? title
+            : t(
+                'home.appUpdateCard.updateAccessibilityLabel',
+                'Orca {{version}} is available, tap to update',
+                { version: props.version }
+              )
+        }
         style={({ pressed }) => [styles.cardMain, pressed && styles.cardPressed]}
         onPress={props.onPress}
       >

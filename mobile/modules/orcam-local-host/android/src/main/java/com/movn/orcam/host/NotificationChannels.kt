@@ -21,8 +21,8 @@ object NotificationChannels {
   val LOCAL_HOST_SPEC =
     NotificationChannelSpec(
       id = LOCAL_HOST_CHANNEL_ID,
-      name = "Orca-M local host",
-      description = "Keeps the local Orca runtime and its agent CLIs running.",
+      name = if (java.util.Locale.getDefault().language == "zh") "Orca-M 本机引擎" else "Orca-M Local Engine",
+      description = if (java.util.Locale.getDefault().language == "zh") "保持本机引擎运行" else "Keeps the local engine running.",
       importance = NotificationManager.IMPORTANCE_LOW,
       showBadge = false,
       sound = false,

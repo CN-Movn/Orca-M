@@ -165,6 +165,25 @@ class LocalHostController private constructor(context: Context) {
 
   fun snapshotMap(): Map<String, Any?> = snapshot().toMap()
 
+  suspend fun localArtifacts(workspaces: List<String>) = withContext(Dispatchers.IO) {
+    val external = File(externalStorageRoot()).canonicalFile
+    val roots = mutableListOf(File(storage.orcadDataDir, "artifacts"), File(storage.orcadDataDir, "bots"))
+    findActiveRootfs()?.let {
+      roots.add(File(it, "root/.orca/bots"))
+      roots.add(File(it, "root/.orca/artifacts"))
+      roots.add(File(it, "workspace"))
+    }
+    for (path in workspaces) {
+      val candidate = when {
+        path.startsWith("/sdcard/") -> File(external, path.removePrefix("/sdcard/"))
+        path.startsWith(external.path + "/") -> File(path)
+        else -> continue
+      }
+      if (candidate.canonicalPath.startsWith(external.path + "/")) roots.add(candidate)
+    }
+    LocalArtifacts.list(roots)
+  }
+
   fun storagePaths(): Map<String, String> {
     storage.ensureBaseDirectories()
     return storage.storagePathsMap()

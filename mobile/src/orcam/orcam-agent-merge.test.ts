@@ -1,3 +1,6 @@
+import { BotCreate } from '../../../src/shared/rpc-contract/bots-lifecycle-params'
+import { botLaunchSeedOptions } from '../../../src/shared/bots/chats/bot-launch'
+import { newBotLaunch } from '../bots/create/new-bot-launch'
 import { createInstallSnapshot, type InstallItem } from './install-snapshot'
 import { orderMobileNewTabAgents } from '../session/agent-launch/mobile-new-tab-agent-options'
 import { groupNewBotAgents } from '../bots/create/new-bot-agent-groups'
@@ -121,4 +124,32 @@ it('filters legacy defaults and every host agent across installation, bots and t
   const rows = mergeOrcamAgents({ orcad: { installed: all, defaultAgent: 'claude', updates: [] } })
   expect(rows.map((row) => row.id).sort()).toEqual(expected)
   expect(rows.filter((row) => row.isDefault).map((row) => row.id)).toEqual(['codex'])
+})
+
+describe('new bot launch', () => {
+  const pick = { agent: 'codex', model: 'gpt-5', effort: 'high' }
+  const catalog = {
+    modelId: 'gpt-5',
+    models: [{ id: 'gpt-5' }],
+    effort: { option: { kind: { choices: [{ value: 'high' }] } } }
+  }
+  it('seeds the first conversation through the create contract', () => {
+    const bot = BotCreate.parse({
+      name: 'Bot',
+      agent: 'codex',
+      ...newBotLaunch('codex', pick, catalog)
+    })
+    expect(bot.agent).toBe('codex')
+    expect(botLaunchSeedOptions(bot.launch)).toEqual({ model: 'gpt-5', effort: 'high' })
+  })
+  it('drops stale agent, model and effort selections', () => {
+    for (const agent of ['opencode', 'antigravity']) {
+      expect(newBotLaunch(agent, pick, catalog)).toEqual({})
+    }
+    expect(newBotLaunch('codex', pick, { ...catalog, models: [] })).toEqual({})
+    expect(newBotLaunch('codex', pick, { ...catalog, effort: undefined })).toEqual({
+      launch: { model: 'gpt-5' }
+    })
+    expect(newBotLaunch('codex', { agent: 'codex' }, catalog)).toEqual({})
+  })
 })

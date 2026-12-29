@@ -460,7 +460,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     justifyContent: 'center'
   },
   permissionButtonText: { fontSize: 13, fontWeight: '600', color: colors.bgBase },
-  list: { flex: 1 },
+  list: { flex: 1, marginTop: spacing.md },
   group: {
     flexGrow: 0,
     flexShrink: 1,

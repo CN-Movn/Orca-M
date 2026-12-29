@@ -19,16 +19,21 @@ export type AppUpdateState = {
   readonly available: KnownAppUpdate | null
   readonly dismissedVersion: string | null
   readonly checking: boolean
+  readonly offerOnHome?: boolean
 }
 
 /** The update home should offer: dismissal hides only the version that was dismissed. */
 export function undismissedAppUpdate(state: AppUpdateState): KnownAppUpdate | null {
-  return state.available && state.available.version !== state.dismissedVersion
+  return state.offerOnHome !== false &&
+    state.available &&
+    state.available.version !== state.dismissedVersion
     ? state.available
     : null
 }
 
 export type AppUpdateCheckerDeps = {
+  interval?: () => number
+  subscribePolicy?: (listener: () => void) => () => void
   source: AppUpdateSource | null
   installedVersion: string | null
   now: () => number
@@ -41,12 +46,14 @@ export type AppUpdateCheckerDeps = {
 }
 
 export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
+  const interval = deps.interval ?? (() => APP_UPDATE_CHECK_INTERVAL_MS)
   let prefs = EMPTY_APP_UPDATE_PREFERENCES
   let loaded: Promise<void> | null = null
   let inFlight: Promise<AppUpdateCheckOutcome> | null = null
   let nextDueAt = 0
   let timer: TimerHandle | null = null
   let activeStarts = 0
+  let offerOnHome = !deps.interval
   let snapshot = buildSnapshot()
   const listeners = createListenerSet()
 
@@ -64,6 +71,7 @@ export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
       lastCheckedAt: prefs.lastCheckedAt,
       available,
       dismissedVersion: prefs.dismissedVersion,
+      offerOnHome,
       checking: inFlight !== null
     }
   }
@@ -83,7 +91,7 @@ export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
   function schedule(dueAt: number): void {
     nextDueAt = dueAt
     clearScheduled()
-    if (activeStarts > 0) {
+    if (activeStarts > 0 && Number.isFinite(dueAt) && Number.isFinite(interval())) {
       timer = deps.setTimer(
         () => {
           timer = null
@@ -103,8 +111,7 @@ export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
       prefs = stored
       // A stored check time ahead of the clock (clock since corrected) would defer the next check.
       const checkedAt = stored.lastCheckedAt
-      nextDueAt =
-        checkedAt === null || checkedAt > deps.now() ? 0 : checkedAt + APP_UPDATE_CHECK_INTERVAL_MS
+      nextDueAt = checkedAt === null || checkedAt > deps.now() ? 0 : checkedAt + interval()
       publish()
     })
     return loaded
@@ -112,7 +119,12 @@ export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
 
   function runIfDue(): void {
     void ensureLoaded().then(() => {
-      if (activeStarts > 0 && inFlight === null && deps.now() >= nextDueAt) {
+      if (
+        activeStarts > 0 &&
+        inFlight === null &&
+        Number.isFinite(interval()) &&
+        deps.now() >= nextDueAt
+      ) {
         void checkNow()
       }
     })
@@ -131,8 +143,9 @@ export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
       const checkedAt = deps.now()
       const latest =
         result.kind === 'available' ? { version: result.version, url: result.url } : null
+      offerOnHome = !deps.interval || (Number.isFinite(interval()) && checkedAt >= nextDueAt)
       prefs = { ...prefs, lastCheckedAt: checkedAt, latest }
-      schedule(checkedAt + APP_UPDATE_CHECK_INTERVAL_MS)
+      schedule(checkedAt + interval())
       await deps.saveCheck(checkedAt, latest).catch(() => {})
       return latest ? 'available' : 'up-to-date'
     } catch {
@@ -164,6 +177,12 @@ export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
     let active = true
     activeStarts += 1
     const unsubscribe = deps.subscribeForeground(runIfDue)
+    const stopPolicy = deps.subscribePolicy?.(() => {
+      offerOnHome = false
+      const last = prefs.lastCheckedAt
+      schedule(last === null || last > deps.now() ? 0 : last + interval())
+      publish()
+    })
     void ensureLoaded().then(() => {
       if (active && inFlight === null) {
         schedule(nextDueAt)
@@ -175,6 +194,7 @@ export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
       }
       active = false
       activeStarts -= 1
+      stopPolicy?.()
       unsubscribe()
       if (activeStarts === 0) {
         clearScheduled()

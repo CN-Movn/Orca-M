@@ -99,19 +99,21 @@ class LocalHostForegroundService : Service() {
           PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
       }
+    val zh = resources.configuration.locales[0].language == "zh"
     val text =
       when (state.phase) {
-        LocalHostPhase.UNINITIALIZED -> "Local host idle"
-        LocalHostPhase.INSTALLING_RUNTIME -> state.message ?: "Preparing local runtime"
-        LocalHostPhase.STARTING_ORCAD -> state.message ?: "Starting orcad"
-        LocalHostPhase.READY -> "orcad is running"
-        LocalHostPhase.STOPPING -> state.message ?: "Stopping"
-        LocalHostPhase.ERROR -> state.errorMessage ?: "Local runtime error"
+        LocalHostPhase.UNINITIALIZED -> if (zh) "待机" else "Idle"
+        LocalHostPhase.INSTALLING_RUNTIME -> if (zh) "准备中" else "Preparing"
+        LocalHostPhase.STARTING_ORCAD -> if (zh) "启动中" else "Starting"
+        LocalHostPhase.READY -> if (zh) "运行中" else "Running"
+        LocalHostPhase.STOPPING -> if (zh) "停止中" else "Stopping"
+        LocalHostPhase.ERROR -> if (zh) "运行异常" else "Engine error"
       }
     val builder =
       NotificationCompat.Builder(this, NotificationChannels.LOCAL_HOST_CHANNEL_ID)
         .setSmallIcon(android.R.drawable.stat_notify_sync)
-        .setContentTitle("Orca-M local host")
+        .setGroup("orcam_local_service_group")
+        .setContentTitle(if (zh) "Orca-M 本机引擎" else "Orca-M Local Engine")
         .setContentText(text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)

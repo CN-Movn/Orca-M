@@ -1,3 +1,10 @@
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
+import { isOrcamRelease, orcamReleaseSource, updateInterval } from '../orcam/orcam-update-policy'
+import {
+  getOrcamPreference,
+  hydrateOrcamPreferences,
+  subscribeOrcamPreferences
+} from '../orcam/orcam-preferences'
 import Constants from 'expo-constants'
 import * as Linking from 'expo-linking'
 import { useSyncExternalStore } from 'react'
@@ -22,7 +29,9 @@ export const installedAppVersion: string | null = Constants.expoConfig?.version 
 
 /** The GitHub APK's package. Orca moved to Google Play as dev.orca.app, so this app gets no more updates. */
 export const isRetiredGithubAndroidApp =
-  Platform.OS === 'android' && Constants.expoConfig?.android?.package === 'com.stably.orca.mobile'
+  !isLocalOnlyMode() &&
+  Platform.OS === 'android' &&
+  Constants.expoConfig?.android?.package === 'com.stably.orca.mobile'
 
 /** Play delivers this install's updates and forbids other update channels. */
 export const isGooglePlayInstall =
@@ -30,6 +39,9 @@ export const isGooglePlayInstall =
 
 /** The channel that installed this binary. */
 function resolveAppUpdateSource(): AppUpdateSource | null {
+  if (isLocalOnlyMode()) {
+    return orcamReleaseSource
+  }
   if (Platform.OS === 'android') {
     if (isGooglePlayInstall) {
       return null
@@ -64,7 +76,30 @@ export const appUpdateChecker = createAppUpdateChecker({
     })
     return () => subscription.remove()
   },
-  loadPreferences: loadAppUpdatePreferences,
+  ...(isLocalOnlyMode()
+    ? {
+        interval: () => updateInterval(getOrcamPreference('updateCheckPolicy')),
+        subscribePolicy: (listener: () => void) => {
+          let previous = getOrcamPreference('updateCheckPolicy')
+          return subscribeOrcamPreferences(() => {
+            const next = getOrcamPreference('updateCheckPolicy')
+            if (next !== previous) {
+              previous = next
+              listener()
+            }
+          })
+        }
+      }
+    : {}),
+  loadPreferences: async () => {
+    if (isLocalOnlyMode()) {
+      await hydrateOrcamPreferences()
+    }
+    const prefs = await loadAppUpdatePreferences()
+    return isLocalOnlyMode() && prefs.latest && !isOrcamRelease(prefs.latest.url)
+      ? { latest: null, dismissedVersion: null, lastCheckedAt: null }
+      : prefs
+  },
   saveCheck: saveAppUpdateCheck,
   saveDismissedVersion: saveDismissedAppUpdateVersion
 })

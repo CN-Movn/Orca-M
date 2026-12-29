@@ -91,6 +91,10 @@ class OrcaMLocalHostModule : Module() {
       controller().installOrUpdateAgent(agentId)
     }
 
+    AsyncFunction("listLocalArtifacts") Coroutine { workspaces: List<String> ->
+      controller().localArtifacts(workspaces)
+    }
+
     AsyncFunction("getStoragePaths") Coroutine { ->
       controller().storagePaths()
     }

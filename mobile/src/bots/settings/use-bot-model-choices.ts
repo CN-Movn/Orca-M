@@ -195,7 +195,7 @@ export function useHostTargetModelChoices(
 export function useBotModelChoices(
   client: RpcClient | null,
   online: boolean,
-  bot: { agent: string; folderWorkspaceId: string; launch?: BotLaunch }
+  bot: { agent: string; folderWorkspaceId?: string; launch?: BotLaunch }
 ): BotModelChoices | null {
   const { agent, folderWorkspaceId } = bot
   const canDiscoverEfforts = useOptionalRouteCapability(
@@ -203,10 +203,10 @@ export function useBotModelChoices(
   )
   const host = useHostTargetModelChoices(client, online, {
     agent,
-    worktree: `id:${folderWorkspaceKey(folderWorkspaceId)}`,
+    worktree: folderWorkspaceId ? `id:${folderWorkspaceKey(folderWorkspaceId)}` : undefined,
     scopeKey: `${agent}\n${folderWorkspaceId}`,
     pickedModel: bot.launch?.model,
-    supportsEffortDiscovery: canDiscoverEfforts
+    supportsEffortDiscovery: !folderWorkspaceId || canDiscoverEfforts
   })
   if (!host || !isTuiAgent(agent)) {
     return null

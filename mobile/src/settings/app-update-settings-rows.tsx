@@ -1,3 +1,5 @@
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
+import { PreferenceChoiceRow } from '../orcam/orcam-host-settings'
 import { ArrowUpRight } from 'lucide-react-native'
 import { ListRow } from '../components/list/ListGroup'
 import type { Translate } from '../i18n/mobile-i18n'
@@ -84,12 +86,30 @@ export function AppUpdateSettingsRows(props: {
   }
   return (
     <SettingsSection>
+      {isLocalOnlyMode() ? (
+        <PreferenceChoiceRow
+          prefKey="updateCheckPolicy"
+          title={t('orcam.release.frequency', '更新提醒')}
+          options={[
+            { value: 'daily', label: t('orcam.release.daily', '每天（1 天）') },
+            { value: 'three-days', label: t('orcam.release.three', '每 3 天') },
+            { value: 'weekly', label: t('orcam.release.week', '每 7 天') },
+            { value: 'never', label: t('orcam.release.never', '从不') }
+          ]}
+        />
+      ) : null}
       {available ? (
         <ListRow
           key="update"
-          title={t('settings.appUpdateSettingsRows.updateToVersion', 'Update to Orca {{version}}', {
-            version: available.version
-          })}
+          title={
+            isLocalOnlyMode()
+              ? t('orcam.release.available', 'Orca-M v{{version}} 已可用', {
+                  version: available.version
+                })
+              : t('settings.appUpdateSettingsRows.updateToVersion', 'Update to Orca {{version}}', {
+                  version: available.version
+                })
+          }
           // Opens the store, so it ends in ↗ like Settings' other rows that leave the app.
           accessory={<ArrowUpRight size={15} color={colors.textMuted} strokeWidth={2.2} />}
           onPress={() => onUpdate(available.url)}

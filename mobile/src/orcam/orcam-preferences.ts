@@ -65,8 +65,7 @@ export type OrcamPreferences = {
   diagnosticsReviewBeforeShare: boolean
 
   // Updates
-  updateCheckPolicy: 'daily' | 'every-launch'
-  updateCheckLastAt: number
+  updateCheckPolicy: 'daily' | 'three-days' | 'weekly' | 'never'
 
   // Project settings hub local values
   projectDisplayName: string
@@ -136,7 +135,6 @@ export const ORCAM_DEFAULT_PREFERENCES: OrcamPreferences = {
   sessionSearchOpenInSidebar: false,
   diagnosticsReviewBeforeShare: true,
   updateCheckPolicy: 'daily',
-  updateCheckLastAt: 0,
   projectDisplayName: 'Orca-M',
   projectIconColor: '',
   projectHideFromSidebar: false,
@@ -186,6 +184,9 @@ function sanitizePreferences(raw: unknown): OrcamPreferences {
     ) {
       next[key] = value
     }
+  }
+  if (!['daily', 'three-days', 'weekly', 'never'].includes(String(next.updateCheckPolicy))) {
+    next.updateCheckPolicy = 'daily'
   }
   if (next.cliUpdatePolicy !== 'off') {
     next.cliUpdatePolicy = 'remind'

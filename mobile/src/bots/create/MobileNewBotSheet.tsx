@@ -1,5 +1,7 @@
+import { useNewBotPhoto } from './use-new-bot-photo'
+import { useNewBotLaunch } from './use-new-bot-launch'
 import { useState } from 'react'
-import { Alert, View } from 'react-native'
+import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { BottomDrawerModalHost } from '../../components/bottom-drawer/bottom-drawer-modal-host'
@@ -9,8 +11,6 @@ import { ListGroup } from '../../components/list/ListGroup'
 import { MobileBotFormHeader } from '../core/MobileBotFormHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { triggerError, triggerSuccess } from '../../platform/haptics/haptics'
-import { ImageLibraryPermissionError } from '../../platform/media-picking/media-picker-contract'
-import { useMediaPicker } from '../../platform/media-picking/media-picker'
 import { SettingsNote } from '../../settings/settings-screen-frame'
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -39,7 +39,6 @@ import { sendBotCreate } from '../core/send-bot-create'
 import type { ListedBot, PhoneBot } from '../core/host-bots-operations'
 import type { NewBotComputer } from './new-bot-computers'
 import { groupFieldStylesSheet } from '../../components/composer-input/composer-input-styles'
-import { BotAvatarPhotoError, botAvatarPngFromPhoto } from '../avatars/bot-avatar-photo'
 import {
   choiceToAvatarFields,
   previewOfAvatarChoice,
@@ -49,7 +48,6 @@ import {
 import { MobileNewBotAvatarSheet } from './MobileNewBotAvatarSheet'
 import {
   newBotComputerNote,
-  NewBotAgentRow,
   NewBotAskedAgentNote,
   keptAgent,
   type NewBotSeed,
@@ -112,8 +110,6 @@ function NewBotForm(props: NewBotSheetProps) {
   const [computerId, setComputerId] = useState(props.computerId)
   // The owner's own pick; until then the seed's agent (`keptAgent`).
   const [picked, setPicked] = useState<BotAgent | undefined>()
-  const picker = useMediaPicker()
-  const [photoBusy, setPhotoBusy] = useState(false)
   const [draftAvatarChoice, setDraftAvatarChoice] = useState<BotAvatarChoice>(() => {
     const seedMascot =
       seed?.proposal.mascot && isBotMascotId(seed.proposal.mascot) ? seed.proposal.mascot : null
@@ -139,35 +135,16 @@ function NewBotForm(props: NewBotSheetProps) {
     }
   }
   const avatarPreview = previewOfAvatarChoice(avatarChoice)
-  const [picking, setPicking] = useState<'template' | 'computer' | 'agent' | 'avatar' | null>(null)
+  const [picking, setPicking] = useState<
+    'template' | 'computer' | 'agent' | 'avatar' | 'model' | 'effort' | null
+  >(null)
   // While the computer makes the bot the form stays as it is, as the desktop dialog does.
   const pick = (next: 'template' | 'computer' | 'agent' | 'avatar') => {
     if (!creating) {
       setPicking(next)
     }
   }
-  const choosePhoto = async () => {
-    setPhotoBusy(true)
-    try {
-      const picked = await picker.pickImage('library')
-      if (!picked) {
-        return
-      }
-      const png = await botAvatarPngFromPhoto(picked)
-      setAvatarChoice({ kind: 'photo', png })
-    } catch (reason) {
-      Alert.alert(
-        t('bots.photo.pickFailed', '无法读取图片'),
-        reason instanceof BotAvatarPhotoError
-          ? reason.message
-          : reason instanceof ImageLibraryPermissionError
-            ? t('bots.picture.permissionDenied', '需要相册权限才能选择图片')
-            : t('bots.picture.unreadable', '无法读取该图片，请尝试 PNG 或 JPEG')
-      )
-    } finally {
-      setPhotoBusy(false)
-    }
-  }
+  const { choosePhoto, photoBusy } = useNewBotPhoto(setAvatarChoice)
   // Import from another app stays under the computer and agent pickers it opens.
   const [importing, setImporting] = useState(false)
   // From a link stays under the computer and agent pickers it opens.
@@ -190,6 +167,16 @@ function NewBotForm(props: NewBotSheetProps) {
   const selectedAgent =
     [kept, answer?.defaultAgent].find((id) => id && choices?.includes(id)) ?? choices?.[0] ?? null
   const agent = selectedAgent ?? 'codex'
+  const launch = useNewBotLaunch(
+    client,
+    props.visible,
+    selectedAgent,
+    client !== null && answer === null,
+    creating,
+    picking,
+    setPicked,
+    setPicking
+  )
   const otherAccount = useOtherOrcaAccount(
     computer?.hostId.startsWith('runtime:') ? client : null,
     computer ? props.pairedClientFor(computer.id) : null
@@ -231,6 +218,7 @@ function NewBotForm(props: NewBotSheetProps) {
                   ...(fields.avatar !== null ? { avatar: fields.avatar } : {}),
                   ...(fields.avatarColor ? { avatarColor: fields.avatarColor } : {}),
                   ...(fields.avatarOutfit ? { avatarOutfit: fields.avatarOutfit } : {}),
+                  ...launch.setup,
                   importFrom: imported.importFrom
                 }
               : {
@@ -247,6 +235,7 @@ function NewBotForm(props: NewBotSheetProps) {
                   ...(fields.avatar !== null ? { avatar: fields.avatar } : {}),
                   ...(fields.avatarColor ? { avatarColor: fields.avatarColor } : {}),
                   ...(fields.avatarOutfit ? { avatarOutfit: fields.avatarOutfit } : {}),
+                  ...launch.setup,
                   ...(seed?.takingOver ? { takingOver: true as const } : {})
                 })
           })
@@ -313,13 +302,7 @@ function NewBotForm(props: NewBotSheetProps) {
           />
         ]
       : []),
-    <NewBotAgentRow
-      key="agent"
-      agent={agentsReady ? selectedAgent : null}
-      loading={client !== null && answer === null}
-      busy={creating}
-      onPick={() => pick('agent')}
-    />
+    ...launch.rows
   ]
   const note =
     computer?.refusal ??
@@ -375,12 +358,13 @@ function NewBotForm(props: NewBotSheetProps) {
         }}
         onClose={() => setPicking(null)}
       />
+      {launch.modal}
       <NewBotAgentSheet
         visible={props.visible && picking === 'agent'}
         hostLabel={computer?.label ?? ''}
         groups={groups}
         chosen={selectedAgent}
-        onPick={setPicked}
+        onPick={launch.changeAgent}
         onManageAgents={() => {
           props.onClose()
           router.push('/orcam-agents')

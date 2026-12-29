@@ -588,6 +588,7 @@ describe('OrcaMLocalHost thin host contract integration', () => {
         'uninstallAgentBinary',
         'getInstalledBinaries',
         'installOrUpdateAgent',
+        'listLocalArtifacts',
         'getStoragePaths',
         'getPhoneStorageAccess',
         'openPhoneStorageSettings',
