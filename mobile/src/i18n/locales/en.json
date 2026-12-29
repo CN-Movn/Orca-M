@@ -177,6 +177,7 @@
     },
     "settings": {
       "bots": {
+        "title": "Bots",
         "enabled": "Enable bots",
         "followUps": "Queue follow-ups while a bot is working",
         "queue": "Queue until done",
@@ -239,6 +240,7 @@
         "auto": "Automatic",
         "on": "On",
         "keybindings": "Editor keybindings",
+        "keybindingsDefault": "Default",
         "inlineBlame": "Inline Git blame",
         "diffView": "Default diff view",
         "diffInline": "Inline",

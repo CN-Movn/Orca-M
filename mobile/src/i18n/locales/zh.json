@@ -177,6 +177,7 @@
     },
     "settings": {
       "bots": {
+        "title": "Bots",
         "enabled": "启用 Bots",
         "followUps": "Bot 工作时排队跟进",
         "queue": "排队等待完成后处理",
@@ -239,6 +240,7 @@
         "auto": "自动",
         "on": "开启",
         "keybindings": "编辑器按键",
+        "keybindingsDefault": "默认",
         "inlineBlame": "行内 Git Blame",
         "diffView": "默认 Diff 视图",
         "diffInline": "单列 Inline",
