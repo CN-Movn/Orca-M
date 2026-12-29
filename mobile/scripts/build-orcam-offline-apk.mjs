@@ -12,11 +12,12 @@ import {
   linkSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   statSync,
   writeFileSync
 } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const repoRoot = resolve(import.meta.dirname, '../..')
@@ -73,7 +74,9 @@ function parseCliArgs(argv) {
       index += 1
       return value
     }
-    if (arg === '--abi') {
+    if (arg === '--require-release-signing') {
+      options.requireSigning = true
+    } else if (arg === '--abi') {
       options.abi = next()
     } else if (arg === '--bundle-dir') {
       options.bundleDir = resolve(next())
@@ -95,6 +98,7 @@ function parseCliArgs(argv) {
 function usage() {
   return [
     'Usage: build-orcam-offline-apk.mjs --abi arm64-v8a|x86_64 [options]',
+    '  --require-release-signing  fail if the release key is missing',
     '  --bundle-dir <dir>      offline Debian bundle (default .local/artifacts/offline-debian/<abi>)',
     '  --orcad-archive <file>  orcad tarball for the ABI (default .local/artifacts/orcam-orcad-linux-<target>-glibc.tar.gz)',
     '  --orcad-manifest <file> manifest source (default .local/artifacts/orcad-artifact-manifest.json)',
@@ -102,13 +106,13 @@ function usage() {
   ].join('\n')
 }
 
-function prepareAssets({ abi, config, bundleDir, orcadManifestPath, assetsDir }) {
+function prepareAssets({ abi, config, bundleDir, orcadManifestPath, orcadArchive, assetsDir }) {
   const manifest = JSON.parse(readFileSync(orcadManifestPath, 'utf8'))
   const target = manifest.targets?.[config.target]
   if (!target) {
     throw new Error(`orcad manifest has no target ${config.target}`)
   }
-  const orcadSource = join(artifactsRoot, target.filename)
+  const orcadSource = orcadArchive ?? join(artifactsRoot, target.filename)
   assertFile(orcadSource, `orcad archive for ${config.target}`)
   const orcadSize = statSync(orcadSource).size
   if (orcadSize !== target.sizeBytes) {
@@ -244,6 +248,32 @@ allprojects { project ->
   writeFileSync(path, contents)
 }
 
+export function verifyApk(apk) {
+  const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT
+  if (!sdk) throw new Error('Set ANDROID_HOME to an Android SDK with Build Tools')
+  const tools = join(sdk, 'build-tools')
+  const jar = readdirSync(tools)
+    .filter((version) => /^\d+\.\d+\.\d+$/.test(version))
+    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+    .map((version) => join(tools, version, 'lib', 'apksigner.jar'))
+    .find((path) => existsSync(path))
+  if (!jar) throw new Error('Android Build Tools apksigner.jar missing')
+  const java = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', 'java') : 'java'
+  const result = spawnSync(java, ['-jar', jar, 'verify', '--verbose', '--print-certs', apk], {
+    encoding: 'utf8',
+    windowsHide: true
+  })
+  if (result.error) throw result.error
+  console.log(result.stdout)
+  if (
+    result.status !== 0 ||
+    !/^Verified using v2 scheme [^\r\n]*: true\s*$/m.test(result.stdout) ||
+    !/^Verified using v3 scheme [^\r\n]*: true\s*$/m.test(result.stdout)
+  ) {
+    throw new Error('APK requires valid v2 and v3 signatures. ' + result.stderr)
+  }
+}
+
 async function main() {
   const options = parseCliArgs(process.argv.slice(2))
   if (options.help) {
@@ -276,12 +306,23 @@ async function main() {
       config,
       bundleDir,
       orcadManifestPath,
+      orcadArchive: options.orcadArchive,
       assetsDir
     })
     writeInitScript(lockfile)
 
+    const requireSigning =
+      options.requireSigning || process.env.ORCA_ANDROID_REQUIRE_RELEASE_SIGNING === 'true'
+    const gradleFile = readFileSync(join(androidRoot, 'app', 'build.gradle'), 'utf8')
+    if (
+      !gradleFile.includes('ORCA_ANDROID_SIGNING_PROPERTIES') ||
+        !gradleFile.includes('signingConfig orcaReleaseSigningConfig(signingConfigs)')
+    ) {
+      throw new Error('Run Expo prebuild --clean for Android to apply the release signing plugin')
+    }
     const gradleEnv = {
       ...process.env,
+      ORCA_ANDROID_REQUIRE_RELEASE_SIGNING: String(requireSigning),
       GRADLE_USER_HOME: join(localRoot, 'cache', 'gradle'),
       TEMP: tempRoot,
       TMP: tempRoot,
@@ -294,6 +335,7 @@ async function main() {
     const args = [
       ':app:assembleRelease',
       '--no-daemon',
+      '--max-workers=2',
       '--console=plain',
       `-PreactNativeArchitectures=${options.abi}`,
       '-I',
@@ -320,10 +362,12 @@ async function main() {
       'app-release.apk'
     )
     assertFile(builtApk, 'built release APK')
+    verifyApk(builtApk)
     mkdirSync(dirname(outPath), { recursive: true })
     copyFileSync(builtApk, outPath)
     const size = statSync(outPath).size
     const sha256 = sha256File(outPath)
+    writeFileSync(`${outPath}.sha256`, `${sha256}  ${basename(outPath)}\n`)
     console.log(`[orcam-offline] wrote ${outPath}`)
     console.log(
       `[orcam-offline] size ${size} bytes (${(size / 1048576).toFixed(2)} MiB) sha256 ${sha256}`

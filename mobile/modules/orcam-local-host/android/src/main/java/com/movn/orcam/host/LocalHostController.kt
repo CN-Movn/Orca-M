@@ -16,7 +16,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.util.Collections
-import java.util.concurrent.atomic.AtomicInteger
 
 class LocalHostController private constructor(context: Context) {
   private val appContext: Context = context.applicationContext
@@ -40,6 +39,7 @@ class LocalHostController private constructor(context: Context) {
   }
   private val serviceMutex = Mutex()
   private var installActive = false
+  private var hostActive = false
   private val preferences by lazy { appContext.getSharedPreferences("local-host", 0) }
 
   suspend fun backgroundEnabled(): Boolean = withContext(Dispatchers.IO) {
@@ -66,18 +66,20 @@ class LocalHostController private constructor(context: Context) {
   }
 
   private fun syncForeground(enabled: Boolean) {
-    if (installActive || enabled) {
+    if (installActive || (hostActive && enabled)) {
       if (!serviceRequested) {
         LocalHostForegroundService.start(appContext)
         serviceRequested = true
       }
     } else if (serviceRequested) {
-      stopForegroundService()
+      serviceRequested = false
+      LocalHostForegroundService.stop(appContext)
     }
   }
   private val agentMutex = Mutex()
   private val credentialMutex = Mutex()
-  private val crashCounter = AtomicInteger(0)
+  private var crashCounter = 0
+  private var lifecycleGeneration = 0L
   private val updatingAgents: MutableSet<LocalHostAgentId> = Collections.synchronizedSet(mutableSetOf())
   private val abi: String = resolveAbi()
   private val antigravityLogin =
@@ -88,7 +90,7 @@ class LocalHostController private constructor(context: Context) {
     )
 
   @Volatile private var shouldKeepRunning = false
-  @Volatile private var serviceRequested = false
+  private var serviceRequested = false
   @Volatile private var eventSink: ((Map<String, Any?>) -> Unit)? = null
   @Volatile private var cliProgressSink: ((Map<String, Any?>) -> Unit)? = null
   @Volatile private var knownRootfs: File? = null
@@ -116,11 +118,17 @@ class LocalHostController private constructor(context: Context) {
 
   init {
     stateStore.addListener(stateListener)
+  }
+
+  private var networkCallback: android.net.ConnectivityManager.NetworkCallback? = null
+
+  private fun registerNetwork() {
+    if (networkCallback != null) return
     runCatching {
       val manager =
         appContext.getSystemService(Context.CONNECTIVITY_SERVICE)
           as? android.net.ConnectivityManager ?: return@runCatching
-      manager.registerDefaultNetworkCallback(
+      val callback =
         object : android.net.ConnectivityManager.NetworkCallback() {
           override fun onAvailable(network: android.net.Network) {
             writeGuestResolvConf()
@@ -132,8 +140,17 @@ class LocalHostController private constructor(context: Context) {
           ) {
             writeGuestResolvConf()
           }
-        },
-      )
+        }
+      manager.registerDefaultNetworkCallback(callback)
+      networkCallback = callback
+    }
+  }
+
+  private fun unregisterNetwork() {
+    val callback = networkCallback ?: return
+    runCatching {
+      appContext.getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(callback)
+      networkCallback = null
     }
   }
 
@@ -249,22 +266,25 @@ class LocalHostController private constructor(context: Context) {
     ensureMutex.withLock { ensureLocked(isRestart = false) }
 
   suspend fun restartOrcad(): Map<String, Any?> {
-    shouldKeepRunning = false
     return ensureMutex.withLock {
+      shouldKeepRunning = false
       withContext(Dispatchers.IO) {
         stateStore.setStopping("Restarting orcad")
         supervisor.stop()
-        crashCounter.set(0)
+        crashCounter = 0
+        lifecycleGeneration++
         ensureLocked(isRestart = true)
       }
     }
   }
 
   suspend fun stopOrcad(): Map<String, Any?> {
-    shouldKeepRunning = false
     return ensureMutex.withLock {
+      shouldKeepRunning = false
       withContext(Dispatchers.IO) {
-        crashCounter.set(0)
+        crashCounter = 0
+        lifecycleGeneration++
+        unregisterNetwork()
         stateStore.setStopping("Stopping orcad")
         supervisor.stop()
         stopForegroundService()
@@ -552,10 +572,6 @@ class LocalHostController private constructor(context: Context) {
     }
   }
 
-  fun onForegroundServiceStarted() {
-    serviceRequested = true
-  }
-
   suspend fun refreshNotification(): Boolean = withContext(Dispatchers.Main.immediate) {
     LocalHostForegroundService.refreshNotification()
   }
@@ -565,9 +581,20 @@ class LocalHostController private constructor(context: Context) {
   }
 
   fun onForegroundServiceDestroyed() {
-    serviceRequested = false
-    if (!shouldKeepRunning && supervisor.isRunning()) {
-      supervisor.stop()
+    scope.launch {
+      ensureMutex.withLock {
+        serviceMutex.withLock {
+          if (!serviceRequested || LocalHostForegroundService.requested()) return@launch
+          serviceRequested = false
+          if (shouldKeepRunning && backgroundEnabled()) {
+            hostActive = false
+            shouldKeepRunning = false
+            unregisterNetwork()
+            supervisor.stop()
+            stateStore.markError("foreground_service_lost", "Local host foreground service stopped")
+          }
+        }
+      }
     }
   }
 
@@ -581,6 +608,7 @@ class LocalHostController private constructor(context: Context) {
       }
       try {
         storage.ensureBaseDirectories()
+        registerNetwork()
         writeGuestResolvConf()
         val manifest = loadManifest()
         val proot = prootPaths()
@@ -607,7 +635,10 @@ class LocalHostController private constructor(context: Context) {
         refreshAgentsInternal()
 
         stateStore.setStartingOrcad(message = if (isRestart) "Restarting orcad" else "Starting orcad")
-        serviceMutex.withLock { syncForeground(backgroundEnabled()) }
+        serviceMutex.withLock {
+          hostActive = true
+          syncForeground(backgroundEnabled())
+        }
         val started = startOrcadWithAutoRollback(proot, rootfsManager, runtimeSlots, rootfs, runtime)
         val pairing =
           started.readiness.pairing
@@ -615,7 +646,8 @@ class LocalHostController private constructor(context: Context) {
               "pairing_missing",
               "orcad readiness did not include a mobile pairing URL",
             )
-        crashCounter.set(0)
+        crashCounter = 0
+        lifecycleGeneration++
         shouldKeepRunning = true
         stateStore.markReady(pairing, started.runtime.version, supervisor.pid())
         if (!supervisor.isRunning()) {
@@ -624,6 +656,7 @@ class LocalHostController private constructor(context: Context) {
         snapshotMap()
       } catch (error: Throwable) {
         shouldKeepRunning = false
+        unregisterNetwork()
         supervisor.stop()
         stopForegroundService()
         val local =
@@ -754,24 +787,34 @@ class LocalHostController private constructor(context: Context) {
   ) {
     if (!shouldKeepRunning) return
     scope.launch {
-      ensureMutex.withLock {
-        if (!shouldKeepRunning || supervisor.isRunning()) return@withLock
-        if (stateStore.snapshot().phase != LocalHostPhase.READY) return@withLock
+      val (generation, waitMillis) = ensureMutex.withLock {
+        if (!shouldKeepRunning || supervisor.isRunning()) return@launch
+        if (stateStore.snapshot().phase != LocalHostPhase.READY) return@launch
         val attempt =
           if (ranForMillis >= STABLE_RUN_MILLIS) {
-            crashCounter.set(1)
+            crashCounter = 1
             1
           } else {
-            crashCounter.incrementAndGet().coerceAtLeast(1)
+            ++crashCounter
           }
+        if (attempt > 5) {
+          shouldKeepRunning = false
+          unregisterNetwork()
+          stopForegroundService()
+          stateStore.markError("orcad_restart_limit", "Repeated orcad exits. Restart manually to retry.")
+          return@launch
+        }
         val backoffMillis =
           (BASE_RESTART_DELAY_MILLIS * (1L shl (attempt - 1).coerceIn(0, 4)))
             .coerceAtMost(MAX_RESTART_DELAY_MILLIS)
         stateStore.setStartingOrcad(
           message = "orcad exited ($exitCode); restarting in ${backoffMillis / 1000}s",
         )
-        delay(backoffMillis)
-        if (!shouldKeepRunning) return@withLock
+        lifecycleGeneration to backoffMillis
+      }
+      delay(waitMillis)
+      ensureMutex.withLock {
+        if (!shouldKeepRunning || generation != lifecycleGeneration || supervisor.isRunning()) return@withLock
         try {
           val proot = prootPaths()
           val rootfsManager = rootfsManager(proot)
@@ -790,13 +833,14 @@ class LocalHostController private constructor(context: Context) {
                 "pairing_missing",
                 "orcad readiness did not include a mobile pairing URL",
               )
-          crashCounter.set(0)
           stateStore.markReady(pairing, started.runtime.version, supervisor.pid())
           if (!supervisor.isRunning()) {
             handleUnexpectedExit(-1, 0L)
           }
         } catch (error: Throwable) {
           shouldKeepRunning = false
+          unregisterNetwork()
+          supervisor.stop()
           stopForegroundService()
           val local =
             error as? LocalHostException
@@ -867,9 +911,11 @@ class LocalHostController private constructor(context: Context) {
       ?.takeIf { it.isNotBlank() }
       ?: StoragePaths.DEFAULT_EXTERNAL_STORAGE_ROOT
 
-  private fun stopForegroundService() {
-    serviceRequested = false
-    LocalHostForegroundService.stop(appContext)
+  private suspend fun stopForegroundService() {
+    serviceMutex.withLock {
+      hostActive = false
+      if (!installActive) syncForeground(false)
+    }
   }
 
   private fun resolveAbi(): String {

@@ -1,0 +1,121 @@
+name: Orca-M Android Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+
+jobs:
+  engine:
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - arch: x64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      TARGET: linux-${{ matrix.arch }}-glibc
+      ORCAD_OMIT_AGENT_BROWSER: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+      - uses: ./.github/actions/build-mobile-web-bundle
+      - name: Build and check native engine
+        run: |
+          (cd native && rustup toolchain install && rustup target add "$(uname -m)-unknown-linux-musl")
+          node scripts/orcam-packaging/build-orcad-packages.mjs --targets "$TARGET" --skip-mobile-web --no-manifest
+          node scripts/orcam-packaging/verify-elf-glibc.mjs --package ".local/artifacts/orcam-orcad-$TARGET.tar.gz" --target "$TARGET"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ matrix.arch }}
+          path: .local/artifacts/orcam-orcad-*.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  apk:
+    needs: engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/setup@v2
+        with:
+          install: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: engine-*
+          merge-multiple: true
+          path: .local/artifacts
+      - name: Check tag and prepare offline assets
+        run: |
+          version="v$(node -p "require('./mobile/app.json').expo.version")"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "$version"; fi
+          node scripts/orcam-packaging/build-manifest.mjs
+          node scripts/orcam-packaging/build-offline-debian-bundle.mjs --abi arm64-v8a
+      - uses: ./.github/actions/install-mobile-dependencies
+      - working-directory: mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+      - name: Sign and verify v2 and v3
+        env:
+          ORCA_ANDROID_KEYSTORE_BASE64: ${{ secrets.ORCA_ANDROID_KEYSTORE_BASE64 }}
+          ORCA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ORCA_ANDROID_KEYSTORE_PASSWORD }}
+          ORCA_ANDROID_KEY_ALIAS: ${{ secrets.ORCA_ANDROID_KEY_ALIAS }}
+          ORCA_ANDROID_KEY_PASSWORD: ${{ secrets.ORCA_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export ORCA_ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/orcam-release.jks"
+          trap 'rm -f "$ORCA_ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "${ORCA_ANDROID_KEYSTORE_BASE64:?}" | base64 --decode > "$ORCA_ANDROID_KEYSTORE_PATH"
+          unset ORCA_ANDROID_KEYSTORE_BASE64
+          node mobile/scripts/build-orcam-offline-apk.mjs --abi arm64-v8a --require-release-signing
+          cd .local/artifacts
+          sha256sum -c Orca-M-*.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orcam-arm64
+          path: .local/artifacts/Orca-M-*-arm64-v8a.apk*
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: orcam-arm64
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          file="Orca-M-$GITHUB_REF_NAME-arm64-v8a.apk"
+          sha256sum -c "$file.sha256"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$file" "$file.sha256"
+          else
+            gh release create "$GITHUB_REF_NAME" "$file" "$file.sha256" --verify-tag --generate-notes
+          fi

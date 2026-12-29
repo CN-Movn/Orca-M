@@ -1,9 +1,6 @@
-# Orca-M Android 本地宿主契约（`r2-host-payload`）
+# Orca-M Android 本地宿主契约
 
-本模块是 Android 端最薄的本地宿主底座：Debian 12 Bookworm glibc PRoot 运行时、`orcad`
-生命周期监管、三大 Agent CLI 二进制薄安装器，以及Orca-M 掠影启动图标资源。**所有 agent
-安装状态、登录态、账号和能力判断均以 `orcad` 原生 `preflight.installedAgents` /
-`agentCliUpdate` / provider accounts 为唯一真相源**，宿主不维护第二套状态。
+Android 宿主负责 Debian 12 Bookworm PRoot 环境、orcad 生命周期、智能体安装队列和本机凭据管理。宿主读取已安装的二进制及版本标记，运行时可用能力由 orcad 探测。
 
 ## 文件与模块
 
@@ -18,7 +15,7 @@
 - 原版图标：`mobile/assets/orcam-launcher/`
 - Expo 配置插件：`mobile/plugins/android-orcam-local-host.js`
 
-## 方法契约（向后兼容 R1 / mobile-local）
+## 主要方法
 
 | 方法 | 说明 |
 | --- | --- |
@@ -31,6 +28,8 @@
 | `getInstalledBinaries()` | 只读列出宿主放在 Debian `/usr/local/bin` 的二进制：`[ { id, installed, path, version } ]` |
 | `installAgentBinary(agentId)` | `opencode` / `codex` / `antigravity` 二进制安装到 Debian PRoot PATH |
 | `uninstallAgentBinary(agentId)` | 删除对应二进制与本地安装标记 |
+| `enqueueAgentInstall` / `cancelAgentInstall` / `getAgentInstallQueue` | 串行安装、取消下载与读取队列快照 |
+| `readAgentAuth` / `saveAgentCredential` / `clearAgentCredential` | 读取账号状态、保存和移除凭据 |
 | `refreshAgents()` | R1 兼容别名：重新读取本地二进制存在性并返回状态快照 |
 | `installOrUpdateAgent(agentId)` | R1 兼容别名：等同 `installAgentBinary` |
 
@@ -84,11 +83,15 @@ CLI 安装错误码：`agent_unknown`、`rootfs_not_ready`、`agent_install_fail
 - 安装校验失败或运行前验证失败时不会覆盖仍健康的槽位；若启动 `orcad` 在 readiness 前失败，
   `LocalHostController` 会尝试把 rootfs/runtime 分别回滚到上一健康槽位并重试一次。
 
+## 运行与更新
+
+连续短时退出最多自动重启五次，达到上限后报告 `orcad_restart_limit`，可手动重试。停止宿主时解绑网络回调。
+OpenCode 优先从 GitHub 最新发布重定向获取版本，严格匹配对应 musl 压缩包的 SHA256SUMS。仅重定向失败时使用 REST API，校验失败直接停止。
+
 ## PRoot 原生载荷与图标资产
 
 - `jniLibs/arm64-v8a` 与 `jniLibs/x86_64` 各包含 5 个 ELF（proot、loader、loader32、libtalloc、
-  libandroid-shmem），来源为只读备份 `D:\Workspace\Backups\MCode-v2-backup-20261227.zip` 中旧版
-  最终 APK 的 `lib/<abi>/`。`orcam-proot-payload.json` 记录每个文件的 size / SHA-256 / ELF
+  libandroid-shmem），源自旧版 APK 的 `lib/<abi>/`。`orcam-proot-payload.json` 记录每个文件的 size / SHA-256 / ELF
   machine；入口 `ProotPayloadTest` 校验 ELF 魔数、位宽、字节序、架构与 SHA-256。`loader32`
   为 32 位辅助 loader（arm64 的 ELF machine 40 / x86_64 的 3），主 proot 为 183 / 62。
 - `mobile/assets/orcam-launcher/` 包含掠影方案的全部 22 个图标资源；`app.json` 配置
@@ -114,12 +117,11 @@ CLI 安装错误码：`agent_unknown`、`rootfs_not_ready`、`agent_install_fail
   --abi <abi>` 通过临时 Gradle init 脚本注入 assets 与 ABI 过滤并输出 `.local/artifacts/` 下的 APK，
   构建结束清理暂存，不污染 Git。
 
-## 仍需真机/合入主干验证
+## 真机验证清单
 
 1. 物理 `arm64-v8a` 真机冷启动、登录后 OpenCode/Codex/Antigravity 完整对话、低内存/Doze 恢复；
    `x86_64` 仅在模拟器/旧设备验证。
-2. 合入 `r2-mobile-pure` 后跑通 Expo `prebuild` 实际生成资源与 `assembleDebug/Release`（本分支
-   仅做离线 Kotlin/JVM 单元测试与插件辅助函数验证）。
+2. 使用 Expo prebuild 生成原生工程并验证正式签名 APK。
 3. Android 11+ `MANAGE_EXTERNAL_STORAGE` 授权流程与 `/sdcard/Download` 实际读写；orcad 侧新建项目
    父目录是否按 `defaultProjectsRoot` / 环境变量落盘。
 4. 真实 `orcad` artifact manifest 与两架构 tarball 的下载、SHA-256 校验、双槽位升级/回滚以及

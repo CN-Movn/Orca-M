@@ -1,6 +1,6 @@
 # Orca-M 美术与图标资源体系规范
 
-> 位置：`mobile/src/orcam/assets/**`（唯一事实源） · 可视化总览：`.local/artifacts/orcam-art-contact-sheet.html`
+> 位置：`mobile/src/orcam/assets/**`（唯一事实源）
 > 定位：Orca-M 全应用图标、品牌标、Bot 头像、空状态插画与 App Logo 的专职美术资源层。极简、秩序、静纸质感，彻底去 AI 味。
 
 ---
@@ -155,7 +155,6 @@ import {
 <OrcaMEmptyIllustration kind="diff" size={64} color={ORCAM_ASSET_SPEC.colors.dark.secondary} />
 ```
 
-对接建议（供 `r2-mobile-pure` 图标适配层使用）：仅在 `mobile/src/orcam/ui/orcam-icon-adapter.tsx` 切换导入源为 `@/orcam/assets` 即可全应用升级，无需改动业务组件调用点。
 
 ---
 
@@ -410,7 +409,7 @@ mobile/src/orcam/assets/
 
 1. 新增图标先判断是否属通用语义（可直接封装 Lucide 别名并进入 `ORCAM_ICON_SOURCES`）；若为 Orca-M 专属概念，在 `custom-icons.ts` 手写 `2..22` 安全框内的路径，并同步补充 `icon-sources.ts`、分组与总览画册。
 2. 任何自定义路径都必须通过 `assets.test.ts` 的路径解析与安全框断言；不得引入 Emoji、渐变或外部资源。
-3. 修改美术资源数据后重新运行总览画册生成脚本（`.local/temp/generate-contact-sheet.ts`）核对每枚图标在浅色/深色下的表现。
+3. 修改资源后核对浅色和深色主题下的图标表现。
 4. 业务层只从 `@/orcam/assets` 导入；不得绕过 `index.ts` 直接依赖内部数据文件。
 
 ---
@@ -428,7 +427,3 @@ mobile/src/orcam/assets/
   - 10 套头像与 7 套空状态浅深模式渲染断言（`strokeWidth 2` / `1.5`）；
   - 整个资源目录与注册表零 Emoji 扫描；
   - 全部公共组件、常量与类型导出完整性断言。
-- 可视化总览画册：`.local/artifacts/orcam-art-contact-sheet.html`
-  - 自包含单文件（零外网 CDN、零外链字体），支持右上角浅色/深色切换（也支持 `?theme=dark` 直接打开深色）；
-  - 七大展区：01 掠影 Logo / 02 底栏与导航 / 03 20 个设置图标 / 04 工具与工作区四视图 / 05 品牌标 / 06 Bot 头像 / 07 空状态插画；
-  - 所有图形由真实资产数据生成，与组件实现 1:1 对应。

@@ -175,3 +175,9 @@ ci-shards/
 /.build/windows-native-benchmark/
 
 .local/static-analysis-research/
+
+/.local/
+/.cache/
+*.jks
+*.keystore
+release-signing.properties
