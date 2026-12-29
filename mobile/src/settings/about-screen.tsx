@@ -62,7 +62,7 @@ export default function AboutScreen({
         </Text>
         <Text style={styles.brandSub}>
           {isLocalOnlyMode()
-            ? t('orcam.about.tagline', '本机运行的智能体工作台')
+            ? t('orcam.about.tagline', 'An agent workspace that runs on your device')
             : t('settings.aboutScreen.tagline', 'Open-source agent IDE for 100x builders')}
         </Text>
       </View>

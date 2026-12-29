@@ -9,17 +9,20 @@ export function OrcamEngineSettingsScreen() {
   const t = useMobileTranslation()
   const router = useRouter()
   return (
-    <SettingsScreen title={t('orcam.engine.title', '本机引擎与更新')} onBack={() => router.back()}>
+    <SettingsScreen
+      title={t('orcam.engine.title', 'Local engine and updates')}
+      onBack={() => router.back()}
+    >
       <LocalRuntimeCard first onOpenAgents={() => router.push('/orcam-agents')} />
       <SettingsAppUpdateSection />
-      <SettingsSection title={t('orcam.engine.links', '更多')}>
+      <SettingsSection title={t('orcam.engine.links', 'More')}>
         <ListRow
-          title={t('orcam.engine.hostSettings', '本机连接与诊断')}
+          title={t('orcam.engine.hostSettings', 'Local connection and diagnostics')}
           navigates
           onPress={() => router.push('/host-settings')}
         />
         <ListRow
-          title={t('orcam.engine.about', '关于 Orca-M')}
+          title={t('orcam.engine.about', 'About Orca-M')}
           navigates
           onPress={() => router.push('/about')}
         />

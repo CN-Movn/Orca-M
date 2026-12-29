@@ -15,7 +15,7 @@ export function AppUpdateCard(props: {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const title = isLocalOnlyMode()
-    ? t('orcam.release.available', 'Orca-M v{{version}} 已可用', { version: props.version })
+    ? t('orcam.release.available', 'Orca-M v{{version}} is available', { version: props.version })
     : t('home.appUpdateCard.title', 'Orca {{version}} is available', {
         version: props.version
       })

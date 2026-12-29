@@ -23,10 +23,10 @@ export function OrcamWorkspaceSettingsScreen() {
   const paths = useLocalStoragePaths()
   const defaultProjectsRoot = resolveDefaultProjectsRoot(paths ?? undefined)
   return (
-    <Page title={t('orcam.settings.workspace.title', '工作区与清理')}>
+    <Page title={t('orcam.settings.workspace.title', 'Workspaces and cleanup')}>
       <SettingsSection first>
         <ListRow
-          title={t('orcam.settings.workspace.defaultRoot', '项目默认父目录')}
+          title={t('orcam.settings.workspace.defaultRoot', 'Default parent folder for projects')}
           value={defaultProjectsRoot}
           navigates
           onPress={() => router.push('/orcam-projects')}
@@ -34,54 +34,54 @@ export function OrcamWorkspaceSettingsScreen() {
         <HostTextRow
           host={host}
           settingKey="workspaceDir"
-          title={t('orcam.settings.workspace.workspaceDir', '工作区目录')}
+          title={t('orcam.settings.workspace.workspaceDir', 'Workspace folder')}
           placeholder={defaultProjectsRoot}
         />
         <HostSwitchRow
           host={host}
           settingKey="nestWorkspaces"
-          title={t('orcam.settings.workspace.nest', '按项目分文件夹')}
+          title={t('orcam.settings.workspace.nest', 'Group by project')}
           fallback
         />
       </SettingsSection>
-      <SettingsSection title={t('orcam.settings.workspace.cleanup', '自动清理')}>
+      <SettingsSection title={t('orcam.settings.workspace.cleanup', 'Automatic cleanup')}>
         <ListRow
-          title={t('orcam.settings.workspace.review', '审查并手动清理工作区')}
+          title={t('orcam.settings.workspace.review', 'Review and clean up workspaces manually')}
           navigates
           onPress={() => router.push('/orcam-projects')}
         />
         <PreferenceSwitchRow
           prefKey="cleanupDeleteMerged"
-          title={t('orcam.settings.workspace.deleteMerged', '删除已合并工作区')}
+          title={t('orcam.settings.workspace.deleteMerged', 'Remove merged workspaces')}
         />
         <PreferenceSwitchRow
           prefKey="cleanupDeleteUnchanged"
-          title={t('orcam.settings.workspace.deleteUnchanged', '删除无改动工作区')}
+          title={t('orcam.settings.workspace.deleteUnchanged', 'Remove unchanged workspaces')}
         />
         <PreferenceSwitchRow
           prefKey="cleanupDeleteInactive"
-          title={t('orcam.settings.workspace.deleteInactive', '清理不活跃工作区')}
+          title={t('orcam.settings.workspace.deleteInactive', 'Clean up inactive workspaces')}
         />
         <PreferenceChoiceRow
           prefKey="cleanupInactiveDays"
-          title={t('orcam.settings.workspace.inactiveDays', '不活跃天数')}
+          title={t('orcam.settings.workspace.inactiveDays', 'Days inactive')}
           options={[
-            { value: 7, label: t('orcam.settings.workspace.days7', '7 天') },
-            { value: 14, label: t('orcam.settings.workspace.days14', '14 天') },
-            { value: 30, label: t('orcam.settings.workspace.days30', '30 天') },
-            { value: 60, label: t('orcam.settings.workspace.days60', '60 天') }
+            { value: 7, label: t('orcam.settings.workspace.days7', '7 days') },
+            { value: 14, label: t('orcam.settings.workspace.days14', '14 days') },
+            { value: 30, label: t('orcam.settings.workspace.days30', '30 days') },
+            { value: 60, label: t('orcam.settings.workspace.days60', '60 days') }
           ]}
         />
         <PreferenceSwitchRow
           prefKey="cleanupDeleteFinishedBots"
-          title={t('orcam.settings.workspace.deleteBots', '删除已完成的 Bot 工作区')}
+          title={t('orcam.settings.workspace.deleteBots', 'Remove completed bot workspaces')}
         />
       </SettingsSection>
-      <SettingsSection title={t('orcam.settings.workspace.protection', '保护')}>
-        <ListRow title={t('orcam.settings.workspace.alwaysKept', '始终保留')} />
+      <SettingsSection title={t('orcam.settings.workspace.protection', 'Protection')}>
+        <ListRow title={t('orcam.settings.workspace.alwaysKept', 'Always keep')} />
         <PreferenceSwitchRow
           prefKey="cleanupKeepIgnoredFiles"
-          title={t('orcam.settings.workspace.keepIgnored', '保留含忽略文件的工作区')}
+          title={t('orcam.settings.workspace.keepIgnored', 'Keep workspaces with ignored files')}
         />
       </SettingsSection>
     </Page>
@@ -93,54 +93,60 @@ export function OrcamGitSettingsScreen() {
   const host = useOrcamHostSettings()
   const router = useRouter()
   return (
-    <Page title={t('orcam.settings.git.title', 'Git 与审查')}>
+    <Page title={t('orcam.settings.git.title', 'Git and reviews')}>
       <SettingsSection first>
         <HostChoiceRow
           host={host}
           settingKey="branchPrefix"
-          title={t('orcam.settings.git.branchPrefix', '分支前缀')}
+          title={t('orcam.settings.git.branchPrefix', 'Branch prefix')}
           options={[
-            { value: 'git-username', label: t('orcam.settings.git.prefixUsername', 'Git 用户名') },
-            { value: 'custom', label: t('orcam.settings.git.prefixCustom', '自定义') },
-            { value: 'none', label: t('orcam.settings.git.prefixNone', '无') }
+            {
+              value: 'git-username',
+              label: t('orcam.settings.git.prefixUsername', 'Git username')
+            },
+            { value: 'custom', label: t('orcam.settings.git.prefixCustom', 'Custom') },
+            { value: 'none', label: t('orcam.settings.git.prefixNone', 'None') }
           ]}
           fallback="git-username"
         />
         <HostTextRow
           host={host}
           settingKey="branchPrefixCustom"
-          title={t('orcam.settings.git.branchPrefixCustom', '自定义分支前缀')}
+          title={t('orcam.settings.git.branchPrefixCustom', 'Custom branch prefix')}
           placeholder="feature"
         />
         <HostSwitchRow
           host={host}
           settingKey="refreshLocalBaseRefOnWorktreeCreate"
-          title={t('orcam.settings.git.keepMainUpToDate', '保持本地 main 最新')}
+          title={t('orcam.settings.git.keepMainUpToDate', 'Keep local main up to date')}
           fallback={false}
         />
         <HostSwitchRow
           host={host}
           settingKey="deleteChatHistoryWithWorkspace"
-          title={t('orcam.settings.git.deleteHistoryWithWorkspace', '随工作区删除智能体历史')}
+          title={t(
+            'orcam.settings.git.deleteHistoryWithWorkspace',
+            'Delete agent history with workspace'
+          )}
           fallback={false}
         />
         <PreferenceSwitchRow
           prefKey="confirmRunningSession"
-          title={t('orcam.settings.git.confirmRunning', '停止运行中会话前确认')}
+          title={t('orcam.settings.git.confirmRunning', 'Confirm before stopping active sessions')}
         />
       </SettingsSection>
-      <SettingsSection title={t('orcam.settings.git.aiAndReview', 'AI 与代码审查')}>
+      <SettingsSection title={t('orcam.settings.git.aiAndReview', 'AI and code review')}>
         <NavRow
-          title={t('orcam.settings.git.sourceControlAi', '提交与审查提示词')}
+          title={t('orcam.settings.git.sourceControlAi', 'Commit and review prompts')}
           icon="git-review"
           onPress={() => router.push('/orcam-settings/projects?page=source-control')}
         />
         <NavRow
-          title={t('orcam.settings.git.openProjects', '打开项目与工作区')}
+          title={t('orcam.settings.git.openProjects', 'Open projects and workspaces')}
           icon="projects"
           onPress={() => router.push('/orcam-projects')}
         />
-        <ListRow title={t('orcam.settings.git.apiBudget', 'GitHub / GitLab 额度')} />
+        <ListRow title={t('orcam.settings.git.apiBudget', 'GitHub / GitLab limits')} />
       </SettingsSection>
     </Page>
   )
@@ -150,8 +156,8 @@ export function OrcamIntegrationsSettingsScreen() {
   const t = useMobileTranslation()
   const router = useRouter()
   return (
-    <Page title={t('orcam.settings.integrations.title', '集成与连接器')}>
-      <SettingsSection title={t('orcam.settings.integrations.review', '评审与任务')} first>
+    <Page title={t('orcam.settings.integrations.title', 'Integrations and connectors')}>
+      <SettingsSection title={t('orcam.settings.integrations.review', 'Reviews and tasks')} first>
         <PreferenceSwitchRow prefKey="integrationGithub" title="GitHub" />
         <PreferenceSwitchRow prefKey="integrationGitlab" title="GitLab" />
         <PreferenceSwitchRow prefKey="integrationBitbucket" title="Bitbucket" />
@@ -161,17 +167,17 @@ export function OrcamIntegrationsSettingsScreen() {
         <PreferenceSwitchRow prefKey="integrationJira" title="Jira" />
         <PreferenceSwitchRow
           prefKey="showTasksInTasks"
-          title={t('orcam.settings.integrations.showInTasks', '在任务中显示')}
+          title={t('orcam.settings.integrations.showInTasks', 'Show in tasks')}
         />
       </SettingsSection>
       <SettingsSection>
         <NavRow
-          title={t('orcam.settings.integrations.openTasks', '打开任务')}
+          title={t('orcam.settings.integrations.openTasks', 'Open tasks')}
           icon="tasks"
           onPress={() => router.push(`/h/${ORCAM_LOCAL_HOST_ID}/tasks`)}
         />
         <NavRow
-          title={t('orcam.settings.integrations.openGit', 'Git 与审查设置')}
+          title={t('orcam.settings.integrations.openGit', 'Git and review settings')}
           icon="git-review"
           onPress={() => router.push('/orcam-settings/git')}
         />
@@ -184,45 +190,45 @@ export function OrcamPrivacySettingsScreen() {
   const t = useMobileTranslation()
   const router = useRouter()
   return (
-    <Page title={t('orcam.settings.privacy.title', '隐私 / 搜索 / 诊断')}>
+    <Page title={t('orcam.settings.privacy.title', 'Privacy, search and diagnostics')}>
       <SettingsSection first>
         <PreferenceSwitchRow
           prefKey="telemetryEnabled"
-          title={t('orcam.settings.privacy.telemetry', '共享匿名使用数据')}
+          title={t('orcam.settings.privacy.telemetry', 'Share anonymous usage data')}
         />
         <PreferenceSwitchRow
           prefKey="sessionSearchEnabled"
-          title={t('orcam.settings.privacy.sessionSearch', '搜索会话内部')}
+          title={t('orcam.settings.privacy.sessionSearch', 'Search within sessions')}
         />
         <PreferenceSwitchRow
           prefKey="sessionSearchOpenInSidebar"
-          title={t('orcam.settings.privacy.sessionSearchSidebar', '在侧栏打开搜索')}
+          title={t('orcam.settings.privacy.sessionSearchSidebar', 'Open search in sidebar')}
         />
         <PreferenceSwitchRow
           prefKey="diagnosticsReviewBeforeShare"
-          title={t('orcam.settings.privacy.reviewDiagnostics', '发送诊断前先审阅')}
+          title={t('orcam.settings.privacy.reviewDiagnostics', 'Review diagnostics before sending')}
         />
       </SettingsSection>
-      <SettingsSection title={t('orcam.settings.privacy.diagnostics', '诊断与日志')}>
+      <SettingsSection title={t('orcam.settings.privacy.diagnostics', 'Diagnostics and logs')}>
         <NavRow
-          title={t('orcam.settings.privacy.troubleshoot', '故障排查')}
+          title={t('orcam.settings.privacy.troubleshoot', 'Troubleshooting')}
           icon="experimental"
           onPress={() => router.push('/troubleshoot')}
         />
         <NavRow
-          title={t('orcam.settings.privacy.connectionLog', '连接日志')}
+          title={t('orcam.settings.privacy.connectionLog', 'Connection logs')}
           icon="engine"
           onPress={() =>
             router.push({ pathname: '/connection-log', params: { hostId: ORCAM_LOCAL_HOST_ID } })
           }
         />
         <NavRow
-          title={t('orcam.settings.privacy.about', '关于与隐私政策')}
+          title={t('orcam.settings.privacy.about', 'About and privacy policy')}
           icon="info"
           onPress={() => router.push('/about')}
         />
         <ListRow
-          title={t('orcam.settings.privacy.policy', '隐私政策（orca.dev/privacy）')}
+          title={t('orcam.settings.privacy.policy', 'Privacy policy (orca.dev/privacy)')}
           navigates
           onPress={() => void Linking.openURL('https://orca.dev/privacy').catch(() => undefined)}
         />
@@ -235,15 +241,15 @@ export function OrcamExperimentalSettingsScreen() {
   const t = useMobileTranslation()
   const host = useOrcamHostSettings()
   return (
-    <Page title={t('orcam.settings.experimental.title', '实验功能')}>
+    <Page title={t('orcam.settings.experimental.title', 'Experimental features')}>
       <SettingsSection first>
         <PreferenceSwitchRow
           prefKey="experimentIdleSleepEnabled"
-          title={t('orcam.settings.experimental.idleSleep', '空闲智能体休眠')}
+          title={t('orcam.settings.experimental.idleSleep', 'Put idle agents to sleep')}
         />
         <PreferenceChoiceRow
           prefKey="experimentIdleSleepMinutes"
-          title={t('orcam.settings.experimental.idleMinutes', '空闲分钟数')}
+          title={t('orcam.settings.experimental.idleMinutes', 'Idle minutes')}
           options={[
             { value: 15, label: '15' },
             { value: 30, label: '30' },
@@ -253,12 +259,12 @@ export function OrcamExperimentalSettingsScreen() {
         <HostSwitchRow
           host={host}
           settingKey="experimentalShallowCloneRepack"
-          title={t('orcam.settings.experimental.shallowRepack', '浅克隆 Git 存储整理')}
+          title={t('orcam.settings.experimental.shallowRepack', 'Shallow clone storage cleanup')}
           fallback={false}
         />
         <PreferenceSwitchRow
           prefKey="experimentTerminalDiagnostics"
-          title={t('orcam.settings.experimental.terminalDiagnostics', '诊断记录')}
+          title={t('orcam.settings.experimental.terminalDiagnostics', 'Diagnostic records')}
         />
       </SettingsSection>
     </Page>

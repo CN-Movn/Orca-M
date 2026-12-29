@@ -8,16 +8,430 @@
       "daily": "每天（1 天）",
       "three": "每 3 天",
       "week": "每 7 天",
-      "never": "从不"
+      "never": "从不",
+      "rateLimit": "GitHub 请求次数已达上限，请稍后重试。",
+      "failed": "检查失败，请检查网络后重试。",
+      "server": "GitHub 暂时不可用，请稍后重试。"
     },
-    "bot": { "effort": "思考强度" },
-    "events": { "name": "智能体提醒", "silent": "智能体提醒（静音）" },
+    "bot": {
+      "effort": "思考强度"
+    },
+    "events": {
+      "name": "智能体提醒",
+      "silent": "智能体提醒（静音）"
+    },
     "artifacts": {
       "empty": "暂无本地产物",
       "readFailed": "无法读取本地产物",
       "openFailed": "无法打开文件",
       "previewFailed": "无法预览"
-    }
+    },
+    "home": {
+      "localMessage": "正在准备本机引擎并建立加密连接…"
+    },
+    "projects": {
+      "newChildBranch": "新建子分支",
+      "branchName": "分支名称",
+      "branchFrom": "基于 {{branch}} 创建于 {{repo}}",
+      "creatingBranch": "正在创建…",
+      "createBranch": "创建分支",
+      "createBranchFailed": "新建子分支失败",
+      "new": "新建项目",
+      "connecting": "正在连接本机引擎…",
+      "unavailable": "本机引擎启动后即可管理项目",
+      "loading": "正在读取项目…",
+      "loadFailed": "读取项目失败",
+      "empty": "还没有项目",
+      "emptyHint": "使用上方「新建项目」或「克隆 GitHub 仓库」开始",
+      "importFolder": "导入手机目录",
+      "openSession": "打开会话",
+      "openFiles": "查看文件",
+      "openDiff": "查看更改",
+      "repoActions": "项目操作",
+      "noWorktrees": "暂无工作区",
+      "expandBranch": "展开子工作区",
+      "collapseBranch": "折叠子工作区",
+      "worktreeActions": "工作区操作",
+      "title": "项目",
+      "refresh": "刷新项目",
+      "defaultRoot": "项目默认父目录",
+      "clone": "克隆 GitHub 仓库",
+      "listHeading": "本机项目",
+      "offline": "正在等待本机引擎连接…"
+    },
+    "more": {
+      "engineError": "启动失败",
+      "engineRunning": "运行中",
+      "engineConnecting": "连接中",
+      "engineInstalling": "安装运行时",
+      "engineIdle": "未启动",
+      "engineTitle": "本机 Orca 引擎"
+    },
+    "agents": {
+      "installed": "已安装",
+      "currentDefault": "当前默认",
+      "update": "更新",
+      "updatingShort": "更新中",
+      "updateToLatest": "更新 CLI",
+      "manualUpdate": "请在智能体设置中手动更新",
+      "setDefaultFailed": "切换默认智能体失败",
+      "updateFailed": "更新失败",
+      "title": "智能体",
+      "refresh": "刷新智能体状态",
+      "notConnected": "本机引擎连接后将自动显示可用的智能体。",
+      "installableHeading": "可安装的智能体",
+      "runtimeUnavailable": "本机引擎尚未就绪，暂时无法安装或更新。",
+      "behaviorHeading": "偏好与保活",
+      "shareCodexHistory": "跨 Codex 账号共享历史",
+      "statusHooks": "智能体状态钩子",
+      "keepScreenOn": "保持屏幕常亮",
+      "updateChecks": "检查智能体更新",
+      "cliUpdateOff": "关闭",
+      "cliUpdateRemind": "提醒",
+      "keepAwake": "保持后台运行",
+      "offline": "本机引擎尚未连接",
+      "device": "本机",
+      "switchCodex": "切换 Codex 账号",
+      "codex": "Codex 账号",
+      "agentLogin": "使用智能体自身的登录信息",
+      "signedOut": "未登录",
+      "unconfigured": "未配置",
+      "api": "配置 / 管理 API",
+      "googleActive": "Google 已登录",
+      "logout": "退出",
+      "google": "登录 Google",
+      "active": "已登录",
+      "loginCodex": "登录 Codex",
+      "switch": "切换账号",
+      "rejected": "本机引擎拒绝了默认智能体设置",
+      "retryUpdate": "更新未完成，请稍后重试",
+      "retain": "将保留账户和会话。",
+      "cancel": "取消",
+      "remove": "卸载",
+      "removeFailed": "卸载失败，请重试",
+      "retry": "重试",
+      "busy": "处理中",
+      "install": "安装",
+      "verify": "校验中",
+      "extract": "解压中",
+      "configure": "配置中",
+      "failed": "安装失败",
+      "queueFailed": "无法操作安装队列，请重试",
+      "backgroundFailed": "无法更改后台运行设置，请检查通知权限和存储空间",
+      "confirm": "卸载 {{name}}？",
+      "queued": "排队中 · 第 {{position}} 位",
+      "download": "下载中 {{progress}}"
+    },
+    "setup": {
+      "errorTitle": "本机引擎启动失败",
+      "errorMessage": "请重试。若仍无法启动，请查看引擎日志。",
+      "installingTitle": "正在安装本机运行时",
+      "installingMessage": "首次启动需要准备本机运行时与引擎文件。",
+      "startingTitle": "正在启动本机引擎",
+      "startingMessage": "正在启动本机 Orca-M 引擎服务…",
+      "syncingTitle": "正在配置本机连接",
+      "syncingMessage": "正在写入本机配对信息并建立加密连接…",
+      "connectingTitle": "正在连接本机引擎",
+      "connectingMessage": "正在通过端到端加密通道连接本机引擎…",
+      "stoppingTitle": "正在停止本机引擎",
+      "stoppingMessage": "正在安全关闭本机引擎…",
+      "preparingTitle": "正在准备本机运行时",
+      "preparingMessage": "首次启动将自动准备运行时，无需扫码或电脑。",
+      "progressLabel": "本机运行时启动进度",
+      "errorCode": "错误代码：{{code}}",
+      "errorFallbackTitle": "无法继续启动",
+      "autoRetrying": "正在自动重试（第 {{attempt}} 次）…",
+      "retry": "重试",
+      "phaseConnecting": "连接本机引擎",
+      "phaseRunning": "正在准备本机环境",
+      "footnote": "本机运行，无需扫码或远程电脑 · 项目默认保存到 {{dir}}"
+    },
+    "runtime": {
+      "status": {
+        "error": "启动失败",
+        "connected": "已连接",
+        "connecting": "正在连接",
+        "installing": "正在安装运行时",
+        "starting": "正在启动引擎",
+        "stopping": "正在停止",
+        "idle": "未启动"
+      },
+      "engineRunning": "运行中",
+      "engineStopped": "未运行",
+      "restartFailed": "重启本机引擎失败",
+      "errorFallback": "本机引擎运行异常，请尝试重启。",
+      "version": "运行时版本",
+      "unknown": "未知",
+      "engine": "本机引擎",
+      "rootfs": "本机运行时",
+      "ready": "已就绪",
+      "notReady": "未就绪",
+      "restart": "重启本机引擎",
+      "defaultDirNote": "项目默认保存在 {{dir}}。",
+      "defaultDir": "项目默认目录",
+      "runtimeDir": "运行时目录",
+      "logsHeading": "运行日志",
+      "noLogs": "暂无异常日志",
+      "lastUpdated": "最近更新 {{time}}",
+      "agents": "智能体管理与更新"
+    },
+    "settings": {
+      "bots": {
+        "enabled": "启用 Bots",
+        "followUps": "Bot 工作时排队跟进",
+        "queue": "排队等待完成后处理",
+        "steer": "立即插入当前步骤",
+        "askSwitch": "切换 Bot 智能体前询问",
+        "queueFollowUps": "工作时排队跟进",
+        "cleanupFinished": "自动删除已完成的 Bot 工作区"
+      },
+      "chatVoice": {
+        "title": "对话与语音",
+        "chatLayout": "聊天文字与排版",
+        "voice": "语音与听写",
+        "hostSettings": "对话",
+        "autoName": "自动命名会话",
+        "resumeOnRestart": "重启后恢复未完成工作",
+        "continueAfterLimit": "达到用量限制后自动继续",
+        "idleStop": "空闲自动停止（分钟）",
+        "idleCompaction": "空闲时压缩上下文",
+        "backgroundCompaction": "后台压缩上下文",
+        "promptFallback": "提示建议回退",
+        "inheritShellEnv": "继承 Shell 环境变量"
+      },
+      "orchestration": {
+        "title": "编排",
+        "maxDepth": "Worker 最大嵌套深度",
+        "autoRelease": "自动释放已完成 Worker",
+        "coordinatorApprovals": "协调者代答 Worker 权限审批",
+        "automations": "自动化",
+        "agents": "智能体"
+      },
+      "stats": {
+        "title": "用量统计",
+        "summary": "智能体统计",
+        "agentsSpawned": "已启动智能体",
+        "agentTime": "累计工作时间",
+        "prsCreated": "创建的 PR",
+        "loading": "正在读取统计…",
+        "unavailable": "暂无统计数据",
+        "accounts": "智能体登录与额度",
+        "display": "用量条显示",
+        "showUsed": "显示已用百分比",
+        "showRemaining": "显示剩余百分比",
+        "offline": "本机引擎尚未连接，统计将在连接后刷新。"
+      },
+      "general": {
+        "title": "基础",
+        "workspace": "工作区",
+        "defaultProjectsRoot": "项目默认父目录",
+        "workspaceDir": "工作区目录",
+        "folderPerProject": "按项目分文件夹",
+        "editor": "编辑器与 Diff",
+        "autoSave": "自动保存",
+        "formatOnSave": "保存时格式化",
+        "finalNewline": "末尾插入换行",
+        "lineEndings": "换行符",
+        "lineEndingsAuto": "自动",
+        "wrapLines": "编辑器自动换行",
+        "ligatures": "连字",
+        "off": "关闭",
+        "auto": "自动",
+        "on": "开启",
+        "keybindings": "编辑器按键",
+        "inlineBlame": "行内 Git Blame",
+        "diffView": "默认 Diff 视图",
+        "diffInline": "单列 Inline",
+        "diffSideBySide": "并排 Side-by-side",
+        "diffWrapLines": "Diff 自动换行",
+        "confirmations": "操作确认",
+        "confirmDeleteWorkspace": "删除工作区前确认",
+        "confirmDeleteAutomation": "删除自动化前确认",
+        "confirmDeleteChat": "删除聊天前确认",
+        "confirmDeleteArtifact": "删除产物前确认",
+        "confirmRunning": "关闭运行中会话前确认",
+        "cli": "高级",
+        "cliRegister": "注册 orca 命令",
+        "proxyUrl": "HTTP 代理",
+        "proxyBypass": "代理绕过规则",
+        "nodeMirror": "Node.js 下载镜像",
+        "engine": "本机引擎与更新"
+      },
+      "unknownSection": "未找到该设置页，请返回设置列表重新选择。",
+      "searchPlaceholder": "搜索全部设置，如 智能体、MCP、Git、orca.yaml",
+      "searchLabel": "搜索全部设置",
+      "clearSearch": "清除搜索",
+      "emptyTitle": "未找到匹配的设置",
+      "emptyBody": "试试“外观”“智能体”“MCP”“Git”或“orca.yaml”。",
+      "workspace": {
+        "title": "工作区与清理",
+        "defaultRoot": "项目默认父目录",
+        "workspaceDir": "工作区目录",
+        "nest": "按项目分文件夹",
+        "cleanup": "自动清理",
+        "review": "审查并手动清理工作区",
+        "deleteMerged": "删除已合并工作区",
+        "deleteUnchanged": "删除无改动工作区",
+        "deleteInactive": "清理不活跃工作区",
+        "inactiveDays": "不活跃天数",
+        "days7": "7 天",
+        "days14": "14 天",
+        "days30": "30 天",
+        "days60": "60 天",
+        "deleteBots": "删除已完成的 Bot 工作区",
+        "protection": "保护",
+        "alwaysKept": "始终保留",
+        "keepIgnored": "保留含忽略文件的工作区"
+      },
+      "git": {
+        "title": "Git 与审查",
+        "branchPrefix": "分支前缀",
+        "prefixUsername": "Git 用户名",
+        "prefixCustom": "自定义",
+        "prefixNone": "无",
+        "branchPrefixCustom": "自定义分支前缀",
+        "keepMainUpToDate": "保持本地 main 最新",
+        "deleteHistoryWithWorkspace": "随工作区删除智能体历史",
+        "confirmRunning": "停止运行中会话前确认",
+        "aiAndReview": "AI 与代码审查",
+        "sourceControlAi": "提交与审查提示词",
+        "openProjects": "打开项目与工作区",
+        "apiBudget": "GitHub / GitLab 额度"
+      },
+      "integrations": {
+        "title": "集成与连接器",
+        "review": "评审与任务",
+        "showInTasks": "在任务中显示",
+        "openTasks": "打开任务",
+        "openGit": "Git 与审查设置"
+      },
+      "privacy": {
+        "title": "隐私 / 搜索 / 诊断",
+        "telemetry": "共享匿名使用数据",
+        "sessionSearch": "搜索会话内部",
+        "sessionSearchSidebar": "在侧栏打开搜索",
+        "reviewDiagnostics": "发送诊断前先审阅",
+        "diagnostics": "诊断与日志",
+        "troubleshoot": "故障排查",
+        "connectionLog": "连接日志",
+        "about": "关于与隐私政策",
+        "policy": "隐私政策（orca.dev/privacy）"
+      },
+      "experimental": {
+        "title": "实验功能",
+        "idleSleep": "空闲智能体休眠",
+        "idleMinutes": "空闲分钟数",
+        "shallowRepack": "浅克隆 Git 存储整理",
+        "terminalDiagnostics": "诊断记录"
+      }
+    },
+    "engine": {
+      "title": "本机引擎与更新",
+      "links": "更多",
+      "hostSettings": "本机连接与诊断",
+      "about": "关于 Orca-M",
+      "offline": "本机引擎尚未连接",
+      "rejected": "本机引擎拒绝了该设置"
+    },
+    "projectSettings": {
+      "title": "项目设置",
+      "localNote": "以上偏好仅保存在本机。",
+      "openProjects": "打开项目与工作区",
+      "general": {
+        "displayName": "显示名称",
+        "iconColor": "项目图标颜色",
+        "jiraProject": "默认 Jira 项目",
+        "jiraProjectPlaceholder": "例如 PROJ",
+        "hideSidebar": "在侧栏隐藏此项目",
+        "title": "通用"
+      },
+      "repositories": {
+        "open": "管理本机项目与仓库",
+        "location": "项目默认落盘目录",
+        "title": "仓库与文件夹"
+      },
+      "secrets": {
+        "envVars": "环境变量",
+        "envVarsHint": "每行一条 KEY=VALUE",
+        "valueStorage": "Secret 值存储",
+        "localSecure": "本机安全存储",
+        "title": "密钥与环境"
+      },
+      "hooks": {
+        "setup": "Setup 脚本",
+        "archive": "Archive 脚本",
+        "runPolicy": "运行时机",
+        "ask": "每次询问",
+        "run": "默认运行",
+        "skip": "默认跳过",
+        "wait": "等待 Setup 完成后再启动智能体",
+        "source": "命令来源",
+        "sourceYaml": "仅 orca.yaml",
+        "sourceLocal": "仅本地",
+        "sourceBoth": "两者都用",
+        "cleanup": "清理临时代理文件",
+        "cleanupMode": "工作区清理",
+        "cleanupOff": "关闭",
+        "cleanupGlobal": "跟随全局",
+        "cleanupCustom": "自定义",
+        "title": "Hooks 与清理"
+      },
+      "worktrees": {
+        "location": "工作树位置",
+        "locationPlaceholder": "相对项目根目录",
+        "formatter": "Formatter 命令",
+        "title": "工作树与文件"
+      },
+      "trust": {
+        "mode": "智能体信任",
+        "trust": "预先信任仓库",
+        "ask": "让智能体询问",
+        "title": "智能体信任与浏览器"
+      },
+      "mcp": {
+        "mode": "项目 MCP 策略",
+        "inherit": "继承全局",
+        "override": "项目覆盖",
+        "off": "在此项目关闭",
+        "open": "打开 MCP 服务器",
+        "hostPage": "打开宿主 MCP 设置页",
+        "title": "项目 MCP 服务器"
+      },
+      "sourceControl": {
+        "ai": "显示源代码管理 AI 操作",
+        "forkSync": "保持 Fork 同步",
+        "draftPr": "默认创建草稿 PR",
+        "githubAccount": "GitHub 账号",
+        "openGit": "打开 Git 与审查设置"
+      },
+      "source-control": {
+        "title": "源码管理与 GitHub"
+      }
+    },
+    "skills": {
+      "unavailable": "本机引擎暂不支持列出技能，请确认已更新到最新版本。",
+      "title": "技能与 MCP",
+      "refresh": "刷新技能",
+      "mcpServers": "MCP 服务器",
+      "projectMcp": "项目级 MCP 配置",
+      "localHeading": "本机技能",
+      "search": "搜索本机技能",
+      "offline": "正在等待本机引擎连接…",
+      "loading": "正在扫描本机技能…",
+      "loadFailed": "读取技能失败",
+      "noMatch": "没有匹配的技能",
+      "empty": "本机技能目录为空",
+      "noMatchHint": "换一个关键词或清除搜索",
+      "emptyHint": "放入项目技能目录后刷新即可",
+      "noDescription": "暂无描述"
+    },
+    "about": {
+      "tagline": "本机运行的智能体工作台"
+    },
+    "menu": {
+      "agents": "智能体"
+    },
+    "localDevice": "本机"
   },
   "accounts": {
     "screen": {
@@ -88,6 +502,10 @@
       "enterCodeStep": "输入此代码",
       "waitingForPage": "正在等待你在页面上完成",
       "signedInAs": "已登录为 {{email}}"
+    },
+    "local": {
+      "logoutFailed": "退出登录失败",
+      "loginFailed": "登录失败"
     }
   },
   "agentHistory": {
@@ -1922,7 +2340,8 @@
     "loading": "正在加载…",
     "listSeparator": "、",
     "listAnd": "{{head}}和{{last}}",
-    "listOr": "{{head}}或{{last}}"
+    "listOr": "{{head}}或{{last}}",
+    "none": "未设置"
   },
   "components": {
     "accountsSnapshot": {
@@ -3369,7 +3788,9 @@
       "inMore": "在“更多”中",
       "reorderExplainer": "拖动以调整顺序。前 3 项会显示在标签栏中。",
       "saveFailed": "无法保存标签页顺序，已恢复之前的顺序。",
-      "resetOrder": "重置"
+      "resetOrder": "重置",
+      "moveUp": "上移",
+      "moveDown": "下移"
     },
     "feed": {
       "nothingNeedsYou": "目前没有需要你处理的事项",
@@ -10178,6 +10599,11 @@
         "peopleIn": "{{org}} 中的用户",
         "noMatchWithGroups": "没有与“{{query}}”匹配的群组或人员"
       }
+    },
+    "botsTab": {
+      "mainChat": "主聊天",
+      "collapseChildren": "收起会话",
+      "expandChildren": "展开会话"
     }
   },
   "hostMutation": {

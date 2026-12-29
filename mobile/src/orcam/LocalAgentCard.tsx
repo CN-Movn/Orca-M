@@ -32,12 +32,12 @@ export function InstalledAgentCard({
     ? `${row.installedVersion ?? ''} → ${row.latestVersion ?? ''}`
     : row.installedVersion
       ? `v${row.installedVersion}`
-      : t('orcam.agents.installed', '已安装')
+      : t('orcam.agents.installed', 'Installed')
   return (
     <View style={[styles.agentCard, row.isDefault && styles.agentCardSelected]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${row.name}, ${versionLabel}${row.isDefault ? `, ${t('orcam.agents.currentDefault', '当前默认')}` : ''}`}
+        accessibilityLabel={`${row.name}, ${versionLabel}${row.isDefault ? `, ${t('orcam.agents.currentDefault', 'Default')}` : ''}`}
         disabled={row.isDefault || pendingDefault}
         onPress={onSelect}
         style={({ pressed }) => [styles.agentHeaderPress, pressed && styles.agentCardPressed]}
@@ -51,7 +51,7 @@ export function InstalledAgentCard({
           {row.isDefault ? (
             <View style={styles.defaultChip}>
               <Text style={styles.defaultChipText}>
-                {t('orcam.agents.currentDefault', '当前默认')}
+                {t('orcam.agents.currentDefault', 'Default')}
               </Text>
             </View>
           ) : pendingDefault ? (
@@ -64,7 +64,7 @@ export function InstalledAgentCard({
         {row.updateAvailable && row.updateRunnable ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('orcam.agents.update', '更新')}
+            accessibilityLabel={t('orcam.agents.update', 'Update')}
             disabled={pendingUpdate}
             onPress={onUpdate}
             style={({ pressed }) => [
@@ -80,20 +80,20 @@ export function InstalledAgentCard({
             )}
             <Text style={[styles.chipButtonText, { color: colors.onAccent }]}>
               {pendingUpdate
-                ? t('orcam.agents.updatingShort', '更新中')
-                : t('orcam.agents.updateToLatest', '更新 CLI')}
+                ? t('orcam.agents.updatingShort', 'Updating')
+                : t('orcam.agents.updateToLatest', 'Update CLI')}
             </Text>
           </Pressable>
         ) : null}
         <Pressable onPress={onUninstall} style={styles.chipButton}>
-          <Text style={styles.chipButtonText}>卸载</Text>
+          <Text style={styles.chipButtonText}>{t('orcam.agents.remove', 'Uninstall')}</Text>
         </Pressable>
       </View>
       {row.updateAvailable && !row.updateRunnable ? (
         <View style={styles.manualNote}>
           <OrcaMIcon name="alert" size={13} color={colors.statusAmber} />
           <Text style={styles.manualNoteText}>
-            {t('orcam.agents.manualUpdate', '请在智能体设置中手动更新')}
+            {t('orcam.agents.manualUpdate', 'Update manually in agent settings')}
           </Text>
         </View>
       ) : null}

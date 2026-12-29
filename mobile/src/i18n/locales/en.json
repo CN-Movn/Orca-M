@@ -8,16 +8,430 @@
       "daily": "Daily (1 day)",
       "three": "Every 3 days",
       "week": "Every 7 days",
-      "never": "Never"
+      "never": "Never",
+      "rateLimit": "GitHub rate limit reached. Try again later.",
+      "failed": "Check your connection and retry.",
+      "server": "GitHub is unavailable. Try again later."
     },
-    "bot": { "effort": "Reasoning effort" },
-    "events": { "name": "Agent alerts", "silent": "Agent alerts (silent)" },
+    "bot": {
+      "effort": "Reasoning effort"
+    },
+    "events": {
+      "name": "Agent alerts",
+      "silent": "Agent alerts (silent)"
+    },
     "artifacts": {
       "empty": "No local artifacts",
       "readFailed": "Unable to read local artifacts",
       "openFailed": "Unable to open file",
       "previewFailed": "Preview unavailable"
-    }
+    },
+    "home": {
+      "localMessage": "Preparing the local engine and connecting securely…"
+    },
+    "projects": {
+      "newChildBranch": "New child branch",
+      "branchName": "Branch name",
+      "branchFrom": "Based on {{branch}} in {{repo}}",
+      "creatingBranch": "Creating…",
+      "createBranch": "Create branch",
+      "createBranchFailed": "Could not create child branch",
+      "new": "New project",
+      "connecting": "Connecting to the local engine…",
+      "unavailable": "Projects will be available when the local engine starts",
+      "loading": "Loading projects…",
+      "loadFailed": "Could not load projects",
+      "empty": "No projects yet",
+      "emptyHint": "Create a project or import a folder from your device",
+      "importFolder": "Import folder",
+      "openSession": "Open session",
+      "openFiles": "View files",
+      "openDiff": "View changes",
+      "repoActions": "Project actions",
+      "noWorktrees": "No workspaces",
+      "expandBranch": "Expand child workspaces",
+      "collapseBranch": "Collapse child workspaces",
+      "worktreeActions": "Workspace actions",
+      "title": "Projects",
+      "refresh": "Refresh projects",
+      "defaultRoot": "Default parent folder for projects",
+      "clone": "Clone GitHub repository",
+      "listHeading": "Local projects",
+      "offline": "Waiting for the local engine…"
+    },
+    "more": {
+      "engineError": "Startup failed",
+      "engineRunning": "Running",
+      "engineConnecting": "Connecting",
+      "engineInstalling": "Installing runtime",
+      "engineIdle": "Stopped",
+      "engineTitle": "Local Orca engine"
+    },
+    "agents": {
+      "installed": "Installed",
+      "currentDefault": "Default",
+      "update": "Update",
+      "updatingShort": "Updating",
+      "updateToLatest": "Update CLI",
+      "manualUpdate": "Update manually in agent settings",
+      "setDefaultFailed": "Could not change the default agent",
+      "updateFailed": "Update failed",
+      "title": "Agents",
+      "refresh": "Refresh agents",
+      "notConnected": "Available agents will appear when the local engine connects.",
+      "installableHeading": "Available to install",
+      "runtimeUnavailable": "Wait for the local engine before installing or updating agents.",
+      "behaviorHeading": "Preferences and background activity",
+      "shareCodexHistory": "Share history across Codex accounts",
+      "statusHooks": "Agent status hooks",
+      "keepScreenOn": "Keep screen on",
+      "updateChecks": "Check for agent updates",
+      "cliUpdateOff": "Off",
+      "cliUpdateRemind": "Notify me",
+      "keepAwake": "Keep running in background",
+      "offline": "Local engine is offline",
+      "device": "This device",
+      "switchCodex": "Switch Codex account",
+      "codex": "Codex accounts",
+      "agentLogin": "Use the agent’s own sign-in",
+      "signedOut": "Signed out",
+      "unconfigured": "Not configured",
+      "api": "Manage API settings",
+      "googleActive": "Signed in to Google",
+      "logout": "Sign out",
+      "google": "Sign in with Google",
+      "active": "Signed in",
+      "loginCodex": "Sign in to Codex",
+      "switch": "Switch account",
+      "rejected": "The local engine rejected the default agent setting",
+      "retryUpdate": "Update incomplete. Try again later.",
+      "retain": "Accounts and sessions will be kept.",
+      "cancel": "Cancel",
+      "remove": "Uninstall",
+      "removeFailed": "Could not uninstall. Try again.",
+      "retry": "Retry",
+      "busy": "Working",
+      "install": "Install",
+      "verify": "Verifying",
+      "extract": "Extracting",
+      "configure": "Configuring",
+      "failed": "Installation failed",
+      "queueFailed": "Could not update the install queue. Try again.",
+      "backgroundFailed": "Could not change background settings. Check notification permissions and free space.",
+      "confirm": "Uninstall {{name}}?",
+      "queued": "Queued · position {{position}}",
+      "download": "Downloading {{progress}}"
+    },
+    "setup": {
+      "errorTitle": "Local engine failed to start",
+      "errorMessage": "Try again. If the problem continues, check the engine logs.",
+      "installingTitle": "Installing local runtime",
+      "installingMessage": "Preparing the runtime and engine files for first use.",
+      "startingTitle": "Starting local engine",
+      "startingMessage": "Starting the Orca-M engine on this device…",
+      "syncingTitle": "Setting up local connection",
+      "syncingMessage": "Saving pairing details and establishing a secure connection…",
+      "connectingTitle": "Connecting to local engine",
+      "connectingMessage": "Connecting over an end-to-end encrypted channel…",
+      "stoppingTitle": "Stopping local engine",
+      "stoppingMessage": "Shutting down safely…",
+      "preparingTitle": "Preparing local runtime",
+      "preparingMessage": "First-time setup runs automatically. No QR code or computer needed.",
+      "progressLabel": "Local runtime startup progress",
+      "errorCode": "Error code: {{code}}",
+      "errorFallbackTitle": "Unable to start",
+      "autoRetrying": "Retrying automatically (attempt {{attempt}})…",
+      "retry": "Retry",
+      "phaseConnecting": "Connecting to local engine",
+      "phaseRunning": "Preparing this device",
+      "footnote": "Runs on this device. Projects are saved to {{dir}} by default."
+    },
+    "runtime": {
+      "status": {
+        "error": "Startup failed",
+        "connected": "Connected",
+        "connecting": "Connecting",
+        "installing": "Installing runtime",
+        "starting": "Starting engine",
+        "stopping": "Stopping",
+        "idle": "Stopped"
+      },
+      "engineRunning": "Running",
+      "engineStopped": "Stopped",
+      "restartFailed": "Could not restart local engine",
+      "errorFallback": "The local engine encountered an error. Try restarting it.",
+      "version": "Runtime version",
+      "unknown": "Unknown",
+      "engine": "Local engine",
+      "rootfs": "Local runtime",
+      "ready": "Ready",
+      "notReady": "Not ready",
+      "restart": "Restart local engine",
+      "defaultDirNote": "Projects are saved to {{dir}} by default.",
+      "defaultDir": "Default project folder",
+      "runtimeDir": "Runtime folder",
+      "logsHeading": "Engine logs",
+      "noLogs": "No errors logged",
+      "lastUpdated": "Last updated {{time}}",
+      "agents": "Manage and update agents"
+    },
+    "settings": {
+      "bots": {
+        "enabled": "Enable bots",
+        "followUps": "Queue follow-ups while a bot is working",
+        "queue": "Queue until done",
+        "steer": "Interrupt the current step",
+        "askSwitch": "Ask before switching bot agents",
+        "queueFollowUps": "Queue follow-ups while working",
+        "cleanupFinished": "Automatically remove completed bot workspaces"
+      },
+      "chatVoice": {
+        "title": "Chat and voice",
+        "chatLayout": "Chat text and layout",
+        "voice": "Voice and dictation",
+        "hostSettings": "Chat",
+        "autoName": "Name sessions automatically",
+        "resumeOnRestart": "Resume unfinished work after restart",
+        "continueAfterLimit": "Resume automatically after usage limits reset",
+        "idleStop": "Stop after inactivity (minutes)",
+        "idleCompaction": "Compact context when idle",
+        "backgroundCompaction": "Compact context in background",
+        "promptFallback": "Prompt suggestion fallback",
+        "inheritShellEnv": "Inherit shell environment variables"
+      },
+      "orchestration": {
+        "title": "Orchestration",
+        "maxDepth": "Maximum worker nesting depth",
+        "autoRelease": "Release completed workers automatically",
+        "coordinatorApprovals": "Allow the coordinator to approve worker permissions",
+        "automations": "Automations",
+        "agents": "Agents"
+      },
+      "stats": {
+        "title": "Usage",
+        "summary": "Agent statistics",
+        "agentsSpawned": "Agents started",
+        "agentTime": "Total work time",
+        "prsCreated": "PRs created",
+        "loading": "Loading statistics…",
+        "unavailable": "No statistics yet",
+        "accounts": "Agent sign-in and usage limits",
+        "display": "Usage bar",
+        "showUsed": "Show percentage used",
+        "showRemaining": "Show percentage remaining",
+        "offline": "Statistics will refresh when the local engine connects."
+      },
+      "general": {
+        "title": "General",
+        "workspace": "Workspaces",
+        "defaultProjectsRoot": "Default parent folder for projects",
+        "workspaceDir": "Workspace folder",
+        "folderPerProject": "Group by project",
+        "editor": "Editor and diffs",
+        "autoSave": "Auto save",
+        "formatOnSave": "Format on save",
+        "finalNewline": "Insert final newline",
+        "lineEndings": "Line endings",
+        "lineEndingsAuto": "Automatic",
+        "wrapLines": "Wrap lines in editor",
+        "ligatures": "Ligatures",
+        "off": "Off",
+        "auto": "Automatic",
+        "on": "On",
+        "keybindings": "Editor keybindings",
+        "inlineBlame": "Inline Git blame",
+        "diffView": "Default diff view",
+        "diffInline": "Inline",
+        "diffSideBySide": "Side by side",
+        "diffWrapLines": "Wrap lines in diffs",
+        "confirmations": "Confirmations",
+        "confirmDeleteWorkspace": "Confirm before deleting a workspace",
+        "confirmDeleteAutomation": "Confirm before deleting an automation",
+        "confirmDeleteChat": "Confirm before deleting a chat",
+        "confirmDeleteArtifact": "Confirm before deleting an artifact",
+        "confirmRunning": "Confirm before closing an active session",
+        "cli": "Advanced",
+        "cliRegister": "Register the orca command",
+        "proxyUrl": "HTTP proxy",
+        "proxyBypass": "Proxy bypass rules",
+        "nodeMirror": "Node.js download mirror",
+        "engine": "Local engine and updates"
+      },
+      "unknownSection": "Page not found. Go back and choose another setting.",
+      "searchPlaceholder": "Search settings, agents, MCP, Git or orca.yaml",
+      "searchLabel": "Search all settings",
+      "clearSearch": "Clear search",
+      "emptyTitle": "No matching settings",
+      "emptyBody": "Try “Appearance”, “Agents”, “MCP”, “Git” or “orca.yaml”.",
+      "workspace": {
+        "title": "Workspaces and cleanup",
+        "defaultRoot": "Default parent folder for projects",
+        "workspaceDir": "Workspace folder",
+        "nest": "Group by project",
+        "cleanup": "Automatic cleanup",
+        "review": "Review and clean up workspaces manually",
+        "deleteMerged": "Remove merged workspaces",
+        "deleteUnchanged": "Remove unchanged workspaces",
+        "deleteInactive": "Clean up inactive workspaces",
+        "inactiveDays": "Days inactive",
+        "days7": "7 days",
+        "days14": "14 days",
+        "days30": "30 days",
+        "days60": "60 days",
+        "deleteBots": "Remove completed bot workspaces",
+        "protection": "Protection",
+        "alwaysKept": "Always keep",
+        "keepIgnored": "Keep workspaces with ignored files"
+      },
+      "git": {
+        "title": "Git and reviews",
+        "branchPrefix": "Branch prefix",
+        "prefixUsername": "Git username",
+        "prefixCustom": "Custom",
+        "prefixNone": "None",
+        "branchPrefixCustom": "Custom branch prefix",
+        "keepMainUpToDate": "Keep local main up to date",
+        "deleteHistoryWithWorkspace": "Delete agent history with workspace",
+        "confirmRunning": "Confirm before stopping active sessions",
+        "aiAndReview": "AI and code review",
+        "sourceControlAi": "Commit and review prompts",
+        "openProjects": "Open projects and workspaces",
+        "apiBudget": "GitHub / GitLab limits"
+      },
+      "integrations": {
+        "title": "Integrations and connectors",
+        "review": "Reviews and tasks",
+        "showInTasks": "Show in tasks",
+        "openTasks": "Open tasks",
+        "openGit": "Git and review settings"
+      },
+      "privacy": {
+        "title": "Privacy, search and diagnostics",
+        "telemetry": "Share anonymous usage data",
+        "sessionSearch": "Search within sessions",
+        "sessionSearchSidebar": "Open search in sidebar",
+        "reviewDiagnostics": "Review diagnostics before sending",
+        "diagnostics": "Diagnostics and logs",
+        "troubleshoot": "Troubleshooting",
+        "connectionLog": "Connection logs",
+        "about": "About and privacy policy",
+        "policy": "Privacy policy (orca.dev/privacy)"
+      },
+      "experimental": {
+        "title": "Experimental features",
+        "idleSleep": "Put idle agents to sleep",
+        "idleMinutes": "Idle minutes",
+        "shallowRepack": "Shallow clone storage cleanup",
+        "terminalDiagnostics": "Diagnostic records"
+      }
+    },
+    "engine": {
+      "title": "Local engine and updates",
+      "links": "More",
+      "hostSettings": "Local connection and diagnostics",
+      "about": "About Orca-M",
+      "offline": "Local engine is offline",
+      "rejected": "The local engine rejected this setting"
+    },
+    "projectSettings": {
+      "title": "Project settings",
+      "localNote": "These preferences are saved only on this device.",
+      "openProjects": "Open projects and workspaces",
+      "general": {
+        "displayName": "Display name",
+        "iconColor": "Project icon color",
+        "jiraProject": "Default Jira project",
+        "jiraProjectPlaceholder": "For example, PROJ",
+        "hideSidebar": "Hide this project in the sidebar",
+        "title": "General"
+      },
+      "repositories": {
+        "open": "Manage local projects and repositories",
+        "location": "Default project folder",
+        "title": "Repositories & folders"
+      },
+      "secrets": {
+        "envVars": "Environment variables",
+        "envVarsHint": "One KEY=VALUE per line",
+        "valueStorage": "Secret storage",
+        "localSecure": "Secure device storage",
+        "title": "Secrets & environment"
+      },
+      "hooks": {
+        "setup": "Setup script",
+        "archive": "Archive script",
+        "runPolicy": "When to run",
+        "ask": "Always ask",
+        "run": "Run by default",
+        "skip": "Skip by default",
+        "wait": "Wait for setup before starting agents",
+        "source": "Command source",
+        "sourceYaml": "orca.yaml only",
+        "sourceLocal": "Local only",
+        "sourceBoth": "Both",
+        "cleanup": "Clean up temporary agent files",
+        "cleanupMode": "Workspace cleanup",
+        "cleanupOff": "Off",
+        "cleanupGlobal": "Use global settings",
+        "cleanupCustom": "Custom",
+        "title": "Hooks & cleanup"
+      },
+      "worktrees": {
+        "location": "Worktree location",
+        "locationPlaceholder": "Relative to project root",
+        "formatter": "Formatter command",
+        "title": "Worktrees & files"
+      },
+      "trust": {
+        "mode": "Agent trust",
+        "trust": "Trust repository in advance",
+        "ask": "Let agents ask",
+        "title": "Agent trust & browser"
+      },
+      "mcp": {
+        "mode": "Project MCP policy",
+        "inherit": "Use global settings",
+        "override": "Project override",
+        "off": "Disable for this project",
+        "open": "Open MCP servers",
+        "hostPage": "Open host MCP settings",
+        "title": "Project MCP servers"
+      },
+      "sourceControl": {
+        "ai": "Show AI actions in source control",
+        "forkSync": "Keep fork in sync",
+        "draftPr": "Create draft PRs by default",
+        "githubAccount": "GitHub account",
+        "openGit": "Open Git and review settings"
+      },
+      "source-control": {
+        "title": "Source Control & GitHub"
+      }
+    },
+    "skills": {
+      "unavailable": "Update the local engine to list skills.",
+      "title": "Skills and MCP",
+      "refresh": "Refresh skills",
+      "mcpServers": "MCP servers",
+      "projectMcp": "Project MCP settings",
+      "localHeading": "Local skills",
+      "search": "Search local skills",
+      "offline": "Waiting for the local engine…",
+      "loading": "Scanning local skills…",
+      "loadFailed": "Could not load skills",
+      "noMatch": "No matching skills",
+      "empty": "No local skills",
+      "noMatchHint": "Try another keyword or clear the search",
+      "emptyHint": "Add skills to the project skills folder and refresh",
+      "noDescription": "No description"
+    },
+    "about": {
+      "tagline": "An agent workspace that runs on your device"
+    },
+    "menu": {
+      "agents": "Agents"
+    },
+    "localDevice": "This device"
   },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
@@ -324,7 +738,8 @@
     "loading": "Loading…",
     "listSeparator": ", ",
     "listAnd": "{{head}} and {{last}}",
-    "listOr": "{{head}} or {{last}}"
+    "listOr": "{{head}} or {{last}}",
+    "none": "Not set"
   },
   "host": {
     "edit": {
@@ -626,6 +1041,10 @@
       "copyCode": "Copy code",
       "waitingForPage": "Waiting for you to finish on the page",
       "signedInAs": "Signed in as {{email}}"
+    },
+    "local": {
+      "logoutFailed": "Could not sign out",
+      "loginFailed": "Sign-in failed"
     }
   },
   "agentHistory": {
@@ -1141,7 +1560,9 @@
       "inMore": "In More",
       "reorderExplainer": "Drag to reorder. The top 3 show in your tab bar.",
       "saveFailed": "Could not save tab order. Previous order restored.",
-      "resetOrder": "Reset"
+      "resetOrder": "Reset",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
     },
     "feed": {
       "nothingNeedsYou": "Nothing needs you",
@@ -9597,6 +10018,11 @@
         "peopleIn": "People in {{org}}",
         "noMatchWithGroups": "No group or person matching “{{query}}”"
       }
+    },
+    "botsTab": {
+      "mainChat": "Main chat",
+      "collapseChildren": "Collapse sessions",
+      "expandChildren": "Expand sessions"
     }
   },
   "mobileWebShell": {

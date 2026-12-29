@@ -95,7 +95,7 @@ export function MobileHomeHostList(props: MobileHomeHostListProps) {
         prominent
         title={
           isLocalOnlyMode()
-            ? t('home.listHeader.localEngineHeading', '本机引擎')
+            ? t('home.listHeader.localEngineHeading', 'This Phone')
             : t('home.listHeader.computersHeading', 'Computers')
         }
         first={props.first}

@@ -116,8 +116,8 @@ function HomeBotListRowComponent(props: {
                 accessibilityRole="button"
                 accessibilityLabel={
                   props.childrenExpanded
-                    ? t('bots.botsTab.collapseChildren', '收起会话')
-                    : t('bots.botsTab.expandChildren', '展开会话')
+                    ? t('bots.botsTab.collapseChildren', 'Collapse sessions')
+                    : t('bots.botsTab.expandChildren', 'Expand sessions')
                 }
                 accessibilityState={{ expanded: props.childrenExpanded === true }}
                 hitSlop={10}

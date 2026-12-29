@@ -97,9 +97,9 @@ export function OrcamProjectSettingsScreen() {
   if (meta) {
     return (
       <SettingsScreen
-        title={`${t('orcam.projectSettings.title', '项目设置')} · ${t(
+        title={`${t('orcam.projectSettings.title', 'Project settings')} · ${t(
           `orcam.projectSettings.${meta.id}.title`,
-          meta.titleZh
+          meta.titleEn
         )}`}
         onBack={() => router.back()}
       >
@@ -112,7 +112,7 @@ export function OrcamProjectSettingsScreen() {
         {page === 'mcp' ? <McpPage /> : null}
         {page === 'source-control' ? <SourceControlPage /> : null}
         <SettingsNote>
-          {t('orcam.projectSettings.localNote', '以上偏好仅保存在本机。')}
+          {t('orcam.projectSettings.localNote', 'These preferences are saved only on this device.')}
         </SettingsNote>
       </SettingsScreen>
     )
@@ -120,14 +120,14 @@ export function OrcamProjectSettingsScreen() {
 
   return (
     <SettingsScreen
-      title={t('orcam.projectSettings.title', '项目设置')}
+      title={t('orcam.projectSettings.title', 'Project settings')}
       onBack={() => router.back()}
     >
       <SettingsSection first separatorInset={LIST_LEADING_INSET}>
         {ORCAM_PROJECT_SETTING_PAGES.map((item) => (
           <ListRow
             key={item.id}
-            title={t(`orcam.projectSettings.${item.id}.title`, item.titleZh)}
+            title={t(`orcam.projectSettings.${item.id}.title`, item.titleEn)}
             leading={
               <OrcaMIcon
                 name={
@@ -160,7 +160,7 @@ export function OrcamProjectSettingsScreen() {
       </SettingsSection>
       <SettingsSection>
         <ListRow
-          title={t('orcam.projectSettings.openProjects', '打开项目与工作区')}
+          title={t('orcam.projectSettings.openProjects', 'Open projects and workspaces')}
           navigates
           onPress={() => router.push('/orcam-projects')}
         />
@@ -175,21 +175,21 @@ function GeneralPage() {
     <SettingsSection first>
       <PreferenceTextRow
         prefKey="projectDisplayName"
-        title={t('orcam.projectSettings.general.displayName', '显示名称')}
+        title={t('orcam.projectSettings.general.displayName', 'Display name')}
       />
       <PreferenceTextRow
         prefKey="projectIconColor"
-        title={t('orcam.projectSettings.general.iconColor', '项目图标颜色')}
+        title={t('orcam.projectSettings.general.iconColor', 'Project icon color')}
         placeholder="#225be3"
       />
       <PreferenceTextRow
         prefKey="projectDefaultJiraProject"
-        title={t('orcam.projectSettings.general.jiraProject', '默认 Jira 项目')}
-        placeholder={t('orcam.projectSettings.general.jiraProjectPlaceholder', '例如 PROJ')}
+        title={t('orcam.projectSettings.general.jiraProject', 'Default Jira project')}
+        placeholder={t('orcam.projectSettings.general.jiraProjectPlaceholder', 'For example, PROJ')}
       />
       <PreferenceSwitchRow
         prefKey="projectHideFromSidebar"
-        title={t('orcam.projectSettings.general.hideSidebar', '在侧栏隐藏此项目')}
+        title={t('orcam.projectSettings.general.hideSidebar', 'Hide this project in the sidebar')}
       />
     </SettingsSection>
   )
@@ -201,12 +201,15 @@ function RepositoriesPage() {
   return (
     <SettingsSection first>
       <ListRow
-        title={t('orcam.projectSettings.repositories.open', '管理本机项目与仓库')}
+        title={t(
+          'orcam.projectSettings.repositories.open',
+          'Manage local projects and repositories'
+        )}
         navigates
         onPress={() => router.push('/orcam-projects')}
       />
       <ListRow
-        title={t('orcam.projectSettings.repositories.location', '项目默认落盘目录')}
+        title={t('orcam.projectSettings.repositories.location', 'Default project folder')}
         value="/sdcard/Download"
       />
     </SettingsSection>
@@ -219,13 +222,13 @@ function SecretsPage() {
     <SettingsSection first>
       <PreferenceTextRow
         prefKey="projectEnvVars"
-        title={t('orcam.projectSettings.secrets.envVars', '环境变量')}
-        subtitle={t('orcam.projectSettings.secrets.envVarsHint', '每行一条 KEY=VALUE')}
+        title={t('orcam.projectSettings.secrets.envVars', 'Environment variables')}
+        subtitle={t('orcam.projectSettings.secrets.envVarsHint', 'One KEY=VALUE per line')}
         placeholder="API_BASE=https://example.com"
       />
       <ListRow
-        title={t('orcam.projectSettings.secrets.valueStorage', 'Secret 值存储')}
-        value={t('orcam.projectSettings.secrets.localSecure', '本机安全存储')}
+        title={t('orcam.projectSettings.secrets.valueStorage', 'Secret storage')}
+        value={t('orcam.projectSettings.secrets.localSecure', 'Secure device storage')}
       />
     </SettingsSection>
   )
@@ -238,48 +241,51 @@ function HooksPage() {
       <SettingsSection first>
         <PreferenceTextRow
           prefKey="projectHooksSetupScript"
-          title={t('orcam.projectSettings.hooks.setup', 'Setup 脚本')}
+          title={t('orcam.projectSettings.hooks.setup', 'Setup script')}
           placeholder="npm install"
         />
         <PreferenceTextRow
           prefKey="projectHooksArchiveScript"
-          title={t('orcam.projectSettings.hooks.archive', 'Archive 脚本')}
-          placeholder="清理临时代理文件"
+          title={t('orcam.projectSettings.hooks.archive', 'Archive script')}
+          placeholder={t('orcam.projectSettings.hooks.cleanup', 'Clean up temporary agent files')}
         />
         <PreferenceChoiceRow
           prefKey="projectHooksRunPolicy"
-          title={t('orcam.projectSettings.hooks.runPolicy', '运行时机')}
+          title={t('orcam.projectSettings.hooks.runPolicy', 'When to run')}
           options={[
-            { value: 'ask', label: t('orcam.projectSettings.hooks.ask', '每次询问') },
-            { value: 'run', label: t('orcam.projectSettings.hooks.run', '默认运行') },
-            { value: 'skip', label: t('orcam.projectSettings.hooks.skip', '默认跳过') }
+            { value: 'ask', label: t('orcam.projectSettings.hooks.ask', 'Always ask') },
+            { value: 'run', label: t('orcam.projectSettings.hooks.run', 'Run by default') },
+            { value: 'skip', label: t('orcam.projectSettings.hooks.skip', 'Skip by default') }
           ]}
         />
         <PreferenceSwitchRow
           prefKey="projectHooksWait"
-          title={t('orcam.projectSettings.hooks.wait', '等待 Setup 完成后再启动智能体')}
+          title={t('orcam.projectSettings.hooks.wait', 'Wait for setup before starting agents')}
         />
         <PreferenceChoiceRow
           prefKey="projectHooksSource"
-          title={t('orcam.projectSettings.hooks.source', '命令来源')}
+          title={t('orcam.projectSettings.hooks.source', 'Command source')}
           options={[
             {
               value: 'orca-yaml',
-              label: t('orcam.projectSettings.hooks.sourceYaml', '仅 orca.yaml')
+              label: t('orcam.projectSettings.hooks.sourceYaml', 'orca.yaml only')
             },
-            { value: 'local', label: t('orcam.projectSettings.hooks.sourceLocal', '仅本地') },
-            { value: 'both', label: t('orcam.projectSettings.hooks.sourceBoth', '两者都用') }
+            { value: 'local', label: t('orcam.projectSettings.hooks.sourceLocal', 'Local only') },
+            { value: 'both', label: t('orcam.projectSettings.hooks.sourceBoth', 'Both') }
           ]}
         />
       </SettingsSection>
-      <SettingsSection title={t('orcam.projectSettings.hooks.cleanup', '项目清理规则')}>
+      <SettingsSection title={t('orcam.projectSettings.hooks.cleanup', 'Project cleanup rules')}>
         <PreferenceChoiceRow
           prefKey="projectCleanupMode"
-          title={t('orcam.projectSettings.hooks.cleanupMode', '工作区清理')}
+          title={t('orcam.projectSettings.hooks.cleanupMode', 'Workspace cleanup')}
           options={[
-            { value: 'off', label: t('orcam.projectSettings.hooks.cleanupOff', '关闭') },
-            { value: 'global', label: t('orcam.projectSettings.hooks.cleanupGlobal', '跟随全局') },
-            { value: 'custom', label: t('orcam.projectSettings.hooks.cleanupCustom', '自定义') }
+            { value: 'off', label: t('orcam.projectSettings.hooks.cleanupOff', 'Off') },
+            {
+              value: 'global',
+              label: t('orcam.projectSettings.hooks.cleanupGlobal', 'Use global settings')
+            },
+            { value: 'custom', label: t('orcam.projectSettings.hooks.cleanupCustom', 'Custom') }
           ]}
         />
       </SettingsSection>
@@ -293,12 +299,15 @@ function WorktreesPage() {
     <SettingsSection first>
       <PreferenceTextRow
         prefKey="projectWorktreeLocation"
-        title={t('orcam.projectSettings.worktrees.location', '工作树位置')}
-        placeholder={t('orcam.projectSettings.worktrees.locationPlaceholder', '相对项目根目录')}
+        title={t('orcam.projectSettings.worktrees.location', 'Worktree location')}
+        placeholder={t(
+          'orcam.projectSettings.worktrees.locationPlaceholder',
+          'Relative to project root'
+        )}
       />
       <PreferenceTextRow
         prefKey="projectFormatterCommand"
-        title={t('orcam.projectSettings.worktrees.formatter', 'Formatter 命令')}
+        title={t('orcam.projectSettings.worktrees.formatter', 'Formatter command')}
         placeholder="prettier --stdin-filepath ${relativeFile}"
       />
     </SettingsSection>
@@ -311,10 +320,13 @@ function TrustPage() {
     <SettingsSection first>
       <PreferenceChoiceRow
         prefKey="projectTrustMode"
-        title={t('orcam.projectSettings.trust.mode', '智能体信任')}
+        title={t('orcam.projectSettings.trust.mode', 'Agent trust')}
         options={[
-          { value: 'trust', label: t('orcam.projectSettings.trust.trust', '预先信任仓库') },
-          { value: 'ask', label: t('orcam.projectSettings.trust.ask', '让智能体询问') }
+          {
+            value: 'trust',
+            label: t('orcam.projectSettings.trust.trust', 'Trust repository in advance')
+          },
+          { value: 'ask', label: t('orcam.projectSettings.trust.ask', 'Let agents ask') }
         ]}
       />
     </SettingsSection>
@@ -328,20 +340,23 @@ function McpPage() {
     <SettingsSection first>
       <PreferenceChoiceRow
         prefKey="projectMcpMode"
-        title={t('orcam.projectSettings.mcp.mode', '项目 MCP 策略')}
+        title={t('orcam.projectSettings.mcp.mode', 'Project MCP policy')}
         options={[
-          { value: 'inherit', label: t('orcam.projectSettings.mcp.inherit', '继承全局') },
-          { value: 'override', label: t('orcam.projectSettings.mcp.override', '项目覆盖') },
-          { value: 'off', label: t('orcam.projectSettings.mcp.off', '在此项目关闭') }
+          {
+            value: 'inherit',
+            label: t('orcam.projectSettings.mcp.inherit', 'Use global settings')
+          },
+          { value: 'override', label: t('orcam.projectSettings.mcp.override', 'Project override') },
+          { value: 'off', label: t('orcam.projectSettings.mcp.off', 'Disable for this project') }
         ]}
       />
       <ListRow
-        title={t('orcam.projectSettings.mcp.open', '打开 MCP 服务器')}
+        title={t('orcam.projectSettings.mcp.open', 'Open MCP servers')}
         navigates
         onPress={() => router.push('/orcam-skills')}
       />
       <ListRow
-        title={t('orcam.projectSettings.mcp.hostPage', '打开宿主 MCP 设置页')}
+        title={t('orcam.projectSettings.mcp.hostPage', 'Open host MCP settings')}
         subtitle={`/h/${ORCAM_LOCAL_HOST_ID}/mcp`}
         navigates
         onPress={() => router.push(`/h/${ORCAM_LOCAL_HOST_ID}/mcp`)}
@@ -358,21 +373,21 @@ function SourceControlPage() {
       <SettingsSection first>
         <PreferenceSwitchRow
           prefKey="projectSourceControlAi"
-          title={t('orcam.projectSettings.sourceControl.ai', '显示源代码管理 AI 操作')}
+          title={t('orcam.projectSettings.sourceControl.ai', 'Show AI actions in source control')}
         />
         <PreferenceSwitchRow
           prefKey="projectForkSync"
-          title={t('orcam.projectSettings.sourceControl.forkSync', '保持 Fork 同步')}
+          title={t('orcam.projectSettings.sourceControl.forkSync', 'Keep fork in sync')}
         />
         <PreferenceSwitchRow
           prefKey="projectPrDraftByDefault"
-          title={t('orcam.projectSettings.sourceControl.draftPr', '默认创建草稿 PR')}
+          title={t('orcam.projectSettings.sourceControl.draftPr', 'Create draft PRs by default')}
         />
       </SettingsSection>
       <SettingsSection>
-        <ListRow title={t('orcam.projectSettings.sourceControl.githubAccount', 'GitHub 账号')} />
+        <ListRow title={t('orcam.projectSettings.sourceControl.githubAccount', 'GitHub account')} />
         <ListRow
-          title={t('orcam.projectSettings.sourceControl.openGit', '打开 Git 与审查设置')}
+          title={t('orcam.projectSettings.sourceControl.openGit', 'Open Git and review settings')}
           navigates
           onPress={() => router.push('/orcam-settings/git')}
         />

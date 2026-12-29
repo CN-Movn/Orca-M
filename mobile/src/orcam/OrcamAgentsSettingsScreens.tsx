@@ -32,30 +32,33 @@ export function OrcamBotsSettingsScreen() {
         <HostSwitchRow
           host={host}
           settingKey="botsEnabled"
-          title={t('orcam.settings.bots.enabled', '启用 Bots')}
+          title={t('orcam.settings.bots.enabled', 'Enable bots')}
           fallback
         />
         <HostChoiceRow
           host={host}
           settingKey="botFollowUps"
-          title={t('orcam.settings.bots.followUps', 'Bot 工作时排队跟进')}
+          title={t('orcam.settings.bots.followUps', 'Queue follow-ups while a bot is working')}
           options={[
-            { value: 'queue', label: t('orcam.settings.bots.queue', '排队等待完成后处理') },
-            { value: 'steer', label: t('orcam.settings.bots.steer', '立即插入当前步骤') }
+            { value: 'queue', label: t('orcam.settings.bots.queue', 'Queue until done') },
+            { value: 'steer', label: t('orcam.settings.bots.steer', 'Interrupt the current step') }
           ]}
           fallback="queue"
         />
         <PreferenceSwitchRow
           prefKey="botAskBeforeSwitchAgent"
-          title={t('orcam.settings.bots.askSwitch', '切换 Bot 智能体前询问')}
+          title={t('orcam.settings.bots.askSwitch', 'Ask before switching bot agents')}
         />
         <PreferenceSwitchRow
           prefKey="botQueueFollowUps"
-          title={t('orcam.settings.bots.queueFollowUps', '工作时排队跟进')}
+          title={t('orcam.settings.bots.queueFollowUps', 'Queue follow-ups while working')}
         />
         <PreferenceSwitchRow
           prefKey="botDeleteFinishedWorkspaces"
-          title={t('orcam.settings.bots.cleanupFinished', '自动删除已完成的 Bot 工作区')}
+          title={t(
+            'orcam.settings.bots.cleanupFinished',
+            'Automatically remove completed bot workspaces'
+          )}
         />
       </SettingsSection>
     </Page>
@@ -67,66 +70,78 @@ export function OrcamChatVoiceSettingsScreen() {
   const host = useOrcamHostSettings()
   const router = useRouter()
   return (
-    <Page title={t('orcam.settings.chatVoice.title', '对话与语音')}>
+    <Page title={t('orcam.settings.chatVoice.title', 'Chat and voice')}>
       <SettingsSection first>
         <NavRow
-          title={t('orcam.settings.chatVoice.chatLayout', '聊天文字与排版')}
+          title={t('orcam.settings.chatVoice.chatLayout', 'Chat text and layout')}
           icon="chat-voice"
           onPress={() => router.push('/native-chat-settings')}
         />
         <NavRow
-          title={t('orcam.settings.chatVoice.voice', '语音与听写')}
+          title={t('orcam.settings.chatVoice.voice', 'Voice and dictation')}
           icon="mic"
           onPress={() => router.push('/voice-settings')}
         />
       </SettingsSection>
-      <SettingsSection title={t('orcam.settings.chatVoice.hostSettings', '对话')}>
+      <SettingsSection title={t('orcam.settings.chatVoice.hostSettings', 'Chat')}>
         <HostSwitchRow
           host={host}
           settingKey="nativeChatAutoName"
-          title={t('orcam.settings.chatVoice.autoName', '自动命名会话')}
+          title={t('orcam.settings.chatVoice.autoName', 'Name sessions automatically')}
           fallback
         />
         <HostSwitchRow
           host={host}
           settingKey="nativeChatResumeWorkOnRestart"
-          title={t('orcam.settings.chatVoice.resumeOnRestart', '重启后恢复未完成工作')}
+          title={t(
+            'orcam.settings.chatVoice.resumeOnRestart',
+            'Resume unfinished work after restart'
+          )}
           fallback={false}
         />
         <HostSwitchRow
           host={host}
           settingKey="nativeChatAutoContinueAfterUsageLimit"
-          title={t('orcam.settings.chatVoice.continueAfterLimit', '达到用量限制后自动继续')}
+          title={t(
+            'orcam.settings.chatVoice.continueAfterLimit',
+            'Resume automatically after usage limits reset'
+          )}
           fallback
         />
         <HostNumberRow
           host={host}
           settingKey="nativeChatIdleStopMinutes"
-          title={t('orcam.settings.chatVoice.idleStop', '空闲自动停止（分钟）')}
+          title={t('orcam.settings.chatVoice.idleStop', 'Stop after inactivity (minutes)')}
           fallback={30}
         />
         <HostSwitchRow
           host={host}
           settingKey="nativeChatIdleCompaction"
-          title={t('orcam.settings.chatVoice.idleCompaction', '空闲时压缩上下文')}
+          title={t('orcam.settings.chatVoice.idleCompaction', 'Compact context when idle')}
           fallback
         />
         <HostSwitchRow
           host={host}
           settingKey="nativeChatBackgroundCompaction"
-          title={t('orcam.settings.chatVoice.backgroundCompaction', '后台压缩上下文')}
+          title={t(
+            'orcam.settings.chatVoice.backgroundCompaction',
+            'Compact context in background'
+          )}
           fallback={false}
         />
         <HostSwitchRow
           host={host}
           settingKey="nativeChatPromptSuggestionsFallback"
-          title={t('orcam.settings.chatVoice.promptFallback', '提示建议回退')}
+          title={t('orcam.settings.chatVoice.promptFallback', 'Prompt suggestion fallback')}
           fallback={false}
         />
         <HostSwitchRow
           host={host}
           settingKey="nativeChatInheritShellEnvironment"
-          title={t('orcam.settings.chatVoice.inheritShellEnv', '继承 Shell 环境变量')}
+          title={t(
+            'orcam.settings.chatVoice.inheritShellEnv',
+            'Inherit shell environment variables'
+          )}
           fallback
         />
       </SettingsSection>
@@ -139,18 +154,21 @@ export function OrcamOrchestrationSettingsScreen() {
   const host = useOrcamHostSettings()
   const router = useRouter()
   return (
-    <Page title={t('orcam.settings.orchestration.title', '编排')}>
+    <Page title={t('orcam.settings.orchestration.title', 'Orchestration')}>
       <SettingsSection first>
         <HostNumberRow
           host={host}
           settingKey="nestedWorkerMaxDepth"
-          title={t('orcam.settings.orchestration.maxDepth', 'Worker 最大嵌套深度')}
+          title={t('orcam.settings.orchestration.maxDepth', 'Maximum worker nesting depth')}
           fallback={4}
         />
         <HostSwitchRow
           host={host}
           settingKey="orchestrationWorkerAutoReleaseEnabled"
-          title={t('orcam.settings.orchestration.autoRelease', '自动释放已完成 Worker')}
+          title={t(
+            'orcam.settings.orchestration.autoRelease',
+            'Release completed workers automatically'
+          )}
           fallback
         />
         <HostSwitchRow
@@ -158,7 +176,7 @@ export function OrcamOrchestrationSettingsScreen() {
           settingKey="orchestrationCoordinatorApprovalsEnabled"
           title={t(
             'orcam.settings.orchestration.coordinatorApprovals',
-            '协调者代答 Worker 权限审批'
+            'Allow the coordinator to approve worker permissions'
           )}
           fallback={false}
           readOnly
@@ -166,12 +184,12 @@ export function OrcamOrchestrationSettingsScreen() {
       </SettingsSection>
       <SettingsSection>
         <NavRow
-          title={t('orcam.settings.orchestration.automations', '自动化')}
+          title={t('orcam.settings.orchestration.automations', 'Automations')}
           icon="automations"
           onPress={() => router.push(`/h/${ORCAM_LOCAL_HOST_ID}/automations`)}
         />
         <NavRow
-          title={t('orcam.settings.orchestration.agents', '智能体')}
+          title={t('orcam.settings.orchestration.agents', 'Agents')}
           icon="agents"
           onPress={() => router.push('/orcam-agents')}
         />
@@ -198,22 +216,22 @@ export function OrcamStatsSettingsScreen() {
   const usageDisplay = useUsagePercentageDisplay()
   const colors = useMobileColors()
   return (
-    <Page title={t('orcam.settings.stats.title', '用量统计')}>
-      <SettingsSection title={t('orcam.settings.stats.summary', '智能体统计')} first>
+    <Page title={t('orcam.settings.stats.title', 'Usage')}>
+      <SettingsSection title={t('orcam.settings.stats.summary', 'Agent statistics')} first>
         {stats ? (
           <>
             <ListRow
-              title={t('orcam.settings.stats.agentsSpawned', '已启动智能体')}
+              title={t('orcam.settings.stats.agentsSpawned', 'Agents started')}
               value={String(stats.totalAgentsSpawned)}
               leading={<OrcaMIcon name="agents" size={18} color={colors.textSecondary} />}
             />
             <ListRow
-              title={t('orcam.settings.stats.agentTime', '累计工作时间')}
+              title={t('orcam.settings.stats.agentTime', 'Total work time')}
               value={formatHomeAgentTime(stats.totalAgentTimeMs, t)}
               leading={<OrcaMIcon name="clock" size={18} color={colors.textSecondary} />}
             />
             <ListRow
-              title={t('orcam.settings.stats.prsCreated', '创建的 PR')}
+              title={t('orcam.settings.stats.prsCreated', 'PRs created')}
               value={String(stats.totalPRsCreated)}
               leading={<OrcaMIcon name="git-review" size={18} color={colors.textSecondary} />}
             />
@@ -222,32 +240,35 @@ export function OrcamStatsSettingsScreen() {
           <ListRow
             title={
               statsQuery.isLoading
-                ? t('orcam.settings.stats.loading', '正在读取统计…')
-                : t('orcam.settings.stats.unavailable', '暂无统计数据')
+                ? t('orcam.settings.stats.loading', 'Loading statistics…')
+                : t('orcam.settings.stats.unavailable', 'No statistics yet')
             }
           />
         )}
         <NavRow
-          title={t('orcam.settings.stats.accounts', '智能体登录与额度')}
+          title={t('orcam.settings.stats.accounts', 'Agent sign-in and usage limits')}
           icon="accounts"
           onPress={() => router.push('/orcam-agents')}
         />
       </SettingsSection>
-      <SettingsSection title={t('orcam.settings.stats.display', '用量条显示')}>
+      <SettingsSection title={t('orcam.settings.stats.display', 'Usage bar')}>
         <ListRow
-          title={t('orcam.settings.stats.showUsed', '显示已用百分比')}
+          title={t('orcam.settings.stats.showUsed', 'Show percentage used')}
           selected={usageDisplay === 'used'}
           onPress={() => setUsagePercentageDisplay('used')}
         />
         <ListRow
-          title={t('orcam.settings.stats.showRemaining', '显示剩余百分比')}
+          title={t('orcam.settings.stats.showRemaining', 'Show percentage remaining')}
           selected={usageDisplay === 'remaining'}
           onPress={() => setUsagePercentageDisplay('remaining')}
         />
       </SettingsSection>
       {connected ? null : (
         <SettingsNote error>
-          {t('orcam.settings.stats.offline', '本机引擎尚未连接，统计将在连接后刷新。')}
+          {t(
+            'orcam.settings.stats.offline',
+            'Statistics will refresh when the local engine connects.'
+          )}
         </SettingsNote>
       )}
     </Page>

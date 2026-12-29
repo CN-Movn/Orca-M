@@ -12,7 +12,7 @@ const RELATIVE_TIME_TICK_MS = 60_000
 
 export function SettingsAppUpdateSection() {
   const state = useAppUpdateState()
-  const [result, setResult] = useState<'up-to-date' | 'failed' | null>(null)
+  const [result, setResult] = useState<AppUpdateCheckRowStatus | null>(null)
   // Tick only when the relative label can age past just now.
   const [now, setNow] = useState(() => Date.now())
 

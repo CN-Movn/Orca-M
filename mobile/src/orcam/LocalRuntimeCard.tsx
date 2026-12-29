@@ -6,7 +6,6 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { SettingsSection } from '../settings/settings-screen-frame'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalHostStoragePaths, LocalHostState } from './local-host-bridge'
-import { getLocalBrandConfig } from './local-mode-config'
 import { getLocalRuntimeBridge, useLocalRuntimeSnapshot } from './local-runtime'
 import { resolveDefaultProjectsRoot } from './orcam-project-path'
 import { OrcaMAppLogo, OrcaMIcon } from './ui/orcam-icon-adapter'
@@ -17,31 +16,31 @@ function engineStatusLabel(
   t: ReturnType<typeof useMobileTranslation>
 ): string {
   if (state.phase === 'error') {
-    return t('orcam.runtime.status.error', '启动失败')
+    return t('orcam.runtime.status.error', 'Startup failed')
   }
   if (connection === 'connected') {
-    return t('orcam.runtime.status.connected', '已连接')
+    return t('orcam.runtime.status.connected', 'Connected')
   }
   if (state.phase === 'ready') {
-    return t('orcam.runtime.status.connecting', '正在连接')
+    return t('orcam.runtime.status.connecting', 'Connecting')
   }
   if (state.phase === 'installing_runtime') {
-    return t('orcam.runtime.status.installing', '正在安装运行时')
+    return t('orcam.runtime.status.installing', 'Installing runtime')
   }
   if (state.phase === 'starting_orcad') {
-    return t('orcam.runtime.status.starting', '正在启动引擎')
+    return t('orcam.runtime.status.starting', 'Starting engine')
   }
   if (state.phase === 'stopping') {
-    return t('orcam.runtime.status.stopping', '正在停止')
+    return t('orcam.runtime.status.stopping', 'Stopping')
   }
-  return t('orcam.runtime.status.idle', '未启动')
+  return t('orcam.runtime.status.idle', 'Stopped')
 }
 
 function phaseLabel(state: LocalHostState, t: ReturnType<typeof useMobileTranslation>): string {
   if (state.orcadReady || state.orcadPid !== null) {
-    return t('orcam.runtime.engineRunning', '运行中')
+    return t('orcam.runtime.engineRunning', 'Running')
   }
-  return t('orcam.runtime.engineStopped', '未运行')
+  return t('orcam.runtime.engineStopped', 'Stopped')
 }
 
 export function useLocalStoragePaths(): LocalHostStoragePaths | null {
@@ -79,7 +78,6 @@ export function LocalRuntimeCard({
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const snapshot = useLocalRuntimeSnapshot()
-  const brand = getLocalBrandConfig()
   const state = snapshot.hostState
   const [restarting, setRestarting] = useState(false)
   const paths = useLocalStoragePaths()
@@ -93,12 +91,12 @@ export function LocalRuntimeCard({
     state.phase === 'stopping'
   const status = engineStatusLabel(state, snapshot.hostConnectionState, t)
   const errorText = state.errorMessage ?? snapshot.lastError
-  const logLines = [
-    state.message,
-    state.errorCode ? `error: ${state.errorCode}` : null,
-    errorText
-  ].filter((line): line is string => Boolean(line))
-  const updatedAt = state.updatedAtMs ? new Date(state.updatedAtMs).toLocaleTimeString() : null
+  const failure = snapshot.lastFailure
+  const logLines = [failure?.code, failure?.message ?? errorText].filter((line): line is string =>
+    Boolean(line)
+  )
+  const timestamp = failure?.at ?? state.updatedAtMs
+  const updatedAt = timestamp ? new Date(timestamp).toLocaleTimeString() : null
 
   const restartEngine = async () => {
     if (restarting) {
@@ -109,7 +107,7 @@ export function LocalRuntimeCard({
       await getLocalRuntimeBridge().restartOrcad()
     } catch (error) {
       Alert.alert(
-        t('orcam.runtime.restartFailed', '重启本机引擎失败'),
+        t('orcam.runtime.restartFailed', 'Could not restart local engine'),
         error instanceof Error ? error.message : String(error)
       )
     } finally {
@@ -124,23 +122,27 @@ export function LocalRuntimeCard({
         separatorInset={LIST_LEADING_INSET}
         footer={
           state.phase === 'error' || snapshot.status === 'error'
-            ? (errorText ?? t('orcam.runtime.errorFallback', '本机引擎运行异常，请尝试重启。'))
+            ? (errorText ??
+              t(
+                'orcam.runtime.errorFallback',
+                'The local engine encountered an error. Try restarting it.'
+              ))
             : undefined
         }
       >
         <ListRow
-          title={brand.localHostTitle}
+          title={t('orcam.localDevice', 'This device')}
           subtitle={status}
           subtitleIcon={<StatusDot state={snapshot.hostConnectionState ?? 'disconnected'} />}
           leading={<OrcaMAppLogo size={24} />}
         />
         <ListRow
-          title={t('orcam.runtime.version', '运行时版本')}
-          value={state.runtimeVersion ?? t('orcam.runtime.unknown', '未知')}
+          title={t('orcam.runtime.version', 'Runtime version')}
+          value={state.runtimeVersion ?? t('orcam.runtime.unknown', 'Unknown')}
           leading={<OrcaMIcon name="agents" size={18} color={colors.textSecondary} />}
         />
         <ListRow
-          title={t('orcam.runtime.engine', '本机引擎')}
+          title={t('orcam.runtime.engine', 'Local engine')}
           subtitle={phaseLabel(state, t)}
           leading={<OrcaMIcon name="engine" size={18} color={colors.textSecondary} />}
           disabled={busy}
@@ -150,16 +152,16 @@ export function LocalRuntimeCard({
           }
         />
         <ListRow
-          title={t('orcam.runtime.rootfs', '本机运行时')}
+          title={t('orcam.runtime.rootfs', 'Local runtime')}
           value={
             state.rootfsReady
-              ? t('orcam.runtime.ready', '已就绪')
-              : t('orcam.runtime.notReady', '未就绪')
+              ? t('orcam.runtime.ready', 'Ready')
+              : t('orcam.runtime.notReady', 'Not ready')
           }
           leading={<OrcaMIcon name="proot" size={18} color={colors.textSecondary} />}
         />
         <ListRow
-          title={t('orcam.runtime.restart', '重启本机引擎')}
+          title={t('orcam.runtime.restart', 'Restart local engine')}
           leading={<OrcaMIcon name="refresh" size={18} color={colors.accentBlue} />}
           accent
           disabled={busy}
@@ -171,18 +173,18 @@ export function LocalRuntimeCard({
       {showPaths ? (
         <SettingsSection
           separatorInset={LIST_LEADING_INSET}
-          footer={t('orcam.runtime.defaultDirNote', '项目默认保存在 {{dir}}。', {
+          footer={t('orcam.runtime.defaultDirNote', 'Projects are saved to {{dir}} by default.', {
             dir: defaultProjectsRoot
           })}
         >
           <ListRow
-            title={t('orcam.runtime.defaultDir', '项目默认目录')}
+            title={t('orcam.runtime.defaultDir', 'Default project folder')}
             value={defaultProjectsRoot}
             leading={<OrcaMIcon name="folder" size={18} color={colors.textSecondary} />}
           />
           {paths?.runtimeDir ? (
             <ListRow
-              title={t('orcam.runtime.runtimeDir', '运行时目录')}
+              title={t('orcam.runtime.runtimeDir', 'Runtime folder')}
               subtitle={paths.runtimeDir}
               wrapTitle
               leading={<OrcaMIcon name="folder" size={18} color={colors.textSecondary} />}
@@ -192,7 +194,7 @@ export function LocalRuntimeCard({
       ) : null}
 
       <SettingsSection
-        title={t('orcam.runtime.logsHeading', '运行日志')}
+        title={t('orcam.runtime.logsHeading', 'Engine logs')}
         separatorInset={LIST_LEADING_INSET}
       >
         {logLines.length > 0 ? (
@@ -209,10 +211,10 @@ export function LocalRuntimeCard({
           ))
         ) : (
           <ListRow
-            title={t('orcam.runtime.noLogs', '暂无异常日志')}
+            title={t('orcam.runtime.noLogs', 'No errors logged')}
             subtitle={
               updatedAt
-                ? t('orcam.runtime.lastUpdated', '最近更新 {{time}}', { time: updatedAt })
+                ? t('orcam.runtime.lastUpdated', 'Last updated {{time}}', { time: updatedAt })
                 : undefined
             }
             leading={<OrcaMIcon name="check" size={18} color={colors.textSecondary} />}
@@ -220,7 +222,7 @@ export function LocalRuntimeCard({
         )}
         {onOpenAgents ? (
           <ListRow
-            title={t('orcam.runtime.agents', '智能体管理与更新')}
+            title={t('orcam.runtime.agents', 'Manage and update agents')}
             leading={<OrcaMIcon name="agents" size={18} color={colors.textSecondary} />}
             navigates
             onPress={onOpenAgents}

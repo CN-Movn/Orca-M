@@ -83,7 +83,10 @@ export function useLocalCodexAccount(input: {
 
   const startLogin = useCallback(() => {
     if (!host.client || host.state !== 'connected') {
-      Alert.alert(t('accounts.local.loginFailed', '登录失败'), '本机引擎尚未连接')
+      Alert.alert(
+        t('accounts.local.loginFailed', 'Sign-in failed'),
+        t('orcam.agents.offline', 'Local engine is offline')
+      )
       return
     }
     signIn.start({
@@ -105,7 +108,7 @@ export function useLocalCodexAccount(input: {
         input.onChanged?.()
       } catch (reason) {
         Alert.alert(
-          t('accounts.screen.switchFailed', '切换账号失败'),
+          t('accounts.screen.switchFailed', 'Could not switch account'),
           reason instanceof Error ? reason.message : String(reason)
         )
       } finally {
@@ -133,7 +136,7 @@ export function useLocalCodexAccount(input: {
       input.onChanged?.()
     } catch (reason) {
       Alert.alert(
-        t('accounts.local.logoutFailed', '退出登录失败'),
+        t('accounts.local.logoutFailed', 'Could not sign out'),
         reason instanceof Error ? reason.message : String(reason)
       )
     } finally {
@@ -147,7 +150,7 @@ export function useLocalCodexAccount(input: {
         target={signIn.target}
         open={signIn.open}
         view={signIn.view}
-        hostName="本机"
+        hostName={t('orcam.agents.device', 'This device')}
         onCancel={signIn.cancel}
         onRetry={signIn.start}
         submitCode={signIn.submitCode}
@@ -220,15 +223,19 @@ function CodexSwitchSheet(props: {
   const t = useMobileTranslation()
   return (
     <BottomDrawer visible={props.visible} onClose={props.onClose}>
-      <SheetHeader title="切换 Codex 账号" onClose={props.onClose} />
-      <SectionHeader title="Codex 账号" />
+      <SheetHeader
+        title={t('orcam.agents.switchCodex', 'Switch Codex account')}
+        onClose={props.onClose}
+      />
+      <SectionHeader title={t('orcam.agents.codex', 'Codex accounts')} />
       <ListGroup style={{ marginTop: 8 }}>
         <ListRow
-          title={t('accounts.screen.default', '系统默认')}
+          title={t('accounts.screen.default', 'System default')}
           subtitle={
             props.systemDefaultSignedIn
-              ? (props.systemDefaultEmail ?? '使用智能体自身的登录信息')
-              : '未登录'
+              ? (props.systemDefaultEmail ??
+                t('orcam.agents.agentLogin', 'Use the agent’s own sign-in'))
+              : t('orcam.agents.signedOut', 'Signed out')
           }
           selected={props.activeAccountId === null}
           disabled={props.busy}

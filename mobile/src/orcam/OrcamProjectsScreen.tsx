@@ -15,7 +15,7 @@ import {
 import { AddProjectView } from '../project-admission/AddProjectView'
 import { useAddProjectFlow } from '../project-admission/use-add-project-flow'
 import type { ProjectAdmissionHost } from '../project-admission/use-project-admission-hosts'
-import { getLocalBrandConfig, ORCAM_LOCAL_HOST_ID } from './local-mode-config'
+import { ORCAM_LOCAL_HOST_ID } from './local-mode-config'
 import { useLocalStoragePaths } from './LocalRuntimeCard'
 import { resolveDefaultProjectsRoot } from './orcam-project-path'
 import { OrcaMIcon, orcaMIconButton } from './ui/orcam-icon-adapter'
@@ -81,12 +81,12 @@ export function OrcamProjectsScreen() {
             {
               key: ORCAM_LOCAL_HOST_ID,
               client: host.client,
-              label: getLocalBrandConfig().localHostTitle,
+              label: t('orcam.localDevice', 'This device'),
               supportsCloneCancel: true
             }
           ]
         : [],
-    [connected, host.client]
+    [connected, host.client, t]
   )
   const flow = useAddProjectFlow({
     hosts: admissionHosts,
@@ -110,12 +110,12 @@ export function OrcamProjectsScreen() {
   return (
     <>
       <SettingsScreen
-        title={t('orcam.projects.title', '项目')}
+        title={t('orcam.projects.title', 'Projects')}
         onBack={() => router.back()}
         trailing={
           <NavBarButton
             icon={RefreshIcon}
-            accessibilityLabel={t('orcam.projects.refresh', '刷新项目')}
+            accessibilityLabel={t('orcam.projects.refresh', 'Refresh projects')}
             busy={loading}
             disabled={loading || !connected}
             onPress={() => void loadRepos()}
@@ -124,19 +124,19 @@ export function OrcamProjectsScreen() {
       >
         <SettingsSection first separatorInset={LIST_LEADING_INSET}>
           <ListRow
-            title={t('orcam.projects.defaultRoot', '项目默认父目录')}
+            title={t('orcam.projects.defaultRoot', 'Default parent folder for projects')}
             value={defaultProjectsRoot}
             leading={<OrcaMIcon name="folder" size={18} color={colors.textSecondary} />}
           />
           <ListRow
-            title={t('orcam.projects.new', '新建项目')}
+            title={t('orcam.projects.new', 'New project')}
             leading={<OrcaMIcon name="projects" size={18} color={colors.textSecondary} />}
             navigates
             disabled={!connected}
             onPress={() => openDrawer('create')}
           />
           <ListRow
-            title={t('orcam.projects.clone', '克隆 GitHub 仓库')}
+            title={t('orcam.projects.clone', 'Clone GitHub repository')}
             leading={<OrcaMIcon name="clone" size={18} color={colors.textSecondary} />}
             navigates
             disabled={!connected}
@@ -144,22 +144,22 @@ export function OrcamProjectsScreen() {
           />
         </SettingsSection>
         <SettingsSection
-          title={t('orcam.projects.listHeading', '本机项目')}
+          title={t('orcam.projects.listHeading', 'Local projects')}
           separatorInset={LIST_LEADING_INSET}
         >
           {!connected ? (
-            <ListRow title={t('orcam.projects.offline', '正在等待本机引擎连接…')} />
+            <ListRow title={t('orcam.projects.offline', 'Waiting for the local engine…')} />
           ) : loading && repos === null ? (
             <ListRow
-              title={t('orcam.projects.loading', '正在读取项目…')}
+              title={t('orcam.projects.loading', 'Loading projects…')}
               accessory={<ActivityIndicator size="small" color={colors.textSecondary} />}
             />
           ) : error ? (
             <ListRow
-              title={t('orcam.projects.loadFailed', '读取项目失败')}
+              title={t('orcam.projects.loadFailed', 'Could not load projects')}
               subtitle={error}
               wrapTitle
-              value={t('common.retry', '重试')}
+              value={t('common.retry', 'Retry')}
               onPress={() => void loadRepos()}
             />
           ) : repos && repos.length > 0 ? (
@@ -179,10 +179,10 @@ export function OrcamProjectsScreen() {
             ))
           ) : (
             <ListRow
-              title={t('orcam.projects.empty', '还没有项目')}
+              title={t('orcam.projects.empty', 'No projects yet')}
               subtitle={t(
                 'orcam.projects.emptyHint',
-                '使用上方「新建项目」或「克隆 GitHub 仓库」开始'
+                'Create a project or import a folder from your device'
               )}
               subtitleLines={2}
               wrapTitle

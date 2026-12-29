@@ -1,7 +1,7 @@
 import type { AppUpdatePreferences, KnownAppUpdate } from '../storage/app-update-preferences'
 import { EMPTY_APP_UPDATE_PREFERENCES } from '../storage/app-update-preferences'
 import type { AppUpdateSource } from './app-update-source'
-import { isNewerReleaseVersion } from './app-update-source'
+import { UpdateServiceError, isNewerReleaseVersion } from './app-update-source'
 import { createListenerSet } from '../../../src/shared/collections/listener-set'
 
 // Same cadence as the desktop updater (src/main/updater/updater-events.ts).
@@ -11,7 +11,11 @@ const APP_UPDATE_CHECK_TIMEOUT_MS = 8000
 
 type TimerHandle = ReturnType<typeof setTimeout>
 
-export type AppUpdateCheckOutcome = 'available' | 'up-to-date' | 'failed'
+export type AppUpdateCheckOutcome =
+  | 'available'
+  | 'up-to-date'
+  | 'failed'
+  | UpdateServiceError['reason']
 
 export type AppUpdateState = {
   readonly lastCheckedAt: number | null
@@ -148,9 +152,9 @@ export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
       schedule(checkedAt + interval())
       await deps.saveCheck(checkedAt, latest).catch(() => {})
       return latest ? 'available' : 'up-to-date'
-    } catch {
+    } catch (error) {
       schedule(deps.now() + APP_UPDATE_RETRY_INTERVAL_MS)
-      return 'failed'
+      return error instanceof UpdateServiceError ? error.reason : 'failed'
     } finally {
       deps.clearTimer(timeout)
     }

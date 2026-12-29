@@ -43,9 +43,7 @@ export function OrcamSkillsScreen() {
             setSkills(result.value.skills)
           }
         } else {
-          setError(
-            t('orcam.skills.unavailable', '本机引擎暂不支持列出技能，请确认已更新到最新版本。')
-          )
+          setError(t('orcam.skills.unavailable', 'Update the local engine to list skills.'))
         }
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : String(reason))
@@ -80,12 +78,12 @@ export function OrcamSkillsScreen() {
 
   return (
     <SettingsScreen
-      title={t('orcam.skills.title', '技能与 MCP')}
+      title={t('orcam.skills.title', 'Skills and MCP')}
       onBack={() => router.back()}
       trailing={
         <NavBarButton
           icon={RefreshIcon}
-          accessibilityLabel={t('orcam.skills.refresh', '刷新技能')}
+          accessibilityLabel={t('orcam.skills.refresh', 'Refresh skills')}
           busy={loading}
           disabled={loading || host.state !== 'connected'}
           onPress={() => void load(true)}
@@ -94,13 +92,13 @@ export function OrcamSkillsScreen() {
     >
       <SettingsSection first separatorInset={LIST_LEADING_INSET}>
         <ListRow
-          title={t('orcam.skills.mcpServers', 'MCP 服务器')}
+          title={t('orcam.skills.mcpServers', 'MCP servers')}
           leading={<OrcaMIcon name="integrations" size={19} color={colors.textSecondary} />}
           navigates
           onPress={() => router.push(`/h/${ORCAM_LOCAL_HOST_ID}/mcp`)}
         />
         <ListRow
-          title={t('orcam.skills.projectMcp', '项目级 MCP 配置')}
+          title={t('orcam.skills.projectMcp', 'Project MCP settings')}
           leading={<OrcaMIcon name="projects" size={19} color={colors.textSecondary} />}
           navigates
           onPress={() =>
@@ -110,41 +108,41 @@ export function OrcamSkillsScreen() {
       </SettingsSection>
 
       <SettingsSection
-        title={t('orcam.skills.localHeading', '本机技能')}
+        title={t('orcam.skills.localHeading', 'Local skills')}
         separatorInset={LIST_LEADING_INSET}
       >
         <MobileSearchField
           value={query}
           onChangeText={setQuery}
-          placeholder={t('orcam.skills.search', '搜索本机技能')}
+          placeholder={t('orcam.skills.search', 'Search local skills')}
           style={{ marginHorizontal: 0 }}
         />
         {host.state !== 'connected' ? (
-          <ListRow title={t('orcam.skills.offline', '正在等待本机引擎连接…')} />
+          <ListRow title={t('orcam.skills.offline', 'Waiting for the local engine…')} />
         ) : loading && skills === null ? (
           <ListRow
-            title={t('orcam.skills.loading', '正在扫描本机技能…')}
+            title={t('orcam.skills.loading', 'Scanning local skills…')}
             accessory={<ActivityIndicator size="small" color={colors.textSecondary} />}
           />
         ) : error ? (
           <ListRow
-            title={t('orcam.skills.loadFailed', '读取技能失败')}
+            title={t('orcam.skills.loadFailed', 'Could not load skills')}
             subtitle={error}
             wrapTitle
-            value={t('common.retry', '重试')}
+            value={t('common.retry', 'Retry')}
             onPress={() => void load(true)}
           />
         ) : filtered.length === 0 ? (
           <ListRow
             title={
               query.trim()
-                ? t('orcam.skills.noMatch', '没有匹配的技能')
-                : t('orcam.skills.empty', '本机技能目录为空')
+                ? t('orcam.skills.noMatch', 'No matching skills')
+                : t('orcam.skills.empty', 'No local skills')
             }
             subtitle={
               query.trim()
-                ? t('orcam.skills.noMatchHint', '换一个关键词或清除搜索')
-                : t('orcam.skills.emptyHint', '放入项目技能目录后刷新即可')
+                ? t('orcam.skills.noMatchHint', 'Try another keyword or clear the search')
+                : t('orcam.skills.emptyHint', 'Add skills to the project skills folder and refresh')
             }
             wrapTitle
           />
@@ -156,7 +154,7 @@ export function OrcamSkillsScreen() {
               subtitle={
                 skill.description?.trim()
                   ? skill.description
-                  : t('orcam.skills.noDescription', '暂无描述')
+                  : t('orcam.skills.noDescription', 'No description')
               }
               subtitleLines={2}
               value={skill.sourceLabel}

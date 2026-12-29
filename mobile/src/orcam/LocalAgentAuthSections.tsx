@@ -58,9 +58,12 @@ function AuthRow(props: { summary: string; signedIn?: boolean; children?: ReactN
   )
 }
 
-export function formatOpenCodeSummary(state?: LocalAgentAuthState): string {
+function formatOpenCodeSummary(
+  t: ReturnType<typeof useMobileTranslation>,
+  state?: LocalAgentAuthState
+): string {
   if (!state?.signedIn || state.credentials.length === 0) {
-    return '未配置'
+    return t('orcam.agents.unconfigured', 'Not configured')
   }
   return state.credentials
     .map((credential) => {
@@ -71,9 +74,14 @@ export function formatOpenCodeSummary(state?: LocalAgentAuthState): string {
 }
 
 export function OpenCodeCardAuth(props: { state?: LocalAgentAuthState; onConfigure: () => void }) {
+  const t = useMobileTranslation()
   return (
-    <AuthRow summary={formatOpenCodeSummary(props.state)} signedIn={props.state?.signedIn}>
-      <CardAction label="配置 / 管理 API" primary onPress={props.onConfigure} />
+    <AuthRow summary={formatOpenCodeSummary(t, props.state)} signedIn={props.state?.signedIn}>
+      <CardAction
+        label={t('orcam.agents.api', 'Manage API settings')}
+        primary
+        onPress={props.onConfigure}
+      />
     </AuthRow>
   )
 }
@@ -96,7 +104,7 @@ export function AntigravityCardAuth(props: {
       props.onChanged()
     } catch (reason) {
       Alert.alert(
-        t('accounts.local.logoutFailed', '退出登录失败'),
+        t('accounts.local.logoutFailed', 'Could not sign out'),
         reason instanceof Error ? reason.message : String(reason)
       )
     } finally {
@@ -105,25 +113,40 @@ export function AntigravityCardAuth(props: {
   }
   return (
     <AuthRow
-      summary={signedIn ? props.state?.summary || 'Google 已登录' : '未登录'}
+      summary={
+        signedIn
+          ? props.state?.summary || t('orcam.agents.googleActive', 'Signed in to Google')
+          : t('orcam.agents.signedOut', 'Signed out')
+      }
       signedIn={signedIn}
     >
       {signedIn ? (
-        <CardAction label="退出" busy={busy} onPress={() => void logout()} />
+        <CardAction
+          label={t('orcam.agents.logout', 'Sign out')}
+          busy={busy}
+          onPress={() => void logout()}
+        />
       ) : (
-        <CardAction label="登录 Google" primary onPress={props.onLogin} />
+        <CardAction
+          label={t('orcam.agents.google', 'Sign in with Google')}
+          primary
+          onPress={props.onLogin}
+        />
       )}
     </AuthRow>
   )
 }
 
 export function CodexCardAuth(props: { codex: ReturnType<typeof useLocalCodexAccount> }) {
+  const t = useMobileTranslation()
   const { codex } = props
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const summary = codex.signedIn
-    ? [codex.email ?? '已登录', codex.planLabel].filter(Boolean).join(' · ')
-    : '未登录'
+    ? [codex.email ?? t('orcam.agents.active', 'Signed in'), codex.planLabel]
+        .filter(Boolean)
+        .join(' · ')
+    : t('orcam.agents.signedOut', 'Signed out')
   return (
     <View style={styles.authBlock}>
       <Text style={[styles.summary, codex.signedIn && { color: colors.textPrimary }]}>
@@ -140,10 +163,23 @@ export function CodexCardAuth(props: { codex: ReturnType<typeof useLocalCodexAcc
         </View>
       ) : null}
       <View style={styles.buttons}>
-        <CardAction label="登录 Codex" primary={!codex.signedIn} onPress={codex.startLogin} />
-        {codex.signedIn ? <CardAction label="切换账号" onPress={codex.openSwitch} /> : null}
+        <CardAction
+          label={t('orcam.agents.loginCodex', 'Sign in to Codex')}
+          primary={!codex.signedIn}
+          onPress={codex.startLogin}
+        />
         {codex.signedIn ? (
-          <CardAction label="退出" busy={codex.busy} onPress={() => void codex.logout()} />
+          <CardAction
+            label={t('orcam.agents.switch', 'Switch account')}
+            onPress={codex.openSwitch}
+          />
+        ) : null}
+        {codex.signedIn ? (
+          <CardAction
+            label={t('orcam.agents.logout', 'Sign out')}
+            busy={codex.busy}
+            onPress={() => void codex.logout()}
+          />
         ) : null}
       </View>
     </View>

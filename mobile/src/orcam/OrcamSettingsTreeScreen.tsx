@@ -47,7 +47,7 @@ export function OrcamSettingsTreeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.barContainer}>
-        <SettingsNavBar title={t('common.settings', '设置')} onBack={goBack} />
+        <SettingsNavBar title={t('common.settings', 'Settings')} onBack={goBack} />
       </View>
       <View style={styles.searchWrap}>
         <MobileSearchField
@@ -55,11 +55,11 @@ export function OrcamSettingsTreeScreen() {
           onChangeText={setQuery}
           placeholder={t(
             'orcam.settings.searchPlaceholder',
-            '搜索全部设置，如 智能体、MCP、Git、orca.yaml'
+            'Search settings, agents, MCP, Git or orca.yaml'
           )}
-          accessibilityLabel={t('orcam.settings.searchLabel', '搜索全部设置')}
+          accessibilityLabel={t('orcam.settings.searchLabel', 'Search all settings')}
           onClear={() => setQuery('')}
-          clearAccessibilityLabel={t('orcam.settings.clearSearch', '清除搜索')}
+          clearAccessibilityLabel={t('orcam.settings.clearSearch', 'Clear search')}
           returnKeyType="search"
           style={styles.searchField}
         />
@@ -73,10 +73,13 @@ export function OrcamSettingsTreeScreen() {
           <View style={styles.emptyCard} accessibilityRole="alert">
             <OrcaMEmptyIllustration kind="search" size={64} />
             <Text style={styles.emptyTitle}>
-              {t('orcam.settings.emptyTitle', '未找到匹配的设置')}
+              {t('orcam.settings.emptyTitle', 'No matching settings')}
             </Text>
             <Text style={styles.emptyBody}>
-              {t('orcam.settings.emptyBody', '试试“外观”“智能体”“MCP”“Git”或“orca.yaml”。')}
+              {t(
+                'orcam.settings.emptyBody',
+                'Try “Appearance”, “Agents”, “MCP”, “Git” or “orca.yaml”.'
+              )}
             </Text>
             <Pressable
               onPress={() => setQuery('')}
@@ -84,7 +87,7 @@ export function OrcamSettingsTreeScreen() {
               style={({ pressed }) => [styles.emptyClear, pressed && styles.pressed]}
             >
               <Text style={styles.emptyClearText}>
-                {t('orcam.settings.clearSearch', '清除搜索')}
+                {t('orcam.settings.clearSearch', 'Clear search')}
               </Text>
             </Pressable>
           </View>

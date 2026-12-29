@@ -100,7 +100,7 @@ export function ProjectTreeRows(props: {
                 ) : null}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={t('orcam.projects.newChildBranch', '新建子分支')}
+                  accessibilityLabel={t('orcam.projects.newChildBranch', 'New child branch')}
                   hitSlop={8}
                   onPress={(event) => {
                     event.stopPropagation()
@@ -112,7 +112,7 @@ export function ProjectTreeRows(props: {
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={t('orcam.projects.repoActions', '项目操作')}
+                  accessibilityLabel={t('orcam.projects.repoActions', 'Project actions')}
                   hitSlop={8}
                   onPress={(event) => {
                     event.stopPropagation()
@@ -131,7 +131,7 @@ export function ProjectTreeRows(props: {
           return (
             <View key={row.key} style={styles.emptyProjectRow}>
               <Text style={styles.emptyProjectText}>
-                {t('orcam.projects.noWorktrees', '暂无工作区')}
+                {t('orcam.projects.noWorktrees', 'No workspaces')}
               </Text>
             </View>
           )
@@ -165,8 +165,8 @@ export function ProjectTreeRows(props: {
                     accessibilityRole="button"
                     accessibilityLabel={
                       row.collapsed
-                        ? t('orcam.projects.expandBranch', '展开子工作区')
-                        : t('orcam.projects.collapseBranch', '折叠子工作区')
+                        ? t('orcam.projects.expandBranch', 'Expand child workspaces')
+                        : t('orcam.projects.collapseBranch', 'Collapse child workspaces')
                     }
                     hitSlop={8}
                     onPress={(event) => {
@@ -202,7 +202,7 @@ export function ProjectTreeRows(props: {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('orcam.projects.newChildBranch', '新建子分支')}
+                accessibilityLabel={t('orcam.projects.newChildBranch', 'New child branch')}
                 hitSlop={8}
                 onPress={() => props.onNewBranch(row.repo, row.worktree)}
                 style={({ pressed }) => [styles.rowQuickAction, pressed && styles.pressed]}
@@ -211,7 +211,7 @@ export function ProjectTreeRows(props: {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('orcam.projects.worktreeActions', '工作区操作')}
+                accessibilityLabel={t('orcam.projects.worktreeActions', 'Workspace actions')}
                 hitSlop={8}
                 onPress={() => props.onOpenWorktreeMenu(row)}
                 style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}

@@ -118,16 +118,16 @@ export function HomeMoreSheet({
     >
       <View style={styles.shrink}>
         <SheetHeader
-          title={t('home.tabs.more', '更多')}
+          title={t('home.tabs.more', 'More')}
           leading={
             isDefaultHomeTabOrder(order)
               ? undefined
               : {
-                  label: t('home.more.resetOrder', '重置'),
+                  label: t('home.more.resetOrder', 'Reset'),
                   onPress: () => saveOrder(HOME_DESTINATIONS)
                 }
           }
-          trailing={{ label: t('common.done', '完成'), onPress: onClose }}
+          trailing={{ label: t('common.done', 'Done'), onPress: onClose }}
         />
         <DestinationList
           order={order}
@@ -223,7 +223,7 @@ const DestinationList = memo(function DestinationList({
             ) : null}
           </View>
         }
-        value={locked ? t('home.more.alwaysFirst', '始终在最前') : undefined}
+        value={locked ? t('home.more.alwaysFirst', 'Always first') : undefined}
         accessory={
           locked ? (
             <View style={styles.lock}>
@@ -232,13 +232,13 @@ const DestinationList = memo(function DestinationList({
           ) : (
             <View style={styles.moveButtons}>
               <MoveButton
-                label={t('home.more.moveUp', '上移')}
+                label={t('home.more.moveUp', 'Move up')}
                 disabled={!canMoveUp}
                 onPress={() => moveListed(id as HomeDestinationId, -1)}
                 up
               />
               <MoveButton
-                label={t('home.more.moveDown', '下移')}
+                label={t('home.more.moveDown', 'Move down')}
                 disabled={!canMoveDown}
                 onPress={() => moveListed(id as HomeDestinationId, 1)}
               />
@@ -251,14 +251,14 @@ const DestinationList = memo(function DestinationList({
   }
   const engineStatus =
     runtime.hostState.phase === 'error' || runtime.status === 'error'
-      ? t('orcam.more.engineError', '启动失败')
+      ? t('orcam.more.engineError', 'Startup failed')
       : runtime.hostConnectionState === 'connected'
-        ? t('orcam.more.engineRunning', '运行中')
+        ? t('orcam.more.engineRunning', 'Running')
         : runtime.hostState.phase === 'ready'
-          ? t('orcam.more.engineConnecting', '连接中')
+          ? t('orcam.more.engineConnecting', 'Connecting')
           : runtime.hostState.phase === 'installing_runtime'
-            ? t('orcam.more.engineInstalling', '安装运行时')
-            : t('orcam.more.engineIdle', '未启动')
+            ? t('orcam.more.engineInstalling', 'Installing runtime')
+            : t('orcam.more.engineIdle', 'Stopped')
   return (
     <Animated.ScrollView
       ref={scrollRef}
@@ -289,7 +289,7 @@ const DestinationList = memo(function DestinationList({
             entry === IN_MORE ? (
               <View style={styles.split}>
                 <Text style={styles.splitLabel} accessibilityRole="header">
-                  {t('home.more.inMore', '在“更多”中')}
+                  {t('home.more.inMore', 'In More')}
                 </Text>
               </View>
             ) : (
@@ -301,7 +301,7 @@ const DestinationList = memo(function DestinationList({
       {localMode ? (
         <ListGroup>
           <ListRow
-            title={t('orcam.more.engineTitle', '本机 Orca 引擎')}
+            title={t('orcam.more.engineTitle', 'Local Orca engine')}
             value={engineStatus}
             leading={<OrcaMAppLogo size={30} />}
             navigates
@@ -311,7 +311,7 @@ const DestinationList = memo(function DestinationList({
       ) : null}
       <ListGroup>
         <ListRow
-          title={t('home.more.settings', '设置')}
+          title={t('home.more.settings', 'Settings')}
           leading={<OrcaMIcon name="general" size={22} color={colors.textPrimary} />}
           navigates
           onPress={() => onOpen('settings')}

@@ -4,6 +4,12 @@ import {
   isValidAppVersion
 } from '../../../src/shared/app-lifecycle/identity/app-version'
 
+export class UpdateServiceError extends Error {
+  constructor(readonly reason: 'rate-limited' | 'server-error') {
+    super(reason)
+  }
+}
+
 export type AppUpdateCheckResult =
   | { kind: 'available'; version: string; url: string }
   | { kind: 'current' }

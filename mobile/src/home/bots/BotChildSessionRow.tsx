@@ -52,7 +52,7 @@ export const BotChildSessionRow = memo(function BotChildSessionRow(props: {
   const { session } = props
   const glyph = spinnerFor(session)
   const stateWord = session.dotState ? agentStateLabel(session.dotState, t) : null
-  const title = session.kind === 'main' ? t('bots.botsTab.mainChat', '主聊天') : session.title
+  const title = session.kind === 'main' ? t('bots.botsTab.mainChat', 'Main chat') : session.title
   const subtitleParts = [
     session.kind === 'main' ? session.title : null,
     session.kind !== 'main' && session.branch ? session.branch : null,

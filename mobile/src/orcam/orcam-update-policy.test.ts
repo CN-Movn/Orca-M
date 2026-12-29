@@ -60,6 +60,37 @@ describe('Orca-M releases', () => {
     expect(isOrcamRelease('https://github.com/stablyai/orca/releases/tag/v0.0.86')).toBe(false)
   })
   it.each([
+    [404, null, 'up-to-date'],
+    [200, 'v0.2.0', 'available'],
+    [200, 'v0.1.0', 'up-to-date'],
+    [0, null, 'failed'],
+    [403, null, 'rate-limited'],
+    [429, null, 'rate-limited'],
+    [503, null, 'server-error']
+  ] as const)('reports manual check %s %s as %s', async (status, tag, outcome) => {
+    vi.stubGlobal('fetch', async () => {
+      if (!status) {
+        throw new TypeError('Network request failed')
+      }
+      return Response.json({ tag_name: tag }, { status, headers: { 'x-ratelimit-remaining': '0' } })
+    })
+    const checker = createAppUpdateChecker({
+      installedVersion: '0.1.0',
+      source: orcamReleaseSource,
+      now: Date.now,
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: clearTimeout,
+      subscribeForeground: () => () => {},
+      loadPreferences: async () => ({ lastCheckedAt: null, latest: null, dismissedVersion: null }),
+      saveCheck: async () => {},
+      saveDismissedVersion: async () => {}
+    })
+    expect(await checker.checkNow()).toBe(outcome)
+    expect(checker.getSnapshot().available?.version).toBe(
+      outcome === 'available' ? '0.2.0' : undefined
+    )
+  })
+  it.each([
     ['v1.10.0', 'available'],
     ['1.9.0', 'current'],
     ['v1.8.99', 'current'],

@@ -41,7 +41,7 @@ export function ChildBranchDrawer(props: {
       {draft ? (
         <>
           <SheetHeader
-            title={t('orcam.projects.newChildBranch', '新建子分支')}
+            title={t('orcam.projects.newChildBranch', 'New child branch')}
             onClose={() => {
               if (!props.creating) {
                 props.onClose()
@@ -52,7 +52,7 @@ export function ChildBranchDrawer(props: {
             <TextField
               value={draft.name}
               onChangeText={props.onChangeName}
-              label={t('orcam.projects.branchName', '分支名称')}
+              label={t('orcam.projects.branchName', 'Branch name')}
               placeholder={suggestChildBranchName(draft.parent?.branch)}
               autoCapitalize="none"
               autoCorrect={false}
@@ -62,7 +62,7 @@ export function ChildBranchDrawer(props: {
             />
           </ListGroup>
           <Text style={styles.branchParent}>
-            {t('orcam.projects.branchFrom', '基于 {{branch}} 创建于 {{repo}}', {
+            {t('orcam.projects.branchFrom', 'Based on {{branch}} in {{repo}}', {
               branch: draft.parent?.branch?.replace(/^refs\/heads\//, '') || 'main',
               repo: draft.repo.displayName
             })}
@@ -71,8 +71,8 @@ export function ChildBranchDrawer(props: {
             <SheetPrimaryButton
               label={
                 props.creating
-                  ? t('orcam.projects.creatingBranch', '正在创建…')
-                  : t('orcam.projects.createBranch', '创建分支')
+                  ? t('orcam.projects.creatingBranch', 'Creating…')
+                  : t('orcam.projects.createBranch', 'Create branch')
               }
               busy={props.creating}
               disabled={props.creating || draft.name.trim().length === 0}

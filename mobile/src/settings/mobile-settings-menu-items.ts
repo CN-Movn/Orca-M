@@ -14,7 +14,7 @@ import {
 } from 'lucide-react-native'
 import type { MobileSettingsMenuItem } from './mobile-settings-menu'
 import type { Translate } from '../i18n/mobile-i18n'
-import { getLocalBrandConfig, isLocalOnlyMode } from '../orcam/local-mode-config'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 
 /** Settings' groups: paired hosts, how the app looks and sounds, its surfaces, then help. */
 export function mobileSettingsMenuGroups({
@@ -39,13 +39,13 @@ export function mobileSettingsMenuGroups({
     ? [
         {
           id: 'hosts',
-          label: getLocalBrandConfig().localHostTitle,
+          label: t('orcam.localDevice', 'This device'),
           icon: MonitorSmartphone,
           onPress: () => push('/host-settings')
         },
         {
           id: 'localAgents',
-          label: t('orcam.menu.agents', '智能体'),
+          label: t('orcam.menu.agents', 'Agents'),
           icon: Bot,
           onPress: () => push('/orcam-agents')
         }

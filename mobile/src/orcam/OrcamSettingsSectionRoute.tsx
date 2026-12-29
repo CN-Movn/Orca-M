@@ -53,9 +53,9 @@ function UnknownSection() {
   const t = useMobileTranslation()
   const router = useRouter()
   return (
-    <SettingsScreen title={t('common.settings', '设置')} onBack={() => router.back()}>
+    <SettingsScreen title={t('common.settings', 'Settings')} onBack={() => router.back()}>
       <SettingsNote error>
-        {t('orcam.settings.unknownSection', '未找到该设置页，请返回设置列表重新选择。')}
+        {t('orcam.settings.unknownSection', 'Page not found. Go back and choose another setting.')}
       </SettingsNote>
     </SettingsScreen>
   )

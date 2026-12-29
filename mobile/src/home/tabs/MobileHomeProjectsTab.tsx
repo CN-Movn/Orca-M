@@ -24,7 +24,7 @@ import { AddProjectView } from '../../project-admission/AddProjectView'
 import { useAddProjectFlow } from '../../project-admission/use-add-project-flow'
 import { useAddProjectBackClaim } from '../../project-admission/use-add-project-back-claim'
 import type { ProjectAdmissionHost } from '../../project-admission/use-project-admission-hosts'
-import { getLocalBrandConfig, ORCAM_LOCAL_HOST_ID } from '../../orcam/local-mode-config'
+import { ORCAM_LOCAL_HOST_ID } from '../../orcam/local-mode-config'
 import { DEFAULT_PROJECTS_ROOT } from '../../orcam/orcam-project-path'
 import { OrcaMEmptyIllustration } from '../../orcam/ui/orcam-icon-adapter'
 import { worktreeCreateRun } from '../../new-workspace/creation/mobile-workspace-create-operations'
@@ -86,12 +86,12 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
             {
               key: ORCAM_LOCAL_HOST_ID,
               client: host.client,
-              label: getLocalBrandConfig().localHostTitle,
+              label: t('orcam.localDevice', 'This device'),
               supportsCloneCancel: true
             }
           ]
         : [],
-    [connected, host.client]
+    [connected, host.client, t]
   )
   const flow = useAddProjectFlow({
     hosts: admissionHosts,
@@ -220,13 +220,13 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
       )
       const createdId = created.worktree.id
       if (!createdId) {
-        throw new Error(t('orcam.projects.createBranchFailed', '新建子分支失败'))
+        throw new Error(t('orcam.projects.createBranchFailed', 'Could not create child branch'))
       }
       setBranchDraft(null)
       await Promise.all([repoQuery.refetch(), data.refreshFeed()])
     } catch (reason) {
       Alert.alert(
-        t('orcam.projects.createBranchFailed', '新建子分支失败'),
+        t('orcam.projects.createBranchFailed', 'Could not create child branch'),
         reason instanceof Error ? reason.message : String(reason)
       )
     } finally {
@@ -238,7 +238,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
   const plus = (
     <NavBarButton
       icon={Plus}
-      accessibilityLabel={t('orcam.projects.new', '新建项目')}
+      accessibilityLabel={t('orcam.projects.new', 'New project')}
       disabled={!connected}
       onPress={() => setChooserOpen(true)}
     />
@@ -261,11 +261,14 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
       <View style={styles.stateWrap}>
         <MobileStateView
           loading={data.hostsConnecting}
-          title={t('orcam.projects.connecting', '正在连接本机引擎…')}
+          title={t('orcam.projects.connecting', 'Connecting to the local engine…')}
           message={
             data.hostsConnecting
               ? undefined
-              : t('orcam.projects.unavailable', '本机引擎启动后即可管理项目')
+              : t(
+                  'orcam.projects.unavailable',
+                  'Projects will be available when the local engine starts'
+                )
           }
         />
       </View>
@@ -273,16 +276,16 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
   } else if (loading) {
     body = (
       <View style={styles.stateWrap}>
-        <MobileStateView loading title={t('orcam.projects.loading', '正在读取项目…')} />
+        <MobileStateView loading title={t('orcam.projects.loading', 'Loading projects…')} />
       </View>
     )
   } else if (loadError) {
     body = (
       <View style={styles.stateWrap}>
         <MobileStateView
-          title={t('orcam.projects.loadFailed', '读取项目失败')}
+          title={t('orcam.projects.loadFailed', 'Could not load projects')}
           message={loadError}
-          action={{ label: t('common.retry', '重试'), onPress: () => void repoQuery.refetch() }}
+          action={{ label: t('common.retry', 'Retry'), onPress: () => void repoQuery.refetch() }}
         />
       </View>
     )
@@ -291,9 +294,9 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
       <View style={styles.stateWrap}>
         <View style={styles.emptyCard}>
           <OrcaMEmptyIllustration kind="projects" size={72} color={colors.textMuted} />
-          <Text style={styles.emptyTitle}>{t('orcam.projects.empty', '还没有项目')}</Text>
+          <Text style={styles.emptyTitle}>{t('orcam.projects.empty', 'No projects yet')}</Text>
           <Text style={styles.emptyBody}>
-            {t('orcam.projects.emptyHint', '新建一个项目，或从手机目录导入已有文件夹')}
+            {t('orcam.projects.emptyHint', 'Create a project or import a folder from your device')}
           </Text>
           <View style={styles.emptyActions}>
             <Pressable
@@ -302,7 +305,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
               onPress={() => flow.open('create')}
               style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
             >
-              <Text style={styles.primaryButtonText}>{t('orcam.projects.new', '新建项目')}</Text>
+              <Text style={styles.primaryButtonText}>{t('orcam.projects.new', 'New project')}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -311,7 +314,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
               style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
             >
               <Text style={styles.secondaryButtonText}>
-                {t('orcam.projects.importFolder', '导入手机目录')}
+                {t('orcam.projects.importFolder', 'Import folder')}
               </Text>
             </Pressable>
           </View>
@@ -370,7 +373,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
         }}
       >
         <SheetHeader
-          title={t('orcam.projects.new', '新建项目')}
+          title={t('orcam.projects.new', 'New project')}
           onClose={() => setChooserOpen(false)}
         />
         <ListGroup style={styles.chooserGroup}>
@@ -396,7 +399,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
         actions={[
           {
             id: 'new-child-branch',
-            label: t('orcam.projects.newChildBranch', '新建子分支'),
+            label: t('orcam.projects.newChildBranch', 'New child branch'),
             onPress: () => {
               if (menuTarget) {
                 startChildBranch(menuTarget.repo, menuTarget.worktree)
@@ -405,17 +408,17 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
           },
           {
             id: 'session',
-            label: t('orcam.projects.openSession', '打开会话'),
+            label: t('orcam.projects.openSession', 'Open session'),
             onPress: () => menuTarget && openWorktree(menuTarget, 'session')
           },
           {
             id: 'files',
-            label: t('orcam.projects.openFiles', '查看文件'),
+            label: t('orcam.projects.openFiles', 'View files'),
             onPress: () => menuTarget && openWorktree(menuTarget, 'files')
           },
           {
             id: 'diff',
-            label: t('orcam.projects.openDiff', '查看更改'),
+            label: t('orcam.projects.openDiff', 'View changes'),
             onPress: () => menuTarget && openWorktree(menuTarget, 'diff')
           }
         ]}
@@ -427,7 +430,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
         actions={[
           {
             id: 'new-child-branch',
-            label: t('orcam.projects.newChildBranch', '新建子分支'),
+            label: t('orcam.projects.newChildBranch', 'New child branch'),
             onPress: () => {
               if (menuRepo) {
                 startChildBranchFromRepo(menuRepo)

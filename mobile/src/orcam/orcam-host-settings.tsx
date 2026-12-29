@@ -11,6 +11,7 @@ import { isRecord, readOrcamHostSettings, writeOrcamHostSettings } from './orcam
 import { useOrcamPreference, setOrcamPreference, type OrcamPreferences } from './orcam-preferences'
 
 export function useOrcamHostSettings() {
+  const t = useMobileTranslation()
   const { client, state } = useHostClient(ORCAM_LOCAL_HOST_ID)
   const [settings, setSettings] = useState<Record<string, unknown> | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -64,7 +65,7 @@ export function useOrcamHostSettings() {
   const update = useCallback(
     async (patch: Record<string, unknown>) => {
       if (!client || state !== 'connected') {
-        setError('本机引擎尚未连接')
+        setError(t('orcam.engine.offline', 'Local engine is offline'))
         return false
       }
       generation.current++
@@ -81,7 +82,7 @@ export function useOrcamHostSettings() {
           void writes.current.then(() => {
             reload()
           })
-          setError('本机引擎拒绝了该设置')
+          setError(t('orcam.engine.rejected', 'The local engine rejected this setting'))
           return false
         }
         return true
@@ -93,7 +94,7 @@ export function useOrcamHostSettings() {
         return false
       }
     },
-    [client, reload, state]
+    [client, reload, state, t]
   )
 
   return { client, connected: state === 'connected', settings, loading, error, reload, update }
@@ -209,7 +210,7 @@ export function HostTextRow({
       <ListRow
         title={title}
         subtitle={subtitle}
-        value={value || placeholder || t('common.none', '未设置')}
+        value={value || placeholder || t('common.none', 'Not set')}
         onPress={() => setOpen(true)}
         disabled={!host.connected}
       />
@@ -362,13 +363,14 @@ export function PreferenceTextRow<K extends keyof OrcamPreferences>({
   allowEmpty?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const t = useMobileTranslation()
   const value = String(useOrcamPreference(prefKey) ?? '')
   return (
     <>
       <ListRow
         title={title}
         subtitle={subtitle}
-        value={value || placeholder || '未设置'}
+        value={value || placeholder || t('common.none', 'Not set')}
         onPress={() => setOpen(true)}
       />
       <TextInputModal

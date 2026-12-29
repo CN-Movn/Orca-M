@@ -8,7 +8,11 @@ import type { KnownAppUpdate } from '../storage/app-update-preferences'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { SettingsSection } from './settings-screen-frame'
 
-export type AppUpdateCheckRowStatus = 'idle' | 'checking' | 'up-to-date' | 'failed'
+import type { AppUpdateCheckOutcome } from '../app-update/app-update-checker'
+export type AppUpdateCheckRowStatus =
+  | 'idle'
+  | 'checking'
+  | Exclude<AppUpdateCheckOutcome, 'available'>
 
 function checkRowValue(
   t: Translate,
@@ -22,7 +26,16 @@ function checkRowValue(
   if (status === 'up-to-date') {
     return t('settings.appUpdateSettingsRows.upToDate', 'Up to date')
   }
+  if (status === 'rate-limited') {
+    return t('orcam.release.rateLimit', 'GitHub rate limit reached. Try again later.')
+  }
+  if (status === 'server-error') {
+    return t('orcam.release.server', 'GitHub is unavailable. Try again later.')
+  }
   if (status === 'failed') {
+    if (isLocalOnlyMode()) {
+      return t('orcam.release.failed', 'Check your connection and retry.')
+    }
     return t('settings.appUpdateSettingsRows.checkFailed', "Couldn't check")
   }
   if (lastCheckedAt === null) {
@@ -80,6 +93,8 @@ export function AppUpdateSettingsRows(props: {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const checkValue = checkRowValue(t, props.checkStatus, props.lastCheckedAt, props.now)
+  const checkFailed =
+    isLocalOnlyMode() && ['failed', 'server-error', 'rate-limited'].includes(props.checkStatus)
   const { available, onUpdate } = props
   if (!available && !props.onCheck) {
     return null
@@ -89,12 +104,12 @@ export function AppUpdateSettingsRows(props: {
       {isLocalOnlyMode() ? (
         <PreferenceChoiceRow
           prefKey="updateCheckPolicy"
-          title={t('orcam.release.frequency', '更新提醒')}
+          title={t('orcam.release.frequency', 'Update reminders')}
           options={[
-            { value: 'daily', label: t('orcam.release.daily', '每天（1 天）') },
-            { value: 'three-days', label: t('orcam.release.three', '每 3 天') },
-            { value: 'weekly', label: t('orcam.release.week', '每 7 天') },
-            { value: 'never', label: t('orcam.release.never', '从不') }
+            { value: 'daily', label: t('orcam.release.daily', 'Daily (1 day)') },
+            { value: 'three-days', label: t('orcam.release.three', 'Every 3 days') },
+            { value: 'weekly', label: t('orcam.release.week', 'Every 7 days') },
+            { value: 'never', label: t('orcam.release.never', 'Never') }
           ]}
         />
       ) : null}
@@ -103,7 +118,7 @@ export function AppUpdateSettingsRows(props: {
           key="update"
           title={
             isLocalOnlyMode()
-              ? t('orcam.release.available', 'Orca-M v{{version}} 已可用', {
+              ? t('orcam.release.available', 'Orca-M v{{version}} is available', {
                   version: available.version
                 })
               : t('settings.appUpdateSettingsRows.updateToVersion', 'Update to Orca {{version}}', {
@@ -119,7 +134,8 @@ export function AppUpdateSettingsRows(props: {
         <ListRow
           key="check"
           title={t('settings.appUpdateSettingsRows.checkUpdates', 'Check for updates')}
-          value={checkValue}
+          value={checkFailed ? undefined : checkValue}
+          subtitle={checkFailed ? checkValue : undefined}
           accessibilityLabel={t(
             'settings.appUpdateSettingsRows.checkUpdatesStatus',
             'Check for updates, {{status}}',

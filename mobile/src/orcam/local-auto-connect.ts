@@ -23,6 +23,7 @@ export type LocalAutoConnectSnapshot = {
   hostId: string | null
   hostConnectionState: ConnectionState | null
   attempts: number
+  lastFailure: { message: string; code: string | null; at: number } | null
   lastError: string | null
   errorCode: string | null
   nextRetryAtMs: number | null
@@ -78,6 +79,7 @@ export function initialLocalAutoConnectSnapshot(): LocalAutoConnectSnapshot {
     hostId: null,
     hostConnectionState: null,
     attempts: 0,
+    lastFailure: null,
     lastError: null,
     errorCode: null,
     nextRetryAtMs: null
@@ -404,6 +406,7 @@ export class LocalAutoConnector {
     this.attempts = attempts
     const message = errorMessageOf(error)
     const errorCode = code ?? null
+    const lastFailure = { message, code: errorCode, at: this.now() }
     if (this.hostSynced) {
       this.reconnectPending = true
     }
@@ -412,6 +415,7 @@ export class LocalAutoConnector {
       this.patch({
         status: 'error',
         attempts,
+        lastFailure,
         lastError: message,
         errorCode,
         nextRetryAtMs: null
@@ -430,6 +434,7 @@ export class LocalAutoConnector {
     this.patch({
       status: 'retrying',
       attempts,
+      lastFailure,
       lastError: message,
       errorCode,
       nextRetryAtMs

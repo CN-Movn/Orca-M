@@ -1,4 +1,8 @@
-import { isNewerReleaseVersion, type AppUpdateSource } from '../app-update/app-update-source'
+import {
+  UpdateServiceError,
+  isNewerReleaseVersion,
+  type AppUpdateSource
+} from '../app-update/app-update-source'
 import type { OrcamPreferences } from './orcam-preferences'
 
 export function updateInterval(policy: OrcamPreferences['updateCheckPolicy']) {
@@ -22,7 +26,12 @@ export const orcamReleaseSource: AppUpdateSource = {
       return { kind: 'current' }
     }
     if (!response.ok) {
-      throw new Error('Release check failed')
+      throw new UpdateServiceError(
+        response.status === 429 ||
+          (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0')
+          ? 'rate-limited'
+          : 'server-error'
+      )
     }
     const release = await response.json()
     const tag = release.tag_name
