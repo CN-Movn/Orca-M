@@ -15,8 +15,8 @@ import {
   ORCAM_ICON_GROUPS,
   ORCAM_ICON_NAMES,
   ORCAM_ICON_SOURCES,
-  ORCAM_LEGACY_LOGO,
-  ORCAM_LEGACY_LOGO_DARK,
+  ORCAM_LOGO,
+  ORCAM_LOGO_DARK,
   ORCAM_SETTINGS_ENTRIES,
   OrcaMAppLogo,
   OrcaMBotAvatar,
@@ -331,58 +331,32 @@ describe('Orca-M asset spec', () => {
   })
 })
 
-describe('legacy MCode logo', () => {
-  it('keeps the exact original paths, stroke widths and colors', () => {
-    expect(ORCAM_LEGACY_LOGO.viewBox).toBe('0 0 108 108')
-    expect(ORCAM_LEGACY_LOGO.background).toBe('#FFFFFF')
-    expect(ORCAM_LEGACY_LOGO.paths.mark).toEqual({
-      d: 'M36,68 L36,41 L54,57 L72,41 L72,68',
-      stroke: '#111317',
-      strokeWidth: 10.06
-    })
-    expect(ORCAM_LEGACY_LOGO.paths.prompt).toEqual({
-      d: 'M48.8,65.5 L53.6,69.7 L48.8,73.9',
-      stroke: '#68717E',
-      strokeWidth: 3.2
-    })
-    expect(ORCAM_LEGACY_LOGO.paths.cursor).toEqual({
-      d: 'M55.8,73.9 L62.6,73.9',
-      stroke: '#949DAA',
-      strokeWidth: 3.2
-    })
-    expect(ORCAM_LEGACY_LOGO_DARK).toEqual({
-      background: '#18181B',
-      strokes: { mark: '#F4F5F7', prompt: '#9CA3AF', cursor: '#68717E' }
-    })
+describe('Orca-M logo', () => {
+  it('keeps the approved silhouette and palette', () => {
+    expect(ORCAM_LOGO.viewBox).toBe('0 0 100 100')
+    expect(ORCAM_LOGO.path).toBe(
+      'M6 81V29C6 19 17 15 24 22L48 46C58 30 70 19 93 19H96C93 25 86 31 78 35C66 41 60 53 55 64Q50 74 42 67L26 51V81A10 10 0 0 1 6 81ZM74 81V62Q74 48 94 38V81A10 10 0 0 1 74 81Z'
+    )
+    expectInside(ORCAM_LOGO.path, 0, 100)
+    expect(ORCAM_LOGO.background).toBe('#FFFFFF')
+    expect(ORCAM_LOGO.fill).toBe('#111317')
+    expect(ORCAM_LOGO_DARK).toEqual({ background: '#111317', fill: '#F4F5F7' })
   })
 
-  it('renders square, monochrome and dark variants from the legacy geometry', () => {
-    const square = render(createElement(OrcaMAppLogo, { size: 48, variant: 'square' }))
-    const squarePaths = square.root.findAll((node) => typeOf(node) === 'Path')
-    const squareRect = square.root.findAll((node) => typeOf(node) === 'Rect')[0]
-    expect(squareRect.props.fill).toBe('#FFFFFF')
-    expect(squarePaths.map((path) => path.props.d)).toEqual([
-      'M36,68 L36,41 L54,57 L72,41 L72,68',
-      'M48.8,65.5 L53.6,69.7 L48.8,73.9',
-      'M55.8,73.9 L62.6,73.9'
-    ])
-    expect(squarePaths.map((path) => path.props.stroke)).toEqual(['#111317', '#68717E', '#949DAA'])
-    expect(squarePaths.map((path) => path.props.strokeWidth)).toEqual([10.06, 3.2, 3.2])
-    expect(squarePaths.every((path) => path.props.strokeLinecap === 'round')).toBe(true)
-    expect(squarePaths.every((path) => path.props.strokeLinejoin === 'round')).toBe(true)
-
-    const dark = render(createElement(OrcaMAppLogo, { size: 48, variant: 'dark' }))
-    const darkRect = dark.root.findAll((node) => typeOf(node) === 'Rect')[0]
-    const darkPaths = dark.root.findAll((node) => typeOf(node) === 'Path')
-    expect(darkRect.props.fill).toBe('#18181B')
-    expect(darkPaths.map((path) => path.props.stroke)).toEqual(['#F4F5F7', '#9CA3AF', '#68717E'])
-
-    const mono = render(createElement(OrcaMAppLogo, { size: 48, variant: 'monochrome' }))
-    const monoRects = mono.root.findAll((node) => typeOf(node) === 'Rect')
-    const monoPaths = mono.root.findAll((node) => typeOf(node) === 'Path')
-    expect(monoRects).toHaveLength(0)
-    expect(monoPaths.map((path) => path.props.stroke)).toEqual(['#111317', '#111317', '#111317'])
-    expect(monoPaths.map((path) => path.props.strokeOpacity)).toEqual([1, 0.7, 0.45])
+  it('shares one silhouette across solid and transparent variants', () => {
+    for (const [variant, color, background, fill] of [
+      ['square', undefined, '#FFFFFF', '#111317'],
+      ['dark', undefined, '#111317', '#F4F5F7'],
+      ['monochrome', undefined, undefined, '#111317'],
+      ['monochrome', '#68717E', undefined, '#68717E']
+    ] as const) {
+      const tree = render(createElement(OrcaMAppLogo, { variant, color }))
+      const paths = tree.root.findAll((node) => typeOf(node) === 'Path')
+      const rects = tree.root.findAll((node) => typeOf(node) === 'Rect')
+      expect(paths).toHaveLength(1)
+      expect(paths[0].props).toMatchObject({ d: ORCAM_LOGO.path, fill })
+      expect(rects.map((rect) => rect.props.fill)).toEqual(background ? [background] : [])
+    }
   })
 })
 
@@ -689,7 +663,7 @@ describe('hygiene and export completeness', () => {
       ORCAM_BRANDS,
       ORCAM_AVATARS,
       ORCAM_EMPTY_ILLUSTRATIONS,
-      ORCAM_LEGACY_LOGO
+      ORCAM_LOGO
     ])
     expect(emoji.test(serialized)).toBe(false)
   })

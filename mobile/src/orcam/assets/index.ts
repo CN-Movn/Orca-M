@@ -1,8 +1,13 @@
 export { ORCAM_ASSET_SPEC } from './spec'
 export type { OrcaMAssetSpec, OrcaMSignalName, OrcaMSignalPriority, OrcaMThemeMode } from './spec'
 
-export { ORCAM_LEGACY_LOGO, ORCAM_LEGACY_LOGO_DARK } from './logo/legacy-logo'
-export type { OrcaMAppLogoProps, OrcaMAppLogoVariant } from './logo/legacy-logo'
+export {
+  ORCAM_LOGO,
+  ORCAM_LOGO_DARK,
+  ORCAM_LOGO as ORCAM_LEGACY_LOGO,
+  ORCAM_LOGO_DARK as ORCAM_LEGACY_LOGO_DARK
+} from './logo/logo'
+export type { OrcaMAppLogoProps, OrcaMAppLogoVariant } from './logo/logo'
 export { OrcaMAppLogo } from './logo/OrcaMAppLogo'
 
 export { ORCAM_CUSTOM_ICONS } from './icons/custom-icons'

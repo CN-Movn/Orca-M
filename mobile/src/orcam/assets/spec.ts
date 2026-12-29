@@ -52,7 +52,7 @@ export const ORCAM_ASSET_SPEC = {
     strokeWidth: 1.5
   },
   logo: {
-    viewBox: 108,
+    viewBox: 100,
     defaultSize: 40
   }
 } as const

@@ -13,7 +13,7 @@
 - **禁止廉价炫彩**：无紫蓝渐变、无霓虹发光、无毛玻璃、无厚重 3D、无塑料高光。
 - **禁止 AI 生成风 Bot 头像**：不做卡通机器人、膨胀圆润头身、夸张表情、3D 渲染；只走静纸墨迹徽章、瑞士几何与极简线描动物轮廓。
 - **禁止线条与构图失序**：不混用线宽（系统图标统一 `1.75`，空状态统一 `1.5`，头像统一 `2`），不混搭实心/空心（选中态除外），不越出光学安全框，不圆角与直角随机混用（端帽、连接点统一 `round`）。
-- **禁止外部依赖与图标字体**：仅复用 `mobile/` 既有 `react-native-svg` 与 `lucide-react-native`，零新增第三方依赖、零外网 CDN、零 PNG 位图（App Logo 为矢量精确复用）。
+- **禁止外部依赖与图标字体**：仅复用 `mobile/` 既有 `react-native-svg` 与 `lucide-react-native`，零新增第三方依赖、零外网 CDN、应用内使用纯矢量，Android 启动资源按密度导出 PNG。
 - **禁止跨层重复造轮子**：业务 UI 只通过 `mobile/src/orcam/assets/index.ts` 的契约组件消费资源，不直接内联 SVG 或 Emoji。
 
 ### 1.2 统一视觉语言
@@ -28,13 +28,13 @@
 
 ## 2. 栅格、线宽与光学平衡
 
-| 资产类型                        | viewBox     | 光学安全框                | 默认线宽                 | 端点/连接         | 说明                                                                                                     |
-| ------------------------------- | ----------- | ------------------------- | ------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------- |
-| 系统线性图标 `OrcaMIcon`        | `24 × 24`   | `20 × 20`（四边内缩 2px） | `1.75`                   | `round` / `round` | 手绘路径与 Lucide 别名均收敛在 `2..22` 内                                                                |
-| 品牌标 `OrcaMBrandMark`         | `24 × 24`   | `20 × 20`（内缩 2px）     | 填充图形                 | —                 | 24 栅格标志乘 `translate(2 2) scale(0.8333333333)`；OpenCode 512 画布乘 `translate(-4 -4) scale(0.0625)` |
-| Bot 头像 `OrcaMBotAvatar`       | `48 × 48`   | 内容约 `10..38`           | `2`                      | `round` / `round` | 圆角纸底 `rx = 11`，32dp–48dp 清晰辨识                                                                   |
-| 空状态 `OrcaMEmptyIllustration` | `64 × 64`   | 内容约 `10..54`           | `1.5`                    | `round` / `round` | 单色线描 + 极少实心点，安静融入静纸背景                                                                  |
-| App Logo `OrcaMAppLogo`         | `108 × 108` | 原版 MCode 构图           | 原版 `10.06 / 3.2 / 3.2` | `round` / `round` | 1:1 复用 legacy-logo path，不改一像素                                                                    |
+| 资产类型                        | viewBox     | 光学安全框                | 默认线宽 | 端点/连接         | 说明                                                                                                     |
+| ------------------------------- | ----------- | ------------------------- | -------- | ----------------- | -------------------------------------------------------------------------------------------------------- |
+| 系统线性图标 `OrcaMIcon`        | `24 × 24`   | `20 × 20`（四边内缩 2px） | `1.75`   | `round` / `round` | 手绘路径与 Lucide 别名均收敛在 `2..22` 内                                                                |
+| 品牌标 `OrcaMBrandMark`         | `24 × 24`   | `20 × 20`（内缩 2px）     | 填充图形 | —                 | 24 栅格标志乘 `translate(2 2) scale(0.8333333333)`；OpenCode 512 画布乘 `translate(-4 -4) scale(0.0625)` |
+| Bot 头像 `OrcaMBotAvatar`       | `48 × 48`   | 内容约 `10..38`           | `2`      | `round` / `round` | 圆角纸底 `rx = 11`，32dp–48dp 清晰辨识                                                                   |
+| 空状态 `OrcaMEmptyIllustration` | `64 × 64`   | 内容约 `10..54`           | `1.5`    | `round` / `round` | 单色线描 + 极少实心点，安静融入静纸背景                                                                  |
+| App Logo `OrcaMAppLogo`         | `100 × 100` | 掠影                      | 实心填充 | 无描边            | 圆头 M 与虎鲸背弧共享轮廓                                                                                |
 
 实现细节：
 
@@ -53,7 +53,7 @@
 | 主墨 `primary`        | `#111317` | `#F4F5F7` | 默认图标颜色、主文本、主品牌 mono |
 | 次墨 `secondary`      | `#525866` | `#9CA3AF` | 次要图标、空状态默认色、说明文本  |
 | 静纸画布 `background` | `#F6F6F7` | `#0E0E10` | 页面画布、插画衬底                |
-| 浮卡 `surface`        | `#FFFFFF` | `#18181B` | 卡片、深色 Logo 底                |
+| 浮卡 `surface`        | `#FFFFFF` | `#18181B` | 卡片                              |
 
 ### 3.2 四态信号色（`ORCAM_ASSET_SPEC.signals`）
 
@@ -69,16 +69,25 @@
 
 `OrcaMIcon` 的 `status-error` / `status-needs-you` / `status-delivered` / `status-running` / `status-idle` 在未显式传入 `color` 时会自动落到对应信号色；一旦传入 `color` 则以调用方为准。
 
-### 3.3 原版 MCode Logo 色值（精确复用）
+### 3.3 掠影 · Orca-M 应用标志
 
-| 部件     | pathData                             | 浅色 `square` 色/线宽 | 深色 `dark` 色/线宽 |
-| -------- | ------------------------------------ | --------------------- | ------------------- |
-| 主干 M   | `M36,68 L36,41 L54,57 L72,41 L72,68` | `#111317` · `10.06`   | `#F4F5F7` · `10.06` |
-| 终端箭头 | `M48.8,65.5 L53.6,69.7 L48.8,73.9`   | `#68717E` · `3.2`     | `#9CA3AF` · `3.2`   |
-| 光标横线 | `M55.8,73.9 L62.6,73.9`              | `#949DAA` · `3.2`     | `#68717E` · `3.2`   |
-| 方形底   | `M0,0h108v108h-108z`                 | `#FFFFFF`（无描边）   | `#18181B`（无描边） |
+`logo/logo.ts` 保存唯一的 100 × 100 母版路径。左侧保留圆头 M 的折笔，右肩以虎鲸背弧上挑，弧下留白与右竖笔分离。三种变体共用同一填充轮廓。
 
-`monochrome` 变体无底色，三条路径统一 `color`（默认 `#111317`），以 `strokeOpacity = 1 / 0.7 / 0.45` 保留层次。
+| 变体       | 图形                | 背景    |
+| ---------- | ------------------- | ------- |
+| square     | #111317             | #FFFFFF |
+| dark       | #F4F5F7             | #111317 |
+| monochrome | color，默认 #111317 | 透明    |
+
+Android 资源在 `mobile/assets/orcam-launcher/`，文件名以双下划线分隔资源目录和文件名。保留 mcode_icon_* 名称以兼容现有清单和 Expo 配置。按 mdpi、hdpi、xhdpi、xxhdpi、xxxhdpi 顺序导出，母版以 (50, 55) 为光学中心。
+
+| 资源                           | 边长（px）                   | 绘制规范                                                                      |
+| ------------------------------ | ---------------------------- | ----------------------------------------------------------------------------- |
+| mcode_icon_fg                  | 108 / 162 / 216 / 324 / 432  | 透明底，按 0.54 缩放到 108 dp，平移 (27, 24.3)，图形位于直径 66 dp 的安全圆内 |
+| ic_launcher、ic_launcher_round | 48 / 72 / 96 / 144 / 192     | 48 dp 画布内按 0.36 缩放，白底，圆形版四角透明                                |
+| splashscreen_logo              | 288 / 432 / 576 / 864 / 1152 | 透明底反白，按 1.44 缩放居中，配合现有 Android 深色开屏底                     |
+
+Android 8+ 使用白色背景与透明前景，Android 13+ 单色矢量复用前景变换。通知栏使用 24 dp 透明底白色矢量。Android 插件按资源名复制开屏 PNG，其他平台的开屏配置独立。
 
 ---
 
@@ -100,7 +109,7 @@ export function OrcaMEmptyIllustration(props: { kind: OrcaMEmptyKind; size?: num
 export const ORCAM_EMPTY_KINDS // feed / bots / projects / diff / tasks / artifacts / search
 ```
 
-同时导出全部类型：`OrcaMAppLogoProps`、`OrcaMAppLogoVariant`、`OrcaMIconName`、`OrcaMIconProps`、`OrcaMIconSource`、`OrcaMIconShape`、`OrcaMCustomIconDef`、`OrcaMBrandId`、`OrcaMBrandTone`、`OrcaMBrandMarkProps`、`OrcaMAvatarPreset`、`OrcaMBotAvatarProps`、`OrcaMEmptyKind`、`OrcaMEmptyIllustrationProps`、`OrcaMThemeMode`、`OrcaMSignalName`、`OrcaMSignalPriority`，以及原始数据注册表 `ORCAM_LEGACY_LOGO`、`ORCAM_LEGACY_LOGO_DARK`、`ORCAM_CUSTOM_ICONS`、`ORCAM_BRANDS`、`ORCAM_AVATARS`、`ORCAM_EMPTY_ILLUSTRATIONS`。
+同时导出全部类型：`OrcaMAppLogoProps`、`OrcaMAppLogoVariant`、`OrcaMIconName`、`OrcaMIconProps`、`OrcaMIconSource`、`OrcaMIconShape`、`OrcaMCustomIconDef`、`OrcaMBrandId`、`OrcaMBrandTone`、`OrcaMBrandMarkProps`、`OrcaMAvatarPreset`、`OrcaMBotAvatarProps`、`OrcaMEmptyKind`、`OrcaMEmptyIllustrationProps`、`OrcaMThemeMode`、`OrcaMSignalName`、`OrcaMSignalPriority`，以及原始数据注册表 `ORCAM_LOGO`、`ORCAM_LOGO_DARK`、`ORCAM_CUSTOM_ICONS`、`ORCAM_BRANDS`、`ORCAM_AVATARS`、`ORCAM_EMPTY_ILLUSTRATIONS`。
 
 ### 4.1 典型用法
 
@@ -129,7 +138,7 @@ import {
 <OrcaMIcon name="status-needs-you" size={8} />
 <OrcaMIcon name="status-delivered" size={8} />
 
-// 4. App Logo：方形原版 / 单色 / 深色
+// 4. App Logo：方形 / 单色 / 深色
 <OrcaMAppLogo size={32} variant="square" />
 <OrcaMAppLogo size={32} variant="dark" />
 <OrcaMAppLogo size={28} variant="monochrome" color="#111317" />
@@ -154,15 +163,15 @@ import {
 
 ### 5.1 资产总数统计
 
-| 类别                                       |    数量 | 明细                                                    |
-| ------------------------------------------ | ------: | ------------------------------------------------------- |
-| 语义图标键 `ORCAM_ICON_NAMES`              | **109** | 手绘语义键 39（含别名）+ Lucide 语义别名 70             |
-| 独立手绘图标几何 `ORCAM_CUSTOM_ICONS`      |  **30** | 含 idle / active 两套几何变体                           |
-| 品牌标 `ORCAM_BRAND_IDS`                   |   **9** | 每家 2 种 tone × 2 种主题 = 36 套渲染组合               |
-| Bot 头像 `ORCAM_AVATAR_PRESETS`            |  **10** | 每套浅色/深色双配色，支持 32 / 40 / 48 / 72 尺寸        |
-| 空状态插画 `ORCAM_EMPTY_KINDS`             |   **7** | 每套 4–9 条单色线描路径                                 |
-| App Logo                                   |   **1** | 原版 MCode 矢量，3 个变体（square / monochrome / dark） |
-| 20 个设置入口映射 `ORCAM_SETTINGS_ENTRIES` |  **20** | 与 Orca 桌面端设置树 20 个一级入口一一对齐              |
+| 类别                                       |    数量 | 明细                                             |
+| ------------------------------------------ | ------: | ------------------------------------------------ |
+| 语义图标键 `ORCAM_ICON_NAMES`              | **109** | 手绘语义键 39（含别名）+ Lucide 语义别名 70      |
+| 独立手绘图标几何 `ORCAM_CUSTOM_ICONS`      |  **30** | 含 idle / active 两套几何变体                    |
+| 品牌标 `ORCAM_BRAND_IDS`                   |   **9** | 每家 2 种 tone × 2 种主题 = 36 套渲染组合        |
+| Bot 头像 `ORCAM_AVATAR_PRESETS`            |  **10** | 每套浅色/深色双配色，支持 32 / 40 / 48 / 72 尺寸 |
+| 空状态插画 `ORCAM_EMPTY_KINDS`             |   **7** | 每套 4–9 条单色线描路径                          |
+| App Logo                                   |   **1** | 掠影矢量，3 个变体（square / monochrome / dark） |
+| 20 个设置入口映射 `ORCAM_SETTINGS_ENTRIES` |  **20** | 与 Orca 桌面端设置树 20 个一级入口一一对齐       |
 
 分组计数：`navigation` 12、`settings` 23（20 项主映射 + engine/proot/hosts/account 补充）、`workspace` 12、`status` 5、`actions` 62。
 
@@ -377,7 +386,7 @@ mobile/src/orcam/assets/
 ├─ index.ts                          # 公共导出契约（唯一对外入口）
 ├─ spec.ts                           # ORCAM_ASSET_SPEC 与类型
 ├─ logo/
-│  ├─ legacy-logo.ts                 # 原版 MCode 矢量与色值（只读常量）
+│  ├─ logo.ts                        # 掠影矢量与色值（只读常量）
 │  └─ OrcaMAppLogo.tsx
 ├─ icons/
 │  ├─ custom-icons.ts                # 30 套手绘几何（纯路径数据）
@@ -410,7 +419,7 @@ mobile/src/orcam/assets/
 
 - 单元测试：`mobile/src/orcam/assets/__tests__/assets.test.ts`（15 项）
   - `ORCAM_ASSET_SPEC` 栅格 / 线宽 / 配色 / 信号色断言；
-  - 原版 MCode Logo path、色值、线宽精确校验及三种变体渲染断言；
+  - 掠影 Logo path、填充色精确校验及三种变体渲染断言；
   - 图标 / 品牌 / 头像 / 空状态注册表键非空、无重复、全覆盖校验；
   - 20 个设置入口映射校验（含 20 项唯一 key 与全部图标存在）；
   - 全部手绘图标 / 品牌标 / 头像 / 空状态路径逐条解析并验证落在安全框内；
@@ -421,5 +430,5 @@ mobile/src/orcam/assets/
   - 全部公共组件、常量与类型导出完整性断言。
 - 可视化总览画册：`.local/artifacts/orcam-art-contact-sheet.html`
   - 自包含单文件（零外网 CDN、零外链字体），支持右上角浅色/深色切换（也支持 `?theme=dark` 直接打开深色）；
-  - 七大展区：01 原版 Logo / 02 底栏与导航 / 03 20 个设置图标 / 04 工具与工作区四视图 / 05 品牌标 / 06 Bot 头像 / 07 空状态插画；
+  - 七大展区：01 掠影 Logo / 02 底栏与导航 / 03 20 个设置图标 / 04 工具与工作区四视图 / 05 品牌标 / 06 Bot 头像 / 07 空状态插画；
   - 所有图形由真实资产数据生成，与组件实现 1:1 对应。
