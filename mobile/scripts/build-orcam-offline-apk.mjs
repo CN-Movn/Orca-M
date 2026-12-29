@@ -2,6 +2,8 @@
 // Builds an Orca-M offline APK for one Android ABI by injecting the Debian offline bundle,
 // orcad payload and offline manifests into a temporary Gradle asset source directory.
 // Large artifacts stay under .local/ and are never written into the tracked repository.
+import { offlineSlotVersion } from '../../scripts/orcam-packaging/lib/offline-slot-version.mjs'
+import { readTarGz } from '../../scripts/orcam-packaging/lib/tar-gz.mjs'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -114,8 +116,19 @@ function prepareAssets({ abi, config, bundleDir, orcadManifestPath, assetsDir })
       `orcad archive size mismatch for ${config.target}: ${orcadSize} != ${target.sizeBytes}`
     )
   }
-  if (sha256File(orcadSource) !== target.sha256) {
+  const { sha256, entries } = readTarGz(orcadSource)
+  if (sha256 !== target.sha256) {
     throw new Error(`orcad archive sha256 mismatch for ${config.target}`)
+  }
+
+  const marker = entries
+    .find((entry) => entry.path === 'orcad/.version')
+    ?.data.toString()
+    .trim()
+  if (marker !== offlineSlotVersion(entries, config.target)) {
+    throw new Error(
+      'Stale orcad slot identity. Rebuild mobile-web and run scripts/orcam-packaging/refresh-offline-web.mjs'
+    )
   }
 
   const bundle = JSON.parse(readFileSync(join(bundleDir, 'offline-bundle.json'), 'utf8'))
