@@ -195,7 +195,7 @@ export function MobileBotSettingsRoot(props: {
             />
           )}
           <DrillRow
-            label={t('bots.settings.computer', 'Computer')}
+            label={t('bots.settings.computer', 'Device')}
             value={props.hostName}
             onPress={() => props.open('computer')}
           />

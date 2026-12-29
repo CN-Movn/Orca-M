@@ -104,15 +104,15 @@ export function BotAvatarStudio(props: {
 
   const tabs: { value: StudioTab; label: string }[] = useMemo(() => {
     const base: { value: StudioTab; label: string }[] = [
-      { value: 'mascot', label: t('bots.picture.mascot', '角色') },
-      { value: 'orcam', label: t('bots.picture.orcamPresets', '极简') },
-      { value: 'letter', label: t('bots.picture.letterBadge', '字母') }
+      { value: 'mascot', label: t('bots.picture.mascot', 'Mascot') },
+      { value: 'orcam', label: t('bots.picture.orcamPresets', 'Minimal') },
+      { value: 'letter', label: t('bots.picture.letterBadge', 'Initials') }
     ]
     if (value.kind === 'mascot' && takesColor) {
-      base.push({ value: 'color', label: t('bots.picture.color', '底色') })
+      base.push({ value: 'color', label: t('bots.picture.color', 'Color') })
     }
     if (value.kind === 'mascot' && takesOutfit) {
-      base.push({ value: 'outfit', label: t('bots.picture.outfit', '造型') })
+      base.push({ value: 'outfit', label: t('bots.picture.outfit', 'Outfit') })
     }
     return base
   }, [t, takesColor, takesOutfit, value.kind])
@@ -141,7 +141,7 @@ export function BotAvatarStudio(props: {
         {props.onRandom ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('bots.new.shuffle', '随机一个头像')}
+            accessibilityLabel={t('bots.new.shuffle', 'Another picture')}
             disabled={disabled}
             onPress={props.onRandom}
             style={({ pressed }) => [styles.randomButton, pressed && pressedStyle]}
@@ -170,7 +170,7 @@ export function BotAvatarStudio(props: {
             PICKABLE_BOT_MASCOT_IDS.map((id, index) => (
               <Tile
                 key={id}
-                label={t('bots.picture.mascotN', '角色 {{n}} / {{total}}', {
+                label={t('bots.picture.mascotN', 'Mascot {{n}} of {{total}}', {
                   n: index + 1,
                   total: PICKABLE_BOT_MASCOT_IDS.length
                 })}
@@ -285,7 +285,7 @@ export function BotAvatarStudio(props: {
                   color: value.kind === 'letter' ? value.color : DEFAULT_LETTER_COLOR
                 })
               }
-              label={t('bots.picture.letterLabel', '首字母 / 简称（最多 4 个字符）')}
+              label={t('bots.picture.letterLabel', 'Initials or short name (up to 4 characters)')}
               placeholder="AI"
               maxLength={MAX_LETTER_AVATAR_LENGTH}
               autoCapitalize="characters"
@@ -327,7 +327,7 @@ export function BotAvatarStudio(props: {
       <View style={styles.photos}>
         <ListRow
           leading={<ImageUp size={18} color={colors.textSecondary} />}
-          title={t('bots.picture.choosePhoto', '从相册选择')}
+          title={t('bots.picture.choosePhoto', 'Choose from Photos')}
           busy={props.photoBusy}
           disabled={disabled || props.photoBusy}
           onPress={props.onPickPhoto}

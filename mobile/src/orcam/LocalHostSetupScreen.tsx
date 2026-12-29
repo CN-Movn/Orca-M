@@ -54,10 +54,7 @@ function phaseCopy(
   if (state.phase === 'ready' && !hostSynced) {
     return {
       title: t('orcam.setup.syncingTitle', 'Setting up local connection'),
-      message: t(
-        'orcam.setup.syncingMessage',
-        'Saving pairing details and establishing a secure connection…'
-      )
+      message: t('orcam.setup.syncingMessage', 'Establishing a secure local connection…')
     }
   }
   if (state.phase === 'ready') {
@@ -77,10 +74,7 @@ function phaseCopy(
   }
   return {
     title: t('orcam.setup.preparingTitle', 'Preparing local runtime'),
-    message: t(
-      'orcam.setup.preparingMessage',
-      'First-time setup runs automatically. No QR code or computer needed.'
-    )
+    message: t('orcam.setup.preparingMessage', 'First-time setup runs automatically.')
   }
 }
 
@@ -105,7 +99,11 @@ export function LocalHostSetupScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.brand}>
           <View style={styles.brandTile}>
             <OrcaMAppLogo size={44} />
@@ -161,7 +159,11 @@ export function LocalHostSetupScreen() {
                   : t('orcam.setup.errorFallbackTitle', 'Unable to start')}
               </Text>
               {errorMessage ? (
-                <ScrollView nestedScrollEnabled style={styles.trace}>
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  nestedScrollEnabled
+                  style={styles.trace}
+                >
                   <Text selectable style={styles.errorDetail}>
                     {errorMessage}
                   </Text>
@@ -251,9 +253,10 @@ const stylesSheet = themedStyleSheet((colors) => ({
   iconTileError: { backgroundColor: colors.statusRedTint },
   title: { ...type.pageTitle, color: colors.textPrimary, textAlign: 'center' },
   message: { ...type.body, color: colors.textSecondary, textAlign: 'center', maxWidth: 320 },
-  progressBlock: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
+  progressBlock: { width: '100%', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
   progressTrack: {
-    width: 220,
+    width: '100%',
+    maxWidth: 220,
     height: 6,
     borderRadius: radii.pill,
     overflow: 'hidden',

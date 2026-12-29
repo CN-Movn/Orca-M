@@ -15,7 +15,7 @@ import { localAuthPanelStylesSheet } from './local-auth-panel-styles'
 
 const OPENCODE_PRESETS: readonly { id: string; label: string }[] = [
   { id: 'opencode-go', label: 'OpenCode Go' },
-  { id: 'deepseek', label: 'DeepSeek 官方 API' }
+  { id: 'deepseek', label: 'DeepSeek API' }
 ]
 
 type Draft = {
@@ -30,6 +30,8 @@ export function LocalOpenCodeConfigSheet(props: {
   onChanged?: () => void
 }) {
   const t = useMobileTranslation()
+  const showAlert = (title: string, message?: string) =>
+    Alert.alert(title, message, [{ text: t('common.ok', 'OK') }])
   const styles = useThemedStyles(localAuthPanelStylesSheet)
   const colors = useMobileColors()
   const [auth, setAuth] = useState<LocalAgentAuthSnapshot>(emptyAuth)
@@ -101,7 +103,11 @@ export function LocalOpenCodeConfigSheet(props: {
       setApiKey('')
       return
     }
-    setDraft({ providerId: '', label: '自定义 Provider', custom: true })
+    setDraft({
+      providerId: '',
+      label: t('accounts.local.customProvider', 'Custom provider'),
+      custom: true
+    })
     setCustomId('')
     setName('')
     setBaseUrl('')
@@ -115,23 +121,32 @@ export function LocalOpenCodeConfigSheet(props: {
     }
     const providerId = draft.custom ? customId.trim() : draft.providerId
     if (!providerId) {
-      Alert.alert(t('accounts.local.providerRequired', '请填写 Provider 名称'))
+      showAlert(t('accounts.local.providerRequired', 'Enter a provider name.'))
       return
     }
     if (draft.custom && OPENCODE_PRESETS.some((preset) => preset.id === providerId)) {
-      Alert.alert('Provider ID 已被内置项占用', '请使用其他 Provider ID')
+      showAlert(
+        t('accounts.local.reserved', 'Reserved provider ID'),
+        t('accounts.local.changeId', 'Choose another provider ID.')
+      )
       return
     }
     const existing = credentialOf(providerId)
     if (apiKey.trim().length === 0 && !existing) {
-      Alert.alert(t('accounts.local.apiKey', 'API Key'), '请填写 API Key')
+      showAlert(
+        t('accounts.local.apiKey', 'API Key'),
+        t('accounts.local.needKey', 'Enter an API key.')
+      )
       return
     }
     const effectiveBaseUrl = baseUrl.trim() || existing?.baseUrl?.trim() || ''
     if (draft.custom && !effectiveBaseUrl) {
-      Alert.alert(
-        t('accounts.local.baseUrlRequired', '请填写 Base URL'),
-        t('accounts.local.baseUrlRequiredDetail', '自定义 Provider 需要 Base URL 才能调用模型')
+      showAlert(
+        t('accounts.local.baseUrlRequired', 'Enter a base URL.'),
+        t(
+          'accounts.local.baseUrlRequiredDetail',
+          'Custom providers need a base URL to call models.'
+        )
       )
       return
     }
@@ -150,8 +165,8 @@ export function LocalOpenCodeConfigSheet(props: {
       resetDraft()
       props.onChanged?.()
     } catch (reason) {
-      Alert.alert(
-        t('accounts.local.saveFailed', '保存失败'),
+      showAlert(
+        t('accounts.local.saveFailed', 'Could not save'),
         reason instanceof Error ? reason.message : String(reason)
       )
     } finally {
@@ -169,8 +184,8 @@ export function LocalOpenCodeConfigSheet(props: {
       resetDraft()
       props.onChanged?.()
     } catch (reason) {
-      Alert.alert(
-        t('accounts.local.clearFailed', '清除失败'),
+      showAlert(
+        t('accounts.local.clearFailed', 'Could not remove credentials'),
         reason instanceof Error ? reason.message : String(reason)
       )
     } finally {
@@ -192,14 +207,15 @@ export function LocalOpenCodeConfigSheet(props: {
           }
         }
       }}
-      dragContentToDismiss={!saving}
+      dragContentToDismiss={!draft && !saving}
+      dismissible={!saving}
     >
       {draft ? (
         <>
           <SheetHeader
             title={draft.label}
             onBack={{
-              label: t('common.back', '返回'),
+              label: t('common.back', 'Back'),
               onPress: () => {
                 if (!saving) {
                   resetDraft()
@@ -211,6 +227,7 @@ export function LocalOpenCodeConfigSheet(props: {
             {draft.custom ? (
               <>
                 <TextField
+                  labelAbove
                   value={customId}
                   onChangeText={setCustomId}
                   label="Provider ID"
@@ -220,9 +237,10 @@ export function LocalOpenCodeConfigSheet(props: {
                   editable={!saving}
                 />
                 <TextField
+                  labelAbove
                   value={name}
                   onChangeText={setName}
-                  label="名称"
+                  label={t('accounts.local.name', 'Name')}
                   placeholder="My Provider"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -231,10 +249,15 @@ export function LocalOpenCodeConfigSheet(props: {
               </>
             ) : null}
             <TextField
+              labelAbove
               value={apiKey}
               onChangeText={setApiKey}
-              label="API Key"
-              placeholder={existingDraftCredential ? '留空保持当前密钥' : 'sk-...'}
+              label={t('accounts.local.apiKey', 'API Key')}
+              placeholder={
+                existingDraftCredential
+                  ? t('accounts.local.keepKey', 'Leave blank to keep the current key')
+                  : 'sk-...'
+              }
               autoCapitalize="none"
               autoCorrect={false}
               secureTextEntry
@@ -243,6 +266,7 @@ export function LocalOpenCodeConfigSheet(props: {
             {draft.custom ? (
               <>
                 <TextField
+                  labelAbove
                   value={baseUrl}
                   onChangeText={setBaseUrl}
                   label="Base URL"
@@ -252,9 +276,10 @@ export function LocalOpenCodeConfigSheet(props: {
                   editable={!saving}
                 />
                 <TextField
+                  labelAbove
                   value={defaultModel}
                   onChangeText={setDefaultModel}
-                  label="默认模型（可选）"
+                  label={t('accounts.local.defaultModel', 'Default model (optional)')}
                   placeholder="model-id"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -267,8 +292,8 @@ export function LocalOpenCodeConfigSheet(props: {
             <SheetPrimaryButton
               label={
                 saving
-                  ? t('accounts.local.saving', '正在保存…')
-                  : t('accounts.local.saveApiKey', '保存 API Key')
+                  ? t('accounts.local.saving', 'Saving…')
+                  : t('accounts.local.saveApiKey', 'Save API key')
               }
               busy={saving}
               disabled={saving || (apiKey.trim().length === 0 && !existingDraftCredential)}
@@ -282,7 +307,7 @@ export function LocalOpenCodeConfigSheet(props: {
                 style={({ pressed }) => [styles.textButton, pressed && styles.pressed]}
               >
                 <Text style={styles.textButtonDanger}>
-                  {t('accounts.local.removeCredential', '删除该 Provider 凭据')}
+                  {t('accounts.local.removeCredential', 'Remove provider credentials')}
                 </Text>
               </Pressable>
             ) : null}
@@ -291,14 +316,14 @@ export function LocalOpenCodeConfigSheet(props: {
       ) : (
         <>
           <SheetHeader
-            title="OpenCode 配置"
+            title={t('accounts.local.config', 'OpenCode settings')}
             onClose={() => {
               if (!saving) {
                 props.onClose()
               }
             }}
           />
-          <SectionHeader title="内置 Provider" />
+          <SectionHeader title={t('accounts.local.presets', 'Built-in providers')} />
           <ListGroup style={styles.drawerGroup}>
             {OPENCODE_PRESETS.map((provider) => {
               const credential = credentialOf(provider.id)
@@ -315,7 +340,7 @@ export function LocalOpenCodeConfigSheet(props: {
                   value={
                     credential?.keyHint
                       ? credential.keyHint
-                      : t('accounts.local.configure', '配置 API Key')
+                      : t('accounts.local.configure', 'Configure API key')
                   }
                   valueColor={credential ? colors.textMuted : colors.accentBlue}
                   onPress={() => openPreset(provider)}
@@ -323,7 +348,7 @@ export function LocalOpenCodeConfigSheet(props: {
               )
             })}
           </ListGroup>
-          <SectionHeader title="自定义 Provider" />
+          <SectionHeader title={t('accounts.local.customProvider', 'Custom provider')} />
           <ListGroup style={styles.drawerGroup}>
             {customCredentials.map((credential) => (
               <ListRow
@@ -341,7 +366,7 @@ export function LocalOpenCodeConfigSheet(props: {
               />
             ))}
             <ListRow
-              title="添加自定义 Provider"
+              title={t('accounts.local.addCustom', 'Add custom provider')}
               leading={<Plus size={18} color={colors.accentBlue} strokeWidth={2.2} />}
               accent
               onPress={() => openCustom()}

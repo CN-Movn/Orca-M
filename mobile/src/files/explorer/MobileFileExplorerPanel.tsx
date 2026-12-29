@@ -1,3 +1,5 @@
+import { useCachedHostWorktrees } from '../../session/tabs/use-cached-host-worktrees'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import {
   useCallback,
   useEffect,
@@ -211,8 +213,25 @@ export function MobileFileExplorerPanel(props: {
     contentSearch: searchesContents ? { client, worktreeId } : null,
     connected: connState === 'connected'
   })
-  const { filter, setFilter, filtering, rows, searchPending, contentPending, onToggleDirectory } =
-    explorerRows
+  const {
+    filter,
+    setFilter,
+    filtering,
+    rows: allRows,
+    searchPending,
+    contentPending,
+    onToggleDirectory
+  } = explorerRows
+  const worktrees = useCachedHostWorktrees(hostId)
+  const botHome =
+    isLocalOnlyMode() && worktrees?.some((row) => row.worktreeId === worktreeId && row.botHome)
+  const rows = useMemo(
+    () =>
+      botHome
+        ? allRows.filter((row) => !/(^|\/)(?:\.claude|CLAUDE\.md)(?:\/|$)/i.test(row.relativePath))
+        : allRows,
+    [allRows, botHome]
+  )
   const refreshing = useRefreshHint(searchPending || contentPending)
   const decorate = useMobileFileExplorerDecorations({
     host,

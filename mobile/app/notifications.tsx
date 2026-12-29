@@ -1,3 +1,6 @@
+import { isLocalOnlyMode } from '../src/orcam/local-mode-config'
+import { SettingsSection } from '../src/settings/settings-screen-frame'
+import { ListRow } from '../src/components/list/ListGroup'
 import { NotificationDisplayTest } from '../src/settings/notification-display-test'
 import { NativeNotificationDeliverySettings } from '../src/settings/native-notification-delivery-settings'
 import { useRouter } from 'expo-router'
@@ -12,15 +15,29 @@ export default function NativeNotificationsRoute() {
     <NotificationsScreen
       operations={nativeNotificationSettingsOperations}
       onBack={() => router.back()}
-      description={t(
-        'app.notifications.description',
-        'Get agent alerts even when the app is closed. Delivered through Orca’s push service and Apple or Google.'
-      )}
+      description={
+        isLocalOnlyMode()
+          ? t('orcam.localAlerts', 'Receive alerts from agents running on this device.')
+          : t(
+              'app.notifications.description',
+              'Get agent alerts even when the app is closed. Delivered through Orca’s push service and Apple or Google.'
+            )
+      }
     >
       {(enabled) => (
         <>
-          <NativeNotificationDeliverySettings enabled={enabled} />
-          <NotificationDisplayTest onTroubleshoot={() => router.push('/troubleshoot')} />
+          {isLocalOnlyMode() ? null : <NativeNotificationDeliverySettings enabled={enabled} />}
+          {isLocalOnlyMode() ? (
+            <SettingsSection>
+              <ListRow
+                title={t('settings.notificationDisplayTest.troubleshooting', 'Troubleshooting')}
+                navigates
+                onPress={() => router.push('/troubleshoot')}
+              />
+            </SettingsSection>
+          ) : (
+            <NotificationDisplayTest onTroubleshoot={() => router.push('/troubleshoot')} />
+          )}
         </>
       )}
     </NotificationsScreen>

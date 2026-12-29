@@ -1,3 +1,4 @@
+import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import Svg, { Path, Rect } from 'react-native-svg'
 import { ORCAM_ASSET_SPEC } from '../spec'
 import { ORCAM_AVATARS, type OrcaMBotAvatarProps } from './avatar-presets'
@@ -5,8 +6,10 @@ import { ORCAM_AVATARS, type OrcaMBotAvatarProps } from './avatar-presets'
 export function OrcaMBotAvatar({
   preset,
   size = ORCAM_ASSET_SPEC.avatar.defaultSize,
-  dark = false
+  dark: override
 }: OrcaMBotAvatarProps): React.JSX.Element {
+  const scheme = useMobileColorScheme()
+  const dark = override ?? scheme === 'dark'
   const def = ORCAM_AVATARS[preset]
   const ink = dark ? def.ink.dark : def.ink.light
   const accent = dark ? def.accent.dark : def.accent.light

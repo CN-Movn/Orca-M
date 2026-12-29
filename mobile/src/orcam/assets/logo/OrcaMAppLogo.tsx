@@ -1,13 +1,19 @@
+import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import Svg, { Path, Rect } from 'react-native-svg'
 import { ORCAM_ASSET_SPEC } from '../spec'
 import { ORCAM_LOGO, ORCAM_LOGO_DARK, type OrcaMAppLogoProps } from './logo'
 
 export function OrcaMAppLogo({
   size = ORCAM_ASSET_SPEC.logo.defaultSize,
-  variant = 'square',
+  variant,
   color
 }: OrcaMAppLogoProps): React.JSX.Element {
-  const palette = variant === 'dark' ? ORCAM_LOGO_DARK : ORCAM_LOGO
+  const scheme = useMobileColorScheme()
+
+  const palette =
+    variant === 'dark' || (variant === undefined && scheme === 'dark')
+      ? ORCAM_LOGO_DARK
+      : ORCAM_LOGO
   const monochrome = variant === 'monochrome'
 
   return (

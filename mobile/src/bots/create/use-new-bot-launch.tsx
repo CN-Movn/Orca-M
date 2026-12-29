@@ -1,3 +1,4 @@
+import { Alert } from 'react-native'
 import { NewBotAgentRow } from './MobileNewBotPickers'
 import type { BotAgent } from '../../../../src/shared/bot-types'
 import { PickerModal } from '../../components/sheets/PickerModal'
@@ -30,8 +31,11 @@ export function useNewBotLaunch(
   const setup = newBotLaunch(agent, selection, catalog)
   const defaultLabel = t('bots.settings.modelDefault', 'Default')
   const modelTitle = t('bots.settings.model', 'Model')
-  const effortTitle = t('orcam.bot.effort', '思考强度')
-  const efforts = catalog?.effort?.option.kind.choices ?? []
+  const effortTitle = t('orcam.bot.effort', 'Reasoning effort')
+  const efforts = (catalog?.effort?.option.kind.choices ?? []).filter(
+    (row) =>
+      row.value && row.value.toLowerCase() !== 'default' && row.label.toLowerCase() !== 'default'
+  )
   const selectedEffort = setup.launch?.options?.effort
   const choosingModel = picking === 'model'
 
@@ -58,8 +62,21 @@ export function useNewBotLaunch(
               title={modelTitle}
               value={model ? (catalog?.model?.label ?? model) : defaultLabel}
               picker
-              disabled={creating || !catalog?.models.length}
-              onPress={() => pick('model')}
+              disabled={creating}
+              onPress={() =>
+                catalog?.models.length
+                  ? pick('model')
+                  : Alert.alert(
+                      modelTitle,
+                      agent === 'antigravity'
+                        ? t(
+                            'orcam.bot.loginFirst',
+                            'Sign in to Google under Settings → Agents, then try again.'
+                          )
+                        : t('orcam.bot.noModels', 'No models available yet. Try again later.'),
+                      [{ text: t('common.ok', 'OK') }]
+                    )
+              }
             />
           ]
         : []),
@@ -87,7 +104,9 @@ export function useNewBotLaunch(
             ? (catalog?.models ?? []).map((row) => ({ value: row.id, label: row.label }))
             : efforts.map((row) => ({ value: row.value, label: row.label })))
         ]}
-        selected={(choosingModel ? model : selectedEffort) ?? ''}
+        selected={
+          (choosingModel ? model : efforts.find((row) => row.value === selectedEffort)?.value) ?? ''
+        }
         onSelect={(value) => {
           setSelection(
             choosingModel

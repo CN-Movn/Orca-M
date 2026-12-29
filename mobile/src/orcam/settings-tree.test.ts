@@ -37,7 +37,6 @@ describe('full Orca-M settings tree', () => {
       'general',
       'appearance',
       'agents',
-      'accounts',
       'bots',
       'chat-voice',
       'orchestration',
@@ -52,25 +51,24 @@ describe('full Orca-M settings tree', () => {
       'notifications',
       'privacy',
       'experimental',
-      'engine'
+      'engine',
+      'about'
     ])
   })
 
   it('matches Chinese, English and synonyms in real time', () => {
     expect(flatten(filterOrcamSettings('智能体'))).toContain('agents')
-    expect(flatten(filterOrcamSettings('智能体'))).toContain('accounts')
+    expect(flatten(filterOrcamSettings('关于'))).toContain('about')
     expect(flatten(filterOrcamSettings('外观'))).toEqual(['appearance'])
-    expect(flatten(filterOrcamSettings('orca.yaml'))).toEqual(['projects'])
-    expect(flatten(filterOrcamSettings('antigravity'))).toEqual(
-      expect.arrayContaining(['agents', 'accounts'])
-    )
+    expect(flatten(filterOrcamSettings('仓库'))).toEqual(['projects'])
+    expect(flatten(filterOrcamSettings('antigravity'))).toEqual(expect.arrayContaining(['agents']))
     expect(flatten(filterOrcamSettings('MCP'))).toEqual(['skills-mcp', 'projects'])
     expect(flatten(filterOrcamSettings('git'))).toEqual(
       expect.arrayContaining(['git', 'projects', 'integrations'])
     )
-    expect(flatten(filterOrcamSettings('hooks'))).toEqual(['projects'])
+    expect(flatten(filterOrcamSettings('hooks'))).toEqual([])
     expect(flatten(filterOrcamSettings('GitHub Release'))).toEqual(['engine'])
-    expect(flatten(filterOrcamSettings('清理'))).toEqual(['bots', 'workspace'])
+    expect(flatten(filterOrcamSettings('自动清理'))).toEqual([])
     expect(flatten(filterOrcamSettings('隐私 诊断'))).toEqual(['privacy'])
     expect(flatten(filterOrcamSettings('skill'))).toEqual(expect.arrayContaining(['skills-mcp']))
     expect(flatten(filterOrcamSettings('project'))).toEqual(expect.arrayContaining(['projects']))

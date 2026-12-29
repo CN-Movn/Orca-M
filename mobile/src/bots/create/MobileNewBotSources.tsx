@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { FolderInput, LayoutTemplate, Link2 } from 'lucide-react-native'
 import { botImportNudge } from '../../../../src/shared/bots/create/bot-import'
 import { botTemplateWord } from '../../../../src/shared/bots/create/bot-template-text'
@@ -48,7 +49,8 @@ export function MobileNewBotSources(props: {
       </SettingsSection>
     )
   }
-  const nudge = importRead.status === 'ready' ? botImportNudge(importRead.sources) : null
+  const nudge =
+    !isLocalOnlyMode() && importRead.status === 'ready' ? botImportNudge(importRead.sources) : null
   const subtitle = !nudge
     ? undefined
     : nudge.count === 1
@@ -68,7 +70,7 @@ export function MobileNewBotSources(props: {
         busy={creating}
         onPress={props.onTemplate}
       />
-      {importRead.status === 'ready' ? (
+      {!isLocalOnlyMode() && importRead.status === 'ready' ? (
         <ListRow
           key="import"
           leading={<FolderInput size={18} color={colors.textSecondary} />}

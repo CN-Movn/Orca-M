@@ -173,6 +173,7 @@ export function MobileBotRunsSheet({
               onClose={close}
             />
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               style={styles.scroll}
               contentContainerStyle={styles.page}
               showsVerticalScrollIndicator={false}
@@ -222,6 +223,7 @@ export function MobileBotRunsSheet({
               />
             ) : null}
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               style={[styles.scroll, { minHeight: listHeight }]}
               contentContainerStyle={styles.list}
               showsVerticalScrollIndicator={false}

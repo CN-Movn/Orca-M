@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Platform, RefreshControl, SectionList, View } from 'react-native'
 import { useMobileBotsListParts } from '../../bots/use-mobile-bots-list-parts'
@@ -248,7 +249,11 @@ export function HostWorkspaceList({
                 hideRepo={groupBy === 'repo' && !view.showProjectName}
                 cardDetails={cardDetails}
                 agentActivityDisplayMode={agentActivityDisplayMode}
-                onPress={openRow}
+                onPress={
+                  isLocalOnlyMode() && view.botFacts
+                    ? (home) => bots.openBotChat(home, undefined, view.botFacts?.botId)
+                    : openRow
+                }
                 onAgentPress={openRow}
                 statusLive={statusLive && !view.hostContextHealthLabel}
                 // A bot's home goes through the bot's own delete, not the workspace menu.

@@ -17,10 +17,7 @@ export function dictationModes(t: Translate, offersAuto: boolean): PickerOption<
   const auto = {
     value: 'auto',
     label: t('settings.voiceSettingsScreen.autoMode', 'Auto'),
-    subtitle: t(
-      'settings.voiceSettingsScreen.autoModeHint',
-      'Tap to start and stop; hold the shortcut on the computer'
-    )
+    subtitle: t('settings.voiceSettingsScreen.autoModeHint', 'Tap to start or stop recording.')
   }
   return offersAuto ? [auto, hold, toggle] : [toggle, hold]
 }

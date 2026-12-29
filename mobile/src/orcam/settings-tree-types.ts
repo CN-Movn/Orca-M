@@ -2,7 +2,7 @@ export type OrcamSettingsItemId =
   | 'general'
   | 'appearance'
   | 'agents'
-  | 'accounts'
+  | 'about'
   | 'bots'
   | 'chat-voice'
   | 'orchestration'

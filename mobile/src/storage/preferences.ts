@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createStoredSetting } from './create-stored-setting'
 import { persistMirrored, subscribeMirroredKey } from './mirrored-storage-keys'
@@ -186,6 +187,9 @@ export async function loadLinkOpenMode(): Promise<MobileLinkOpenMode> {
   await linkOpenModeWriteBarrier
   try {
     const raw = await AsyncStorage.getItem(LINK_OPEN_MODE_KEY)
+    if (isLocalOnlyMode() && raw === 'orca-browser') {
+      return DEFAULT_LINK_OPEN_MODE
+    }
     return raw === 'ask' || raw === 'phone-browser' || raw === 'orca-browser'
       ? raw
       : DEFAULT_LINK_OPEN_MODE

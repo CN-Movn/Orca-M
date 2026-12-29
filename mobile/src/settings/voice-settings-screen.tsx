@@ -333,7 +333,7 @@ export default function VoiceSettingsScreen({
         <SettingsNote>
           {t(
             'settings.voiceSettingsScreen.connectDesktop',
-            'Connect to a desktop to manage voice settings.'
+            'Connect to the local engine to manage voice settings.'
           )}
         </SettingsNote>
       ) : setup === null && hostTooOld ? (
@@ -362,7 +362,7 @@ export default function VoiceSettingsScreen({
                 ? undefined
                 : t(
                     'settings.voiceSettingsScreen.dictationOffFooter',
-                    'Talk instead of typing in chats and terminals.'
+                    'Speak instead of typing in chat.'
                   )
             }
           >

@@ -163,7 +163,7 @@ export function ProtocolBlockScreen({ verdict }: Props) {
   if (isLocalOnlyMode()) {
     return (
       <MobileStateView
-        title={t('orcam.release.incompatible', '本机引擎版本不兼容')}
+        title={t('orcam.release.incompatible', 'Incompatible local engine version')}
         action={{ label: t('common.back', 'Back'), onPress: () => leaveHostRoute(router) }}
       />
     )

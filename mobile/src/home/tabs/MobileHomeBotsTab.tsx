@@ -214,6 +214,17 @@ export function MobileHomeBotsTab(props: {
     },
     [onOpenBot, openMobileSession]
   )
+  const openMainChat = useCallback(
+    (row: HomeBotRow, paneKey?: string) => {
+      const main = childrenByRowKey.get(row.key)?.find((child) => child.kind === 'main')
+      if (main && !paneKey) {
+        openChildSession(row, main)
+        return
+      }
+      onOpenBot(row, paneKey)
+    },
+    [childrenByRowKey, onOpenBot, openChildSession]
+  )
   const { askLines, askCount } = useHomeBotAskLines({
     asks: activeAsks,
     rows: listedRows,
@@ -403,7 +414,7 @@ export function MobileHomeBotsTab(props: {
             collapsedChildren={collapsedChildren}
             onToggleChildren={toggleChildren}
             onOpenChild={openChildSession}
-            onOpen={onOpenBot}
+            onOpen={openMainChat}
           />
           <View style={styles.content}>
             {narrowed ? null : (

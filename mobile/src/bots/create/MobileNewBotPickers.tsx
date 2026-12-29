@@ -52,8 +52,8 @@ export function NewBotPicture(props: {
         accessibilityRole="button"
         accessibilityLabel={
           props.onPress
-            ? t('bots.new.chooseAvatar', '选择头像')
-            : t('bots.new.shuffle', '随机一个头像')
+            ? t('bots.new.chooseAvatar', 'Choose avatar')
+            : t('bots.new.shuffle', 'Another picture')
         }
       >
         <MobileBotAvatar avatar={props.avatar} size={BOT_HERO_FACE} />
@@ -64,7 +64,7 @@ export function NewBotPicture(props: {
         disabled={props.disabled}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel={t('bots.new.shuffle', '随机一个头像')}
+        accessibilityLabel={t('bots.new.shuffle', 'Another picture')}
       >
         <Shuffle size={14} color={colors.textSecondary} />
       </Pressable>
@@ -164,7 +164,7 @@ export function NewBotAgentRow(props: {
           ? undefined
           : agent
             ? botAgentLabel(agent)
-            : t('bots.new.noneInstalled', '未安装')
+            : t('bots.new.noneInstalled', 'Not installed')
       }
       {...(agent ? { valueIcon: <MobileAgentIcon agentId={agent} size={14} /> } : {})}
       accessory={
@@ -219,7 +219,7 @@ export function NewBotComputerSheet(props: {
   return (
     <ActionSheetModal
       visible={props.visible}
-      title={t('bots.new.computer', 'Computer')}
+      title={t('bots.new.computer', 'Device')}
       message={t('bots.new.computerMessage', 'Where the bot runs.')}
       onClose={props.onClose}
       actions={props.computers.map((computer) => ({
@@ -260,7 +260,7 @@ export function NewBotAgentSheet(props: {
       <View style={styles.agentSheetBody}>
         {installed.length > 0 ? (
           <>
-            <SectionHeader title={t('bots.new.installedAgents', '已安装')} first />
+            <SectionHeader title={t('bots.new.installedAgents', 'Installed')} first />
             <ListGroup>
               {installed.map((agent) => (
                 <ListRow
@@ -270,7 +270,7 @@ export function NewBotAgentSheet(props: {
                   selected={agent === props.chosen}
                   accessory={
                     agent === props.chosen ? (
-                      <Text style={styles.agentChosen}>{t('common.selected', '已选择')}</Text>
+                      <Text style={styles.agentChosen}>{t('common.selected', 'Selected')}</Text>
                     ) : undefined
                   }
                   onPress={() => {
@@ -283,16 +283,13 @@ export function NewBotAgentSheet(props: {
           </>
         ) : (
           <SettingsNote>
-            {t(
-              'bots.new.noInstalledAgentsHint',
-              '还没有已安装的智能体，请先前往「设置 → 智能体」一键安装。'
-            )}
+            {t('bots.new.noInstalledAgentsHint', 'Install an agent in Settings → Agents first.')}
           </SettingsNote>
         )}
         {uninstalled.length > 0 ? (
           <>
             <SectionHeader
-              title={t('bots.new.uninstalledAgents', '未安装')}
+              title={t('bots.new.uninstalledAgents', 'Not installed')}
               first={installed.length === 0}
             />
             <ListGroup>
@@ -301,7 +298,7 @@ export function NewBotAgentSheet(props: {
                   key={agent}
                   title={botAgentLabel(agent)}
                   leading={<MobileAgentIcon agentId={agent} size={18} />}
-                  value={t('bots.new.notInstalled', '未安装')}
+                  value={t('bots.new.notInstalled', 'Not installed')}
                   valueColor={undefined}
                   navigates
                   onPress={() => {
@@ -315,8 +312,8 @@ export function NewBotAgentSheet(props: {
         ) : null}
         <ListGroup style={styles.agentSettingsGroup}>
           <ListRow
-            title={t('orcam.agents.title', '智能体')}
-            value={t('bots.new.manageAgents', '前往安装')}
+            title={t('orcam.agents.title', 'Agents')}
+            value={t('bots.new.manageAgents', 'Install agents')}
             navigates
             onPress={() => {
               props.onClose()

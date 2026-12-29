@@ -1,3 +1,4 @@
+import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import Svg, { Path } from 'react-native-svg'
 import { ORCAM_ASSET_SPEC } from '../spec'
 import {
@@ -25,11 +26,13 @@ export function OrcaMIcon({
   strokeWidth = ORCAM_ASSET_SPEC.strokeWidth,
   active = false
 }: OrcaMIconProps): React.JSX.Element {
+  const scheme = useMobileColorScheme()
+
   const source = ORCAM_ICON_SOURCES[name]
 
   if (source.kind === 'lucide') {
     const LucideComponent = ORCAM_LUCIDE_ICONS[source.icon]
-    const resolvedColor = color ?? ORCAM_ASSET_SPEC.colors.light.primary
+    const resolvedColor = color ?? ORCAM_ASSET_SPEC.colors[scheme].primary
     return (
       <LucideComponent
         size={size}
@@ -44,7 +47,7 @@ export function OrcaMIcon({
 
   const glyph = CUSTOM_ICONS[source.glyph]
   const shapes = active && glyph.active ? glyph.active : glyph.idle
-  const resolvedColor = color ?? source.defaultColor ?? ORCAM_ASSET_SPEC.colors.light.primary
+  const resolvedColor = color ?? source.defaultColor ?? ORCAM_ASSET_SPEC.colors[scheme].primary
 
   return (
     <Svg

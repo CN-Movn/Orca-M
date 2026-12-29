@@ -65,7 +65,11 @@ export function HostAgentCliUpdateFailureSheet(props: {
               </Pressable>
             </ListGroup>
           ) : null}
-          <ScrollView style={styles.output} contentContainerStyle={styles.outputContent}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            style={styles.output}
+            contentContainerStyle={styles.outputContent}
+          >
             <Text style={styles.outputText} selectable>
               {failure.output.trim() ||
                 t('host.updates.printedNothing', 'The command printed nothing.')}

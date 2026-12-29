@@ -20,7 +20,10 @@ export function useOrcamHostSettings() {
   const generation = useRef(0)
   const [revision, setRevision] = useState(0)
 
-  const reload = useCallback(() => {
+  const reload = useCallback((keepError = false) => {
+    if (!keepError) {
+      setError(null)
+    }
     setRevision((value) => value + 1)
   }, [])
 
@@ -30,7 +33,6 @@ export function useOrcamHostSettings() {
     }
     let live = true
     setLoading(true)
-    setError(null)
     const token = generation.current
     writes.current
       .then(() => readOrcamHostSettings(client))
@@ -80,7 +82,7 @@ export function useOrcamHostSettings() {
         const accepted = await operation
         if (!accepted) {
           void writes.current.then(() => {
-            reload()
+            reload(true)
           })
           setError(t('orcam.engine.rejected', 'The local engine rejected this setting'))
           return false
@@ -88,7 +90,7 @@ export function useOrcamHostSettings() {
         return true
       } catch (reason) {
         void writes.current.then(() => {
-          reload()
+          reload(true)
         })
         setError(reason instanceof Error ? reason.message : String(reason))
         return false
@@ -97,7 +99,15 @@ export function useOrcamHostSettings() {
     [client, reload, state, t]
   )
 
-  return { client, connected: state === 'connected', settings, loading, error, reload, update }
+  return {
+    client,
+    connected: state === 'connected',
+    settings,
+    loading,
+    error: error?.replace(/desktop app/gi, 'Orca-M') ?? null,
+    reload,
+    update
+  }
 }
 
 function readSetting(settings: Record<string, unknown> | null, key: string): unknown {
@@ -236,14 +246,18 @@ export function HostNumberRow({
   settingKey,
   title,
   subtitle,
-  fallback
+  fallback,
+  minimum = 0
 }: {
   host: ReturnType<typeof useOrcamHostSettings>
   settingKey: string
   title: string
   subtitle?: string
+  minimum?: number
   fallback: number
 }) {
+  const t = useMobileTranslation()
+  const [invalid, setInvalid] = useState(false)
   const [open, setOpen] = useState(false)
   const raw = readSetting(host.settings, settingKey)
   const value = typeof raw === 'number' && Number.isFinite(raw) ? raw : fallback
@@ -253,7 +267,10 @@ export function HostNumberRow({
         title={title}
         subtitle={subtitle}
         value={String(value)}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          setInvalid(false)
+          setOpen(true)
+        }}
         disabled={!host.connected}
       />
       <TextInputModal
@@ -262,10 +279,18 @@ export function HostNumberRow({
         subtitle={subtitle}
         defaultValue={String(value)}
         keyboardType="number-pad"
+        error={
+          invalid
+            ? t('orcam.invalidInteger', 'Enter a whole number of at least {{minimum}}.', {
+                minimum
+              })
+            : null
+        }
         onCancel={() => setOpen(false)}
         onSubmit={(next) => {
-          const parsed = Number(next)
-          if (!Number.isFinite(parsed)) {
+          const parsed = Number(next.trim())
+          if (!/^\d+$/.test(next.trim()) || !Number.isSafeInteger(parsed) || parsed < minimum) {
+            setInvalid(true)
             return
           }
           setOpen(false)

@@ -70,7 +70,10 @@ export function useMobileTasksTaskCreateActions(model: LinearItemActionsModel) {
         const repo = hostedRepos.find((entry) => entry.id === createRepoId)
         if (!repo) {
           throw new Error(
-            `Add a Git repository before creating a ${createSource === 'github' ? 'GitHub' : 'GitLab'} issue.`
+            translate(
+              'orcam.noRepository',
+              'Add a Git repository in Projects before creating an issue.'
+            )
           )
         }
         const operation = createSource === 'github' ? githubIssueCreate : gitlabIssueCreate

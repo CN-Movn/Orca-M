@@ -38,7 +38,7 @@ export function PageRouteUnavailableScreen({
       <View style={styles.root}>
         <MobileStateView
           icon={CircleAlert}
-          title={t('orcam.release.unavailable', '此页面暂不可用')}
+          title={t('orcam.release.unavailable', 'Page unavailable')}
           action={back}
         />
       </View>

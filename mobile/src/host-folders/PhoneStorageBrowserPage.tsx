@@ -5,13 +5,12 @@ import {
   FlatList,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View
 } from 'react-native'
 import { ArrowUp, Folder, FolderGit2, FolderOpen, FolderPlus } from 'lucide-react-native'
 import { MobileStateView } from '../components/feedback/MobileStateView'
-import { LIST_LEADING_INSET, ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
+import { ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
 import { TextField } from '../components/composer-input/TextField'
@@ -20,9 +19,10 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useBackClaim } from '../navigation/use-back-claim'
 import { getLocalHostBridge } from '../orcam/local-host-bridge'
 import { DEFAULT_PROJECTS_ROOT, normalizeLocalRootPath } from '../orcam/orcam-project-path'
-import { feedback, radii, spacing } from '../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { spacing } from '../theme/mobile-theme'
+import { useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
+import { stylesSheet } from './phone-storage-browser-styles'
 import type { HostFolder } from './HostFolderBrowserPage'
 import {
   baseNameOf,
@@ -205,8 +205,8 @@ export function PhoneStorageBrowserPage(props: {
   return (
     <View style={styles.page}>
       <SheetHeader
-        title={t('hostFolders.chooseFolderTitle', '选择文件夹')}
-        subtitle={t('hostFolders.phoneStorage', '手机存储')}
+        title={t('hostFolders.chooseFolderTitle', 'Choose a folder')}
+        subtitle={t('hostFolders.phoneStorage', 'Phone storage')}
         onBack={{ label: t('common.back', 'Back'), onPress: props.onBack }}
       />
       <View style={styles.quickRow}>
@@ -240,7 +240,10 @@ export function PhoneStorageBrowserPage(props: {
       {!accessGranted ? (
         <View style={styles.permissionBanner}>
           <Text style={styles.permissionText}>
-            {t('hostFolders.storageAccessHint', '需要允许访问手机存储才能浏览并新建项目目录')}
+            {t(
+              'hostFolders.storageAccessHint',
+              'Allow storage access to browse and create project folders.'
+            )}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -248,7 +251,7 @@ export function PhoneStorageBrowserPage(props: {
             style={({ pressed }) => [styles.permissionButton, pressed && styles.pressed]}
           >
             <Text style={styles.permissionButtonText}>
-              {t('hostFolders.storageAccessAction', '去授权')}
+              {t('hostFolders.storageAccessAction', 'Grant access')}
             </Text>
           </Pressable>
         </View>
@@ -262,10 +265,19 @@ export function PhoneStorageBrowserPage(props: {
             <Pressable
               onPress={() => void open(parent, '..', true)}
               disabled={busy}
-              hitSlop={12}
+
               accessibilityRole="button"
-              accessibilityLabel={t('hostFolders.enclosingFolder', '上一级')}
-              style={({ pressed }) => pressed && styles.pressed}
+              accessibilityLabel={t('hostFolders.enclosingFolder', 'Enclosing folder')}
+              style={({ pressed }) => [
+                {
+                  width: 48,
+                  height: 48,
+                  marginRight: spacing.sm,
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                },
+                pressed && styles.pressed
+              ]}
             >
               {opening === '..' ? (
                 <ActivityIndicator size="small" color={colors.textSecondary} />
@@ -281,7 +293,7 @@ export function PhoneStorageBrowserPage(props: {
           <TextField
             value={folderName}
             onChangeText={setFolderName}
-            placeholder={t('hostFolders.newFolderPlaceholder', '新文件夹名称')}
+            placeholder={t('hostFolders.newFolderPlaceholder', 'New folder name')}
             autoFocus
             autoCapitalize="none"
             autoCorrect={false}
@@ -302,7 +314,7 @@ export function PhoneStorageBrowserPage(props: {
               }}
               style={({ pressed }) => [styles.textButton, pressed && styles.pressed]}
             >
-              <Text style={styles.textButtonLabel}>{t('common.cancel', '取消')}</Text>
+              <Text style={styles.textButtonLabel}>{t('common.cancel', 'Cancel')}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -317,7 +329,7 @@ export function PhoneStorageBrowserPage(props: {
               {createBusy ? (
                 <ActivityIndicator size="small" color={colors.bgBase} />
               ) : (
-                <Text style={styles.primaryMiniLabel}>{t('common.create', '创建')}</Text>
+                <Text style={styles.primaryMiniLabel}>{t('common.create', 'Create')}</Text>
               )}
             </Pressable>
           </View>
@@ -326,7 +338,7 @@ export function PhoneStorageBrowserPage(props: {
         <ListGroup style={styles.newFolderGroup}>
           <ListRow
             leading={<FolderPlus size={18} color={colors.textSecondary} />}
-            title={t('hostFolders.newFolder', '新建文件夹')}
+            title={t('hostFolders.newFolder', 'New folder')}
             disabled={busy}
             onPress={() => {
               if (!accessGranted) {
@@ -342,26 +354,29 @@ export function PhoneStorageBrowserPage(props: {
       <View style={styles.list}>
         {error && !accessGranted ? (
           <MobileStateView
-            title={t('hostFolders.storageAccessTitle', '需要访问手机存储')}
-            message={t('hostFolders.storageAccessMessage', '授予存储权限后即可浏览并新建项目目录')}
+            title={t('hostFolders.storageAccessTitle', 'Storage access required')}
+            message={t(
+              'hostFolders.storageAccessMessage',
+              'Allow storage access to browse and create project folders.'
+            )}
             action={{
-              label: t('hostFolders.storageAccessAction', '去授权'),
+              label: t('hostFolders.storageAccessAction', 'Grant access'),
               onPress: requestAccess
             }}
           />
         ) : error ? (
           <MobileStateView
-            title={t('hostFolders.loadFailed', '无法读取文件夹')}
+            title={t('hostFolders.loadFailed', 'Could not read folder')}
             message={error}
             action={{
-              label: t('common.retry', '重试'),
+              label: t('common.retry', 'Retry'),
               onPress: () => void open(path, path, true)
             }}
           />
         ) : loading ? (
-          <MobileStateView loading title={t('hostFolders.loadingFolders', '正在读取文件夹…')} />
+          <MobileStateView loading title={t('hostFolders.loadingFolders', 'Loading folders…')} />
         ) : entries.length === 0 ? (
-          <MobileStateView icon={FolderOpen} title={t('hostFolders.noFolders', '没有子文件夹')} />
+          <MobileStateView icon={FolderOpen} title={t('hostFolders.noFolders', 'No folders')} />
         ) : (
           <FlatList
             data={entries}
@@ -403,7 +418,7 @@ export function PhoneStorageBrowserPage(props: {
                   shown: path,
                   count: entries.length
                 })
-              : t('hostFolders.selectFolder', '选择文件夹')
+              : t('hostFolders.selectFolder', 'Select folder')
           }
           disabled={loading || opening !== null}
           busy={props.picking}
@@ -418,94 +433,3 @@ function RowSeparator() {
   const styles = useThemedStyles(stylesSheet)
   return <View style={styles.separator} />
 }
-
-const stylesSheet = themedStyleSheet((colors) => ({
-  page: { flex: 1, backgroundColor: colors.sheetSurface },
-  quickRow: { paddingTop: spacing.sm },
-  quickContent: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.sm,
-    alignItems: 'center'
-  },
-  chip: {
-    paddingHorizontal: spacing.md,
-    minHeight: 34,
-    borderRadius: radii.pill,
-    backgroundColor: colors.bgRaised,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  chipSelected: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
-  chipText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
-  chipTextSelected: { color: colors.bgBase },
-  permissionBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radii.surface,
-    backgroundColor: colors.statusAmberTint
-  },
-  permissionText: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.textSecondary },
-  permissionButton: {
-    paddingHorizontal: spacing.md,
-    minHeight: 32,
-    borderRadius: radii.pill,
-    backgroundColor: colors.textPrimary,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  permissionButtonText: { fontSize: 13, fontWeight: '600', color: colors.bgBase },
-  list: { flex: 1, marginTop: spacing.md },
-  group: {
-    flexGrow: 0,
-    flexShrink: 1,
-    backgroundColor: colors.sheetGroup,
-    borderRadius: radii.surface,
-    overflow: 'hidden',
-    marginHorizontal: spacing.lg
-  },
-  newFolderGroup: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
-  createBox: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.sm,
-    gap: spacing.sm
-  },
-  createError: { fontSize: 13, color: colors.statusRed },
-  createActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
-  textButton: {
-    minHeight: 34,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  textButtonLabel: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
-  primaryMini: {
-    minHeight: 34,
-    minWidth: 72,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.pill,
-    backgroundColor: colors.textPrimary,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  primaryMiniLabel: { fontSize: 14, fontWeight: '600', color: colors.bgBase },
-  disabled: { opacity: 0.45 },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.borderSubtle,
-    marginLeft: LIST_LEADING_INSET
-  },
-  pressed: { opacity: feedback.pressedOpacity },
-  error: {
-    fontSize: 13,
-    color: colors.statusRed,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md
-  },
-  foot: { paddingTop: spacing.md, paddingHorizontal: spacing.lg }
-}))

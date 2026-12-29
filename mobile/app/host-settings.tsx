@@ -1,3 +1,6 @@
+import { savePairedHost } from '../src/host-catalog/host-store'
+import { getLocalRuntimeBridge, retryLocalRuntime } from '../src/orcam/local-runtime'
+import { localHostProfileFromPairing } from '../src/orcam/local-auto-connect'
 import { replaceEqualDeep, useQueryClient } from '@tanstack/react-query'
 import {
   useFocusEffect,
@@ -37,6 +40,7 @@ import { mobileConnectionPathLabel } from '../src/transport/connection/mobile-co
 import { hostEndpointLabel } from '../src/transport/hosts/host-endpoint-label'
 import { LocalRuntimeCard } from '../src/orcam/LocalRuntimeCard'
 import {
+  filterLocalModeHostCatalog,
   getLocalBrandConfig,
   isLocalOnlyMode,
   isRemoteOnlyFeatureHidden
@@ -83,7 +87,10 @@ function useHostStatus(host: HostCatalogEntry) {
             )
           }
         : classifyConnection({ ...connection, endpoint: host.endpoint, hostName: display.title }, t)
-  const label = verdictDisplayLabel(verdict, t)
+  const label =
+    isLocalOnlyMode() && verdict.kind === 'auth-failed'
+      ? t('orcam.connectionRefresh', 'Refresh the local connection')
+      : verdictDisplayLabel(verdict, t)
   return {
     display,
     state: connection.state,
@@ -127,6 +134,31 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
   const [removing, setRemoving] = useState(false)
   const allowExit = usePreventRemove(removing)
   const { id } = host
+  async function reconnect() {
+    if (!localMode) {
+      await clients.forceReconnect?.(id)
+      return
+    }
+    try {
+      const { pairing, orcadReady } = await getLocalRuntimeBridge().getState()
+      if (!pairing || !orcadReady) {
+        await retryLocalRuntime()
+        retry()
+        return
+      }
+      await savePairedHost(localHostProfileFromPairing(pairing), {
+        preserveDeviceKey:
+          host.profile?.publicKeyB64 === pairing.publicKeyB64 &&
+          host.profile?.deviceToken === pairing.deviceToken
+      })
+      retry()
+      await clients.forceReconnect?.(id)
+    } catch (error) {
+      Alert.alert(t('orcam.reconnectFailed', 'Could not reconnect'), String(error), [
+        { text: t('common.ok', 'OK') }
+      ])
+    }
+  }
   const disconnected = state === 'disconnected' || state === 'auth-failed'
   async function remove() {
     if (removing) {
@@ -170,7 +202,10 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
         />
       }
     >
-      <SettingsSection first footer={'detail' in verdict ? verdict.detail : undefined}>
+      <SettingsSection
+        first
+        footer={!localMode && 'detail' in verdict ? verdict.detail : undefined}
+      >
         <ListRow
           title={
             display.machineLine ?? display.descriptorLine ?? hostEndpointLabel(host.endpoint, t)
@@ -179,7 +214,7 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
           subtitle={status}
           subtitleIcon={<StatusDot state={state} verdict={verdict} />}
         />
-        {host.profile ? (
+        {!localMode && host.profile ? (
           <ListRow
             title={t('hostScreen.hostListActionSheetActions.editComputer', 'Edit computer')}
             leading={<Edit3 size={18} color={colors.textSecondary} />}
@@ -190,7 +225,7 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
         ) : null}
       </SettingsSection>
       <SettingsSection separatorInset={LIST_LEADING_INSET}>
-        {host.credentialStatus === 'temporarily-unavailable' ? (
+        {!localMode && host.credentialStatus === 'temporarily-unavailable' ? (
           <ListRow title={t('common.retry', 'Retry')} accent disabled={removing} onPress={retry} />
         ) : verdict.kind === 'auth-failed' ? (
           <ListRow
@@ -201,24 +236,22 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
             }
             accent
             disabled={removing}
-            onPress={() =>
-              localMode ? void clients.forceReconnect?.(id) : router.push('/pair-scan')
-            }
+            onPress={() => (localMode ? void reconnect() : router.push('/pair-scan'))}
           />
         ) : (
           <ListRow
             title={
-              disconnected
+              !localMode && disconnected
                 ? t('hostScreen.hostListActionSheetActions.connect', 'Connect')
                 : t('hostScreen.hostListActionSheetActions.reconnect', 'Reconnect')
             }
             leading={<RefreshCw size={18} color={colors.accentBlue} />}
             accent
             disabled={removing}
-            onPress={() => void clients.forceReconnect?.(id)}
+            onPress={() => void reconnect()}
           />
         )}
-        {host.profile && !disconnected ? (
+        {!localMode && host.profile && !disconnected ? (
           <ListRow
             title={t('hostScreen.hostListActionSheetActions.disconnect', 'Disconnect')}
             leading={<PowerOff size={18} color={colors.textSecondary} />}
@@ -239,7 +272,7 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
           />
         ) : null}
       </SettingsSection>
-      <LocalRuntimeCard />
+      {localMode ? <LocalRuntimeCard /> : null}
       {localMode ? null : (
         <SettingsSection>
           <ListRow
@@ -266,7 +299,10 @@ function RemoteHostSettingsScreen() {
   const colors = useMobileColors()
   const router = useRouter()
   const { id } = useLocalSearchParams<{ id?: string }>()
-  const [catalog, setCatalog] = useState(() => peekSettledHostList()?.catalog ?? null)
+  const [catalog, setCatalog] = useState(() => {
+    const cached = peekSettledHostList()?.catalog
+    return cached ? filterLocalModeHostCatalog(cached) : null
+  })
   const [failed, setFailed] = useState(false)
   const revision = useRef(0)
   const refresh = useCallback(async () => {
@@ -292,7 +328,7 @@ function RemoteHostSettingsScreen() {
       }
     }, [refresh])
   )
-  const host = catalog?.find((item) => item.id === id)
+  const host = isLocalOnlyMode() ? catalog?.[0] : catalog?.find((item) => item.id === id)
   if (host) {
     return <HostDetails key={host.id} host={host} retry={refresh} />
   }
@@ -319,7 +355,7 @@ function RemoteHostSettingsScreen() {
           />
         ) : !catalog ? (
           <SettingsEmptyRow>{t('common.loading', 'Loading…')}</SettingsEmptyRow>
-        ) : id ? (
+        ) : id && !localMode ? (
           <SettingsEmptyRow>
             {t('host.edit.computerRemoved', 'This computer was removed.')}
           </SettingsEmptyRow>
@@ -327,7 +363,7 @@ function RemoteHostSettingsScreen() {
           sortHostsByLastConnected(catalog).map((item) => <HostRow key={item.id} host={item} />)
         ) : localMode ? (
           <SettingsEmptyRow>
-            {t('orcam.host.awaitingPairing', '正在等待本机引擎连接…')}
+            {t('orcam.host.awaitingPairing', 'Waiting for the local engine…')}
           </SettingsEmptyRow>
         ) : (
           <SettingsEmptyRow>

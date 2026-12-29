@@ -27,7 +27,11 @@ export function MobileNativeChatEventSheet({
     <MobileNativeChatSheetLinks onClose={onClose}>
       <BottomDrawer visible={visible} onClose={onClose} onAfterClose={onAfterClose}>
         <SheetHeader title={title} subtitle={subtitle || undefined} onClose={onClose} />
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          style={styles.scroll}
+          contentContainerStyle={styles.body}
+        >
           {children}
           <View style={styles.end} />
         </ScrollView>

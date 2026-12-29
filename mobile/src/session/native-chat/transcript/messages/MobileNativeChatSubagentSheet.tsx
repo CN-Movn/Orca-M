@@ -36,7 +36,11 @@ export function MobileNativeChatSubagentSheet({
     <MobileNativeChatSheetLinks onClose={onClose}>
       <BottomDrawer visible={visible} onClose={onClose} onAfterClose={onAfterClose}>
         <SheetHeader title={title} subtitle={subtitle || undefined} onClose={onClose} />
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          style={styles.scroll}
+          contentContainerStyle={styles.body}
+        >
           {text && markdown ? (
             <MobileNativeChatMarkdown {...prose} content={text} tone="reply" rangeSelectable />
           ) : text ? (

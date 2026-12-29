@@ -385,6 +385,7 @@ export function MobileAccountsScreen() {
       </NavBarButtonOnSheetContext.Provider>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         ref={scrollRef}
         contentContainerStyle={[
           styles.scroll,

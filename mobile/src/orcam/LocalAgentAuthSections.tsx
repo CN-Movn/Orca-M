@@ -38,7 +38,10 @@ function CardAction(props: {
           color={props.primary ? colors.onAccent : colors.textPrimary}
         />
       ) : null}
-      <Text style={[styles.chipText, props.primary && { color: colors.onAccent }]}>
+      <Text
+        numberOfLines={2}
+        style={[styles.chipText, props.primary && { color: colors.onAccent }]}
+      >
         {props.label}
       </Text>
     </Pressable>
@@ -50,7 +53,10 @@ function AuthRow(props: { summary: string; signedIn?: boolean; children?: ReactN
   const colors = useMobileColors()
   return (
     <View style={styles.authBlock}>
-      <Text style={[styles.summary, props.signedIn && { color: colors.textPrimary }]}>
+      <Text
+        numberOfLines={2}
+        style={[styles.summary, props.signedIn && { color: colors.textPrimary }]}
+      >
         {props.summary}
       </Text>
       <View style={styles.buttons}>{props.children}</View>
@@ -149,7 +155,10 @@ export function CodexCardAuth(props: { codex: ReturnType<typeof useLocalCodexAcc
     : t('orcam.agents.signedOut', 'Signed out')
   return (
     <View style={styles.authBlock}>
-      <Text style={[styles.summary, codex.signedIn && { color: colors.textPrimary }]}>
+      <Text
+        numberOfLines={2}
+        style={[styles.summary, codex.signedIn && { color: colors.textPrimary }]}
+      >
         {summary}
       </Text>
       {codex.signedIn && codex.limits ? (
@@ -194,7 +203,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderTopColor: colors.borderSubtle,
     gap: spacing.xs
   },
-  summary: { ...type.footnote, color: colors.textSecondary },
+  summary: { minWidth: 0, flexShrink: 1, ...type.footnote, color: colors.textSecondary },
   quota: { marginTop: 2 },
   buttons: {
     flexDirection: 'row',
@@ -212,7 +221,13 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingVertical: spacing.xs
   },
   chipPrimary: { backgroundColor: colors.textPrimary },
-  chipText: { ...type.footnote, color: colors.textPrimary, fontWeight: '600' },
+  chipText: {
+    minWidth: 0,
+    flexShrink: 1,
+    ...type.footnote,
+    color: colors.textPrimary,
+    fontWeight: '600'
+  },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.72 }
 }))

@@ -35,7 +35,7 @@ export const localAuthPanelStylesSheet = themedStyleSheet((colors) => ({
   textButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.sm },
   textButtonText: { ...type.buttonCompact, color: colors.accentBlue },
   textButtonDanger: { ...type.buttonCompact, color: colors.statusRed },
-  loginCard: { marginTop: spacing.xs },
+  loginCard: { marginHorizontal: spacing.lg, padding: spacing.lg, marginTop: spacing.xs },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.7 }
 }))

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, View } from 'react-native'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useRef, useEffect, useState } from 'react'
+import { Alert, View } from 'react-native'
 import { StatusDot } from '../components/feedback/StatusDot'
 import { LIST_LEADING_INSET, ListRow } from '../components/list/ListGroup'
-import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { useMobileUiLocale, useMobileTranslation } from '../i18n/use-mobile-translation'
 import { SettingsSection } from '../settings/settings-screen-frame'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalHostStoragePaths, LocalHostState } from './local-host-bridge'
@@ -18,7 +19,7 @@ function engineStatusLabel(
   if (state.phase === 'error') {
     return t('orcam.runtime.status.error', 'Startup failed')
   }
-  if (connection === 'connected') {
+  if (state.orcadReady && state.phase === 'ready' && connection === 'connected') {
     return t('orcam.runtime.status.connected', 'Connected')
   }
   if (state.phase === 'ready') {
@@ -37,7 +38,10 @@ function engineStatusLabel(
 }
 
 function phaseLabel(state: LocalHostState, t: ReturnType<typeof useMobileTranslation>): string {
-  if (state.orcadReady || state.orcadPid !== null) {
+  if (state.phase === 'starting_orcad') {
+    return t('orcam.runtime.status.starting', 'Starting engine')
+  }
+  if (state.orcadReady && state.phase === 'ready') {
     return t('orcam.runtime.engineRunning', 'Running')
   }
   return t('orcam.runtime.engineStopped', 'Stopped')
@@ -84,11 +88,17 @@ export function LocalRuntimeCard({
   const defaultProjectsRoot = resolveDefaultProjectsRoot(
     paths ?? { defaultProjectsRoot: undefined }
   )
-  const busy =
-    restarting ||
-    state.phase === 'installing_runtime' ||
-    state.phase === 'starting_orcad' ||
-    state.phase === 'stopping'
+  const busy = restarting
+  const locale = useMobileUiLocale()
+  const attempt = useRef(0)
+  useFocusEffect(
+    useCallback(() => {
+      setRestarting(false)
+      return () => {
+        attempt.current++
+      }
+    }, [])
+  )
   const status = engineStatusLabel(state, snapshot.hostConnectionState, t)
   const errorText = state.errorMessage ?? snapshot.lastError
   const failure = snapshot.lastFailure
@@ -96,22 +106,40 @@ export function LocalRuntimeCard({
     Boolean(line)
   )
   const timestamp = failure?.at ?? state.updatedAtMs
-  const updatedAt = timestamp ? new Date(timestamp).toLocaleTimeString() : null
+  const updatedAt = timestamp
+    ? new Date(timestamp).toLocaleTimeString(locale, { hour12: !locale.startsWith('zh') })
+    : null
 
   const restartEngine = async () => {
     if (restarting) {
       return
     }
+    const id = ++attempt.current
     setRestarting(true)
+    let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      await getLocalRuntimeBridge().restartOrcad()
+      await Promise.race([
+        getLocalRuntimeBridge().restartOrcad(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(t('orcam.restartTimeout', 'Restart timed out. Try again.'))),
+            45000
+          )
+        })
+      ])
     } catch (error) {
-      Alert.alert(
-        t('orcam.runtime.restartFailed', 'Could not restart local engine'),
-        error instanceof Error ? error.message : String(error)
-      )
+      if (attempt.current === id) {
+        Alert.alert(
+          t('orcam.runtime.restartFailed', 'Could not restart local engine'),
+          error instanceof Error ? error.message : String(error),
+          [{ text: t('common.ok', 'OK') }]
+        )
+      }
     } finally {
-      setRestarting(false)
+      clearTimeout(timer)
+      if (attempt.current === id) {
+        setRestarting(false)
+      }
     }
   }
 
@@ -145,11 +173,6 @@ export function LocalRuntimeCard({
           title={t('orcam.runtime.engine', 'Local engine')}
           subtitle={phaseLabel(state, t)}
           leading={<OrcaMIcon name="engine" size={18} color={colors.textSecondary} />}
-          disabled={busy}
-          onPress={() => void restartEngine()}
-          accessory={
-            restarting ? <ActivityIndicator size="small" color={colors.textSecondary} /> : undefined
-          }
         />
         <ListRow
           title={t('orcam.runtime.rootfs', 'Local runtime')}

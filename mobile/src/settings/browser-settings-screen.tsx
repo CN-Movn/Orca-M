@@ -1,3 +1,4 @@
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'expo-router'
 import { ListRow } from '../components/list/ListGroup'
@@ -28,7 +29,7 @@ function linkModeOptions(
     {
       value: 'phone-browser',
       label: t('settings.browserSettingsScreen.phoneBrowser', 'Phone browser'),
-      subtitle: t('settings.browserSettingsScreen.phoneHint', 'Safari, Chrome or another app')
+      subtitle: t('settings.browserSettingsScreen.phoneHint', 'Chrome or your default browser')
     }
   ]
 }
@@ -42,7 +43,9 @@ export default function BrowserSettingsScreen({
   const router = useRouter()
   const [linkMode, setLinkMode] = useState<MobileLinkOpenMode>(DEFAULT_LINK_OPEN_MODE)
   const [error, setError] = useState<'load' | 'save' | null>(null)
-  const options = linkModeOptions(t)
+  const options = linkModeOptions(t).filter(
+    (option) => !isLocalOnlyMode() || option.value !== 'orca-browser'
+  )
   const selectionRevision = useRef(0)
   const failedSelectionRevision = useRef<number | null>(null)
   const savedMode = useRef<MobileLinkOpenMode>(DEFAULT_LINK_OPEN_MODE)

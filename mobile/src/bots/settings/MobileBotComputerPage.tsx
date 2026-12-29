@@ -63,7 +63,7 @@ export function MobileBotComputerPage(props: {
   return (
     <>
       {copyAnnouncement}
-      <SheetHeader title={t('bots.settings.computer', 'Computer')} onBack={props.onBack} />
+      <SheetHeader title={t('bots.settings.computer', 'Device')} onBack={props.onBack} />
       {props.banner}
       <SettingsSection
         first

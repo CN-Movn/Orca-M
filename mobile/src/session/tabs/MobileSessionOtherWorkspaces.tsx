@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { useMemo } from 'react'
 import { Text } from 'react-native'
 import { FolderGit2 } from 'lucide-react-native'
@@ -60,106 +61,127 @@ export function MobileSessionOtherWorkspaces({
   >()
   const worktrees = useCachedHostWorktrees(hostId)
   // Ranked when the catalog changes, not every minute: the clock only moves the times on the rows.
-  const rows = useMemo(
-    () => otherWorkspaceRows(worktrees ?? [], worktreeId, now, t),
-    [worktrees, worktreeId, t]
+  const groups = useMemo(
+    () =>
+      [false, true]
+        .map((bot) => ({
+          bot,
+          rows: otherWorkspaceRows(
+            (worktrees ?? []).filter((row) => Boolean(row.botHome) === bot),
+            worktreeId,
+            now,
+            t
+          )
+        }))
+        .filter((group) => group.rows.length),
+    [worktrees, worktreeId, now, t]
   )
-  if (rows.length === 0) {
+  if (!groups.length) {
     return null
   }
   return (
     <>
-      <SidebarLabel title={t('session.sidebar.otherWorkspaces', 'Other workspaces')} />
-      {rows.map((row) => (
-        <SidebarRow
-          key={row.worktreeId}
-          accessibilityLabel={[row.name, row.stateWord, row.ask].filter(Boolean).join(', ')}
-          opensPage
-          onPress={() => {
-            if (holdSessionLeave()) {
-              return
-            }
-            // Its Back claim would otherwise outlive this session going under the pushed one.
-            if (!sidebar.docked) {
-              sidebar.close()
-            }
-            // A workspace already under this one is gone back to, as the shell does, so it is never mounted twice.
-            const host = hostStackOf(navigation)
-            const here = host.stack[host.current]
-            const hostKey = here && stringParams(here).hostId
-            const below =
-              hostKey === undefined
-                ? -1
-                : host.stack.findLastIndex(
-                    (entry, index) =>
-                      index < host.current &&
-                      entry.name === HOST_SESSION_ROUTE &&
-                      showsSession(entry, {
-                        hostId: hostKey,
-                        worktreeId: row.worktreeId,
-                        executionHost: undefined
-                      })
-                  )
-            const entry = host.stack[below]
-            if (entry?.key && here?.key && host.key) {
-              const held = stringParams(entry).expectedBotRuntimeId
-              if (row.paneKey || held) {
-                navigation.dispatch({
-                  type: 'SET_PARAMS',
-                  target: host.key,
-                  source: entry.key,
-                  payload: {
-                    params: replaceBotRequest(held, {
-                      paneKey: row.paneKey ?? '',
-                      botItem: '',
-                      [SESSION_PANE_INTENT_PARAM]: nextPaneIntent()
-                    })
-                  }
-                })
-              }
-              navigation.dispatch({
-                type: 'POP',
-                payload: { count: host.current - below },
-                target: host.key,
-                source: here.key
-              })
-              return
-            }
-            const pane = row.paneKey ? `&paneKey=${encodeURIComponent(row.paneKey)}` : ''
-            // Pushed so Back returns here.
-            router.push(
-              `/h/${encodeURIComponent(hostId)}/session/${encodeURIComponent(row.worktreeId)}?name=${encodeURIComponent(row.name)}${pane}&${BRIDGE_OPEN_INTENT_ROUTE_PARAM}=1`
-            )
-          }}
-        >
-          <SidebarRowMark
-            state={undefined}
-            mark={
-              <FolderGit2
-                size={SIDEBAR_MARK_SIZE - 2}
-                color={colors.textSecondary}
-                strokeWidth={2}
-              />
+      {groups.map(({ bot, rows }) => (
+        <Fragment key={String(bot)}>
+          <SidebarLabel
+            title={
+              bot
+                ? t('orcam.settings.bots.title', 'Bots')
+                : t('session.sidebar.otherWorkspaces', 'Other workspaces')
             }
           />
-          <SidebarRowText title={row.name} unread={row.needsYou > 0}>
-            {row.needsYou > 0 ? (
-              <SidebarRowAsk
-                row={{
-                  stateWord: row.stateWord,
-                  askWord: row.askWord,
-                  content: row.ask,
-                  dotState: undefined
-                }}
+          {rows.map((row) => (
+            <SidebarRow
+              key={row.worktreeId}
+              accessibilityLabel={[row.name, row.stateWord, row.ask].filter(Boolean).join(', ')}
+              opensPage
+              onPress={() => {
+                if (holdSessionLeave()) {
+                  return
+                }
+                // Its Back claim would otherwise outlive this session going under the pushed one.
+                if (!sidebar.docked) {
+                  sidebar.close()
+                }
+                // A workspace already under this one is gone back to, as the shell does, so it is never mounted twice.
+                const host = hostStackOf(navigation)
+                const here = host.stack[host.current]
+                const hostKey = here && stringParams(here).hostId
+                const below =
+                  hostKey === undefined
+                    ? -1
+                    : host.stack.findLastIndex(
+                        (entry, index) =>
+                          index < host.current &&
+                          entry.name === HOST_SESSION_ROUTE &&
+                          showsSession(entry, {
+                            hostId: hostKey,
+                            worktreeId: row.worktreeId,
+                            executionHost: undefined
+                          })
+                      )
+                const entry = host.stack[below]
+                if (entry?.key && here?.key && host.key) {
+                  const held = stringParams(entry).expectedBotRuntimeId
+                  if (row.paneKey || held) {
+                    navigation.dispatch({
+                      type: 'SET_PARAMS',
+                      target: host.key,
+                      source: entry.key,
+                      payload: {
+                        params: replaceBotRequest(held, {
+                          paneKey: row.paneKey ?? '',
+                          botItem: '',
+                          [SESSION_PANE_INTENT_PARAM]: nextPaneIntent()
+                        })
+                      }
+                    })
+                  }
+                  navigation.dispatch({
+                    type: 'POP',
+                    payload: { count: host.current - below },
+                    target: host.key,
+                    source: here.key
+                  })
+                  return
+                }
+                const pane = row.paneKey ? `&paneKey=${encodeURIComponent(row.paneKey)}` : ''
+                // Pushed so Back returns here.
+                router.push(
+                  `/h/${encodeURIComponent(hostId)}/session/${encodeURIComponent(row.worktreeId)}?name=${encodeURIComponent(row.name)}${pane}&${BRIDGE_OPEN_INTENT_ROUTE_PARAM}=1`
+                )
+              }}
+            >
+              <SidebarRowMark
+                state={undefined}
+                mark={
+                  <FolderGit2
+                    size={SIDEBAR_MARK_SIZE - 2}
+                    color={colors.textSecondary}
+                    strokeWidth={2}
+                  />
+                }
               />
-            ) : null}
-          </SidebarRowText>
-          {row.needsYou > 0 ? (
-            <CountBadge count={row.needsYou} />
-          ) : row.activityAt !== null ? (
-            <Text style={rowStyles.trailingMeta}>{formatTimeAgo(row.activityAt, now, t)}</Text>
-          ) : null}
-        </SidebarRow>
+              <SidebarRowText title={row.name} unread={row.needsYou > 0}>
+                {row.needsYou > 0 ? (
+                  <SidebarRowAsk
+                    row={{
+                      stateWord: row.stateWord,
+                      askWord: row.askWord,
+                      content: row.ask,
+                      dotState: undefined
+                    }}
+                  />
+                ) : null}
+              </SidebarRowText>
+              {row.needsYou > 0 ? (
+                <CountBadge count={row.needsYou} />
+              ) : row.activityAt !== null ? (
+                <Text style={rowStyles.trailingMeta}>{formatTimeAgo(row.activityAt, now, t)}</Text>
+              ) : null}
+            </SidebarRow>
+          ))}
+        </Fragment>
       ))}
     </>
   )

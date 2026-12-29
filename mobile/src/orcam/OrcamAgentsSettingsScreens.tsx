@@ -16,7 +16,6 @@ import {
   HostChoiceRow,
   HostNumberRow,
   HostSwitchRow,
-  PreferenceSwitchRow,
   useOrcamHostSettings
 } from './orcam-host-settings'
 import { ORCAM_LOCAL_HOST_ID } from './local-mode-config'
@@ -28,6 +27,7 @@ export function OrcamBotsSettingsScreen() {
   const host = useOrcamHostSettings()
   return (
     <Page title={t('orcam.settings.bots.title', 'Bots')}>
+      {host.error ? <SettingsNote error>{host.error}</SettingsNote> : null}
       <SettingsSection first>
         <HostSwitchRow
           host={host}
@@ -45,21 +45,6 @@ export function OrcamBotsSettingsScreen() {
           ]}
           fallback="queue"
         />
-        <PreferenceSwitchRow
-          prefKey="botAskBeforeSwitchAgent"
-          title={t('orcam.settings.bots.askSwitch', 'Ask before switching bot agents')}
-        />
-        <PreferenceSwitchRow
-          prefKey="botQueueFollowUps"
-          title={t('orcam.settings.bots.queueFollowUps', 'Queue follow-ups while working')}
-        />
-        <PreferenceSwitchRow
-          prefKey="botDeleteFinishedWorkspaces"
-          title={t(
-            'orcam.settings.bots.cleanupFinished',
-            'Automatically remove completed bot workspaces'
-          )}
-        />
       </SettingsSection>
     </Page>
   )
@@ -71,6 +56,7 @@ export function OrcamChatVoiceSettingsScreen() {
   const router = useRouter()
   return (
     <Page title={t('orcam.settings.chatVoice.title', 'Chat and voice')}>
+      {host.error ? <SettingsNote error>{host.error}</SettingsNote> : null}
       <SettingsSection first>
         <NavRow
           title={t('orcam.settings.chatVoice.chatLayout', 'Chat text and layout')}
@@ -111,6 +97,7 @@ export function OrcamChatVoiceSettingsScreen() {
         <HostNumberRow
           host={host}
           settingKey="nativeChatIdleStopMinutes"
+          minimum={0}
           title={t('orcam.settings.chatVoice.idleStop', 'Stop after inactivity (minutes)')}
           fallback={30}
         />
@@ -155,15 +142,15 @@ export function OrcamOrchestrationSettingsScreen() {
   const router = useRouter()
   return (
     <Page title={t('orcam.settings.orchestration.title', 'Orchestration')}>
+      {host.error ? <SettingsNote error>{host.error}</SettingsNote> : null}
       <SettingsSection first>
-        <HostNumberRow
-          host={host}
-          settingKey="nestedWorkerMaxDepth"
+        <ListRow
           title={t('orcam.settings.orchestration.maxDepth', 'Maximum worker nesting depth')}
-          fallback={4}
+          value={String(host.settings?.nestedWorkerMaxDepth ?? '—')}
         />
         <HostSwitchRow
           host={host}
+          readOnly
           settingKey="orchestrationWorkerAutoReleaseEnabled"
           title={t(
             'orcam.settings.orchestration.autoRelease',

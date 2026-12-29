@@ -506,9 +506,9 @@ describe('icon registries', () => {
 })
 
 describe('brand marks', () => {
-  it('lists nine unique brands with valid paths that fit the 24-grid safe frame', () => {
-    expect(ORCAM_BRAND_IDS).toHaveLength(9)
-    expect(new Set(ORCAM_BRAND_IDS).size).toBe(9)
+  it('lists eight unique brands with valid paths that fit the 24-grid safe frame', () => {
+    expect(ORCAM_BRAND_IDS).toHaveLength(8)
+    expect(new Set(ORCAM_BRAND_IDS).size).toBe(8)
     expect(new Set(Object.keys(ORCAM_BRANDS))).toEqual(new Set(ORCAM_BRAND_IDS))
     for (const brand of ORCAM_BRAND_IDS) {
       const def = ORCAM_BRANDS[brand]
@@ -675,7 +675,7 @@ describe('hygiene and export completeness', () => {
     expect(typeof OrcaMBotAvatar).toBe('function')
     expect(typeof OrcaMEmptyIllustration).toBe('function')
     expect(ORCAM_ICON_NAMES.length).toBeGreaterThan(0)
-    expect(ORCAM_BRAND_IDS.length).toBe(9)
+    expect(ORCAM_BRAND_IDS.length).toBe(8)
     expect(ORCAM_AVATAR_PRESETS.length).toBe(10)
     expect(ORCAM_EMPTY_KINDS.length).toBe(7)
 

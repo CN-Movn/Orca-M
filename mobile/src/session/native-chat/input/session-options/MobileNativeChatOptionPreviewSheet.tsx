@@ -60,6 +60,7 @@ export function MobileNativeChatOptionPreviewSheet({
             />
             {previews.length > 1 ? (
               <ScrollView
+                keyboardShouldPersistTaps="handled"
                 horizontal
                 style={styles.pages}
                 contentContainerStyle={styles.pageContent}
@@ -99,8 +100,18 @@ export function MobileNativeChatOptionPreviewSheet({
 function ReadablePreview({ preview }: { preview: string }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   return (
-    <ScrollView style={styles.preview} showsVerticalScrollIndicator nestedScrollEnabled>
-      <ScrollView horizontal showsHorizontalScrollIndicator nestedScrollEnabled>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      style={styles.preview}
+      showsVerticalScrollIndicator
+      nestedScrollEnabled
+    >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        horizontal
+        showsHorizontalScrollIndicator
+        nestedScrollEnabled
+      >
         <Text selectable style={styles.text}>
           {preview}
         </Text>

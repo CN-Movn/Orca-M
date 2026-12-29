@@ -1,3 +1,4 @@
+import { MobileMarkdown } from '../components/markdown/MobileMarkdown'
 import { useQuery } from '@tanstack/react-query'
 import { File, Paths, Directory } from 'expo-file-system'
 import { ChevronLeft, RefreshCw, Share2, X } from 'lucide-react-native'
@@ -9,7 +10,7 @@ import { presentPdf, shareFile } from '../../modules/orca-mobile-web-shell/src'
 import { OrcaMLocalHost } from '../../modules/orcam-local-host/src'
 import { automationWorkspacesRead } from '../automations/automation-operations'
 import { MobileStateView } from '../components/feedback/MobileStateView'
-import { ListRow } from '../components/list/ListGroup'
+import { ListGroup, ListRow } from '../components/list/ListGroup'
 import { NavBar } from '../components/nav-bar/NavBar'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -82,7 +83,7 @@ function Preview({ item }: { item: Item }) {
     return (
       <MobileStateView
         loading={text.isLoading}
-        title={text.isLoading ? '' : t('orcam.artifacts.previewFailed', '无法预览')}
+        title={text.isLoading ? '' : t('orcam.artifacts.previewFailed', 'Preview unavailable')}
       />
     )
   }
@@ -103,9 +104,13 @@ function Preview({ item }: { item: Item }) {
   }
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
-      <Text selectable style={{ color: colors.textPrimary }}>
-        {text.data}
-      </Text>
+      {/\.(?:md|markdown)$/i.test(item.name) ? (
+        <MobileMarkdown content={text.data ?? ''} />
+      ) : (
+        <Text selectable style={{ color: colors.textPrimary }}>
+          {text.data}
+        </Text>
+      )}
     </ScrollView>
   )
 }
@@ -158,7 +163,9 @@ export function LocalArtifacts({ onClose }: { onClose: () => void }) {
         await presentPdf(file.contentUri)
       }
     } catch {
-      Alert.alert(t('orcam.artifacts.openFailed', '无法打开文件'))
+      Alert.alert(t('orcam.artifacts.openFailed', 'Unable to open file'), undefined, [
+        { text: t('common.ok', 'OK') }
+      ])
     }
   }
   return (
@@ -201,32 +208,36 @@ export function LocalArtifacts({ onClose }: { onClose: () => void }) {
         {selected ? (
           <Preview item={selected} />
         ) : query.data?.length ? (
-          <FlatList
-            data={query.data}
-            keyExtractor={(item) => item.path}
-            renderItem={({ item }) => (
-              <ListRow
-                title={item.name}
-                subtitle={item.folder}
-                onPress={() => void open(item)}
-                accessory={
-                  <NavBarButton
-                    icon={Share2}
-                    accessibilityLabel={t('common.share', 'Share')}
-                    onPress={() => void open(item, true)}
+          <View style={{ paddingHorizontal: spacing.lg, flex: 1 }}>
+            <ListGroup>
+              <FlatList
+                data={query.data}
+                keyExtractor={(item) => item.path}
+                renderItem={({ item }) => (
+                  <ListRow
+                    title={item.name}
+                    subtitle={item.folder}
+                    onPress={() => void open(item)}
+                    accessory={
+                      <NavBarButton
+                        icon={Share2}
+                        accessibilityLabel={t('common.share', 'Share')}
+                        onPress={() => void open(item, true)}
+                      />
+                    }
                   />
-                }
+                )}
               />
-            )}
-          />
+            </ListGroup>
+          </View>
         ) : (
           <MobileStateView
             loading={query.isLoading}
             iconElement={<OrcaMEmptyIllustration kind="artifacts" size={64} />}
             title={
               query.isError
-                ? t('orcam.artifacts.readFailed', '无法读取本地产物')
-                : t('orcam.artifacts.empty', '暂无本地产物')
+                ? t('orcam.artifacts.readFailed', 'Unable to read local artifacts')
+                : t('orcam.artifacts.empty', 'No local artifacts')
             }
           />
         )}

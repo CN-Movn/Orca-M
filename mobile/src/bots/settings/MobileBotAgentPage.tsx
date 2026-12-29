@@ -194,12 +194,12 @@ export function MobileBotAgentPage(props: {
           ))}
         </SettingsSection>
         {read && !read.failed && groups.uninstalled.length > 0 ? (
-          <SettingsSection title={t('bots.new.uninstalledAgents', '未安装')}>
+          <SettingsSection title={t('bots.new.uninstalledAgents', 'Not installed')}>
             {groups.uninstalled.map((agent) => (
               <DrillRow
                 key={agent}
                 label={botAgentLabel(agent)}
-                value={t('orcam.agents.install', '安装')}
+                value={t('orcam.agents.install', 'Install')}
                 disabled={props.disabled}
                 onPress={() => router.push('/orcam-agents')}
               />
