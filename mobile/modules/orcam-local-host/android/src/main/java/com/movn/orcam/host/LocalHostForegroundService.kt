@@ -13,6 +13,24 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
+internal data class LocalHostForegroundNotification(val title: String, val text: String)
+
+internal fun localHostForegroundNotification(
+  state: LocalHostState,
+  zh: Boolean,
+): LocalHostForegroundNotification {
+  val text =
+    when (state.phase) {
+      LocalHostPhase.UNINITIALIZED -> if (zh) "待机" else "Idle"
+      LocalHostPhase.INSTALLING_RUNTIME -> if (zh) "准备中" else "Preparing"
+      LocalHostPhase.STARTING_ORCAD -> if (zh) "启动中" else "Starting"
+      LocalHostPhase.READY -> if (zh) "运行中" else "Running"
+      LocalHostPhase.STOPPING -> if (zh) "停止中" else "Stopping"
+      LocalHostPhase.ERROR -> if (zh) "运行异常" else "Engine error"
+    }
+  return LocalHostForegroundNotification(if (zh) "Orca-M 本机引擎" else "Orca-M Local Engine", text)
+}
+
 /**
  * App-UID foreground service with a no-badge silent channel. It keeps the process promoted while
  * LocalHostController launches orcad and supervises restarts; stopping the host stops the service.
@@ -43,6 +61,7 @@ class LocalHostForegroundService : Service() {
       stopSelf()
       return
     }
+    activeService = this
     val listener: (LocalHostState) -> Unit = { state ->
       runCatching {
         getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildNotification(state))
@@ -75,6 +94,9 @@ class LocalHostForegroundService : Service() {
   }
 
   override fun onDestroy() {
+    if (activeService === this) {
+      activeService = null
+    }
     stateListener?.let(controller::removeStateListener)
     stateListener = null
     isForeground = false
@@ -88,6 +110,20 @@ class LocalHostForegroundService : Service() {
 
   override fun onBind(intent: Intent?): IBinder? = null
 
+  internal fun postCurrentNotification(): Boolean {
+    if (!inForeground) {
+      return false
+    }
+    val manager = getSystemService(NotificationManager::class.java) ?: return false
+    return runCatching {
+      manager.notify(NOTIFICATION_ID, buildNotification(controller.snapshot()))
+      true
+    }.getOrElse { error ->
+      Log.w(TAG, "Unable to refresh foreground notification", error)
+      false
+    }
+  }
+
   private fun buildNotification(state: LocalHostState): Notification {
     val openIntent = packageManager.getLaunchIntentForPackage(packageName)
     val contentIntent =
@@ -100,15 +136,7 @@ class LocalHostForegroundService : Service() {
         )
       }
     val zh = resources.configuration.locales[0].language == "zh"
-    val text =
-      when (state.phase) {
-        LocalHostPhase.UNINITIALIZED -> if (zh) "待机" else "Idle"
-        LocalHostPhase.INSTALLING_RUNTIME -> if (zh) "准备中" else "Preparing"
-        LocalHostPhase.STARTING_ORCAD -> if (zh) "启动中" else "Starting"
-        LocalHostPhase.READY -> if (zh) "运行中" else "Running"
-        LocalHostPhase.STOPPING -> if (zh) "停止中" else "Stopping"
-        LocalHostPhase.ERROR -> if (zh) "运行异常" else "Engine error"
-      }
+    val copy = localHostForegroundNotification(state, zh)
     val builder =
       NotificationCompat.Builder(this, NotificationChannels.LOCAL_HOST_CHANNEL_ID)
         .setSmallIcon(
@@ -116,8 +144,8 @@ class LocalHostForegroundService : Service() {
             .takeIf { it != 0 } ?: android.R.drawable.stat_notify_sync
         )
         .setGroup("orcam_local_service_group")
-        .setContentTitle(if (zh) "Orca-M 本机引擎" else "Orca-M Local Engine")
-        .setContentText(text)
+        .setContentTitle(copy.title)
+        .setContentText(copy.text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setSilent(true)
@@ -136,6 +164,14 @@ class LocalHostForegroundService : Service() {
     const val ACTION_START = "com.movn.orcam.host.LOCAL_HOST_START"
     const val ACTION_STOP = "com.movn.orcam.host.LOCAL_HOST_STOP"
     const val NOTIFICATION_ID = 7319
+
+    @Volatile private var activeService: LocalHostForegroundService? = null
+
+    /** Re-posts the current foreground notification after the user grants notification permission. */
+    fun refreshNotification(): Boolean {
+      val service = activeService ?: return false
+      return service.postCurrentNotification()
+    }
 
     // stopService() before onCreate calls startForeground triggers an
     // immediate ForegroundServiceDidNotStartInTimeException, so defer stops until then.

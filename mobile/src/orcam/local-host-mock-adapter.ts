@@ -418,6 +418,7 @@ export function createMockLocalHostAdapter(
       logsDir: '/data/user/0/com.movn.orcam/files/orcam-local-host/logs'
     }),
     refreshAgents,
+    refreshNotification: () => Promise.resolve(true),
     installAgentBinary,
     uninstallAgentBinary,
     getInstalledBinaries: (): LocalHostInstalledBinary[] =>

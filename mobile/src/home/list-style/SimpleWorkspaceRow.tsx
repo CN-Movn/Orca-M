@@ -85,7 +85,7 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
     ).values()
   ]
   const latest = agents[0]
-  const latestTitle = latest ? agentListTitle(latest) : null
+  const latestTitle = latest ? agentListTitle(latest, t) : null
   const session =
     props.showChat &&
     latestTitle &&

@@ -556,6 +556,10 @@ class LocalHostController private constructor(context: Context) {
     serviceRequested = true
   }
 
+  suspend fun refreshNotification(): Boolean = withContext(Dispatchers.Main.immediate) {
+    LocalHostForegroundService.refreshNotification()
+  }
+
   fun onForegroundServiceStopRequested() {
     scope.launch { runCatching { stopOrcad() } }
   }

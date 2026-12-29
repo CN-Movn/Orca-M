@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router'
 import { Gauge, RefreshCw } from 'lucide-react-native'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Animated as ScrollAnimated, Pressable, Text, View } from 'react-native'
@@ -9,7 +10,7 @@ import { resolveUsageWindowRows } from '../../accounts/usage/usage-window-rows'
 import type { AccountsSnapshot } from '../../accounts/accounts-snapshot'
 import { pressFeedbackStyle } from '../../components/controls/press-feedback'
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner'
-import { MobileStateView } from '../../components/feedback/MobileStateView'
+import { MobileStateView, type MobileStateAction } from '../../components/feedback/MobileStateView'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { MOTION_ROLES } from '../../components/motion/motion-roles'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
@@ -23,6 +24,7 @@ import type { HomeStatsSummary } from '../../stats/home-stats-total'
 import { spacing } from '../../theme/mobile-theme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { useHostClient } from '../../transport/connection/host-client-hooks'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { HostCatalogEntry, HostProfile } from '../../host-catalog/host-profile'
@@ -37,6 +39,7 @@ import { useHomeTabComputer } from './MobileHomeTabComputer'
 import { useHomeTabHost } from './home-tab-host'
 import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
 import { mobileHomeUsageStylesSheet } from './mobile-home-usage-styles'
+import { homeUsageDisconnectedCopy, homeUsageEmptyCopy } from './home-usage-copy'
 import { getManagedAccountPrimaryLabel } from '../../../../src/shared/agent-accounts/managed-account-display-names'
 import { usageAfterReset } from '../../../../src/shared/agent-usage/display/usage-after-reset'
 import { getProviderDisplayName } from '../../../../src/shared/agent-usage/display/usage-provider-windows'
@@ -72,6 +75,9 @@ export function MobileHomeUsageTab(props: {
 }) {
   const styles = useThemedStyles(mobileHomeUsageStylesSheet)
   const t = useMobileTranslation()
+  const router = useRouter()
+  const localOnly = isLocalOnlyMode()
+  const openAgents = useCallback(() => router.push('/orcam-agents'), [router])
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const { host, loading, pick } = useHomeTabHost('usage', {
     hosts: props.hosts,
@@ -163,11 +169,19 @@ export function MobileHomeUsageTab(props: {
               connected={connected}
               snapshot={snapshot}
               first={!props.stats}
-              onOpenAccounts={props.onOpenAccounts}
+              onOpenAccounts={localOnly ? openAgents : props.onOpenAccounts}
+              onOpenAgents={openAgents}
             />
           ) : (
             <UsageEmpty
-              message={t('home.usage.pairComputer', 'Pair a computer to see agent account usage.')}
+              message={
+                localOnly
+                  ? t(
+                      'orcam.home.localMessage',
+                      'Preparing the local engine and connecting securely…'
+                    )
+                  : t('home.usage.pairComputer', 'Pair a computer to see agent account usage.')
+              }
             />
           )}
         </View>
@@ -203,10 +217,12 @@ function HostUsage(props: {
   snapshot: AccountsSnapshot | null
   first: boolean
   onOpenAccounts: (hostId: string) => void
+  onOpenAgents: () => void
 }) {
   const t = useMobileTranslation()
   const homeListStyles = useThemedStyles(homeListStylesSheet)
   const reducedMotion = useReduceMotion()
+  const localOnly = isLocalOnlyMode()
   const desktop = useHostDisplay(props.host).title
   // Why: the reset countdowns and "Updated" note only flip on minute boundaries; pause while hidden.
   const now = useNow(60_000, props.connected && props.active)
@@ -214,13 +230,7 @@ function HostUsage(props: {
   const [initialHostId] = useState(props.host.id)
 
   if (!props.connected) {
-    return (
-      <UsageEmpty
-        message={t('home.usage.connectDesktop', 'Connect {{desktop}} to see agent account usage.', {
-          desktop
-        })}
-      />
-    )
+    return <UsageEmpty message={homeUsageDisconnectedCopy(t, localOnly, desktop)} />
   }
   if (!props.snapshot) {
     return (
@@ -229,12 +239,11 @@ function HostUsage(props: {
   }
   const sections = selectHomeUsageSections(props.snapshot)
   if (sections.length === 0) {
+    const copy = homeUsageEmptyCopy(t, localOnly)
     return (
       <UsageEmpty
-        message={t(
-          'home.usage.addAccountsOnComputer',
-          'Add accounts in Orca on your computer, in Settings → Accounts.'
-        )}
+        message={copy.message}
+        action={copy.actionLabel ? { label: copy.actionLabel, onPress: props.onOpenAgents } : null}
       />
     )
   }
@@ -284,6 +293,7 @@ function UsageCard(props: {
   const styles = useThemedStyles(mobileHomeUsageStylesSheet)
   const t = useMobileTranslation()
   const colors = useMobileColors()
+  const localOnly = isLocalOnlyMode()
   const [pressed, setPressed] = useState(false)
   const { card } = props
   const title = !card.managedProvider
@@ -310,7 +320,11 @@ function UsageCard(props: {
       accessibilityLabel={[title, subtitle, card.active ? t('home.usage.active', 'Active') : null]
         .filter(Boolean)
         .join(', ')}
-      accessibilityHint={t('home.usage.openComputerAccountsHint', 'Opens this computer’s accounts')}
+      accessibilityHint={
+        localOnly
+          ? t('home.usage.openAgentsHint', 'Opens agent settings')
+          : t('home.usage.openComputerAccountsHint', 'Opens this computer’s accounts')
+      }
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       onPress={props.onPress}
@@ -371,13 +385,14 @@ function UsageCard(props: {
   )
 }
 
-function UsageEmpty(props: { message: string }) {
+function UsageEmpty(props: { message: string; action?: MobileStateAction | null }) {
   const t = useMobileTranslation()
   return (
     <MobileStateView
       icon={Gauge}
       title={t('home.usage.emptyTitle', 'No usage yet')}
       message={props.message}
+      action={props.action}
     />
   )
 }

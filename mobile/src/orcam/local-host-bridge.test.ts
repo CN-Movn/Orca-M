@@ -243,6 +243,7 @@ describe('LocalHostBridge with the native OrcaMLocalHost adapter', () => {
           updating: false
         }
       ]),
+      refreshNotification: vi.fn(async () => true),
       installOrUpdateAgent: vi.fn(async (agentId: string): Promise<LocalAgentInfo> => ({
         id: agentId as LocalAgentInfo['id'],
         installed: true,
@@ -279,6 +280,8 @@ describe('LocalHostBridge with the native OrcaMLocalHost adapter', () => {
 
     const afterAgents = await bridge.refreshAgents()
     expect(afterAgents.agents.map((agent) => agent.id)).toEqual(['opencode'])
+    await bridge.refreshNotification()
+    expect(module.refreshNotification).toHaveBeenCalledTimes(1)
     const afterInstall = await bridge.installOrUpdateAgent('codex')
     expect(afterInstall.agents.find((agent) => agent.id === 'codex')).toMatchObject({
       installed: true,
@@ -579,6 +582,7 @@ describe('OrcaMLocalHost thin host contract integration', () => {
         'restartOrcad',
         'getLogs',
         'refreshAgents',
+        'refreshNotification',
         'backgroundEnabled',
         'setBackgroundEnabled',
         'enqueueAgentInstall',

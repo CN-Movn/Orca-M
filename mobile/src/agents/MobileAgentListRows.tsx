@@ -37,6 +37,7 @@ import {
   type FeedRowLead
 } from './MobileAgentSimpleRowContent'
 import { agentListPreview } from './agent-list-row-text'
+import { localizeAgentPromptText } from './agent-prompt-label'
 
 export const WORKER_INDENT = 22
 const TOGGLE_HIT_SLOP = { top: 10, bottom: 10, left: 12, right: 12 } as const
@@ -135,9 +136,9 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
   const { row } = props
   const { agent } = row.entry
   const desktop = useHostDisplay(props.host).title
-  const { title } = row
+  const title = localizeAgentPromptText(row.title, t)
   const group = row.stale ? null : agentStatusGroup(row.dotState)
-  const preview = agentListPreview(agent, group, title)
+  const preview = agentListPreview(agent, group, title, t)
   const needsYou = group === 'needs-you'
   const needsYouWord = t('agents.sections.needsYou', 'Needs you')
   // A waiting agent's icon already says it needs you, so the line shows its ask; the word only fills an empty line.
@@ -190,7 +191,7 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
   const computer = props.nameDesktop ? desktop : null
   // A Simple row with nothing under its name centres it; the state dot follows.
   const lines = props.simple
-    ? simpleSessionLines(row, props.footer, computer, props.feedLead)
+    ? simpleSessionLines(row, props.footer, computer, props.feedLead, t)
     : null
   const lone = !!lines && props.workersOpen === undefined && !lines.detail && !lines.place
   return (

@@ -91,7 +91,8 @@ function tabGroup(state: AgentDotState | undefined): MobileSessionTabGroup {
 function tabContent(
   tab: MobileSessionTab,
   title: string,
-  dotState: AgentDotState | undefined
+  dotState: AgentDotState | undefined,
+  t: Translate
 ): string {
   switch (tab.type) {
     case 'terminal': {
@@ -99,7 +100,7 @@ function tabContent(
       if (!status || !dotState) {
         return ''
       }
-      return agentListPreview(status, agentStatusGroup(dotState), title)
+      return agentListPreview(status, agentStatusGroup(dotState), title, t)
     }
     case 'browser':
       return tab.url === title ? '' : tab.url
@@ -207,7 +208,7 @@ export function buildMobileSessionTabRow(
   const stateWord =
     ask?.stateWord ?? (dotState && dotState !== 'idle' ? agentStateLabel(dotState, t) : '')
   const content =
-    ask?.content ?? (summary.group === 'needs-you' ? tabContent(tab, title, dotState) : '')
+    ask?.content ?? (summary.group === 'needs-you' ? tabContent(tab, title, dotState, t) : '')
   const timeAt =
     tab.type === 'terminal' && tab.agentStatus && !tab.agentStatus.restoredUnconfirmed
       ? agentRowTimeAt(tab.agentStatus)

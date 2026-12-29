@@ -3713,7 +3713,11 @@
       "updatedJustNow": "刚刚更新",
       "pairComputer": "请先配对一台电脑，才能查看智能体账户使用情况",
       "addAccountsOnComputer": "请在电脑上 Orca 的“设置 → 账户”中添加账户",
-      "openComputerAccountsHint": "打开此电脑的账户"
+      "openComputerAccountsHint": "打开此电脑的账户",
+      "localAgentsPrompt": "请在“设置 → 智能体”中登录或配置智能体账户",
+      "openAgents": "前往智能体",
+      "openAgentsHint": "打开智能体设置",
+      "connectLocal": "正在等待本机引擎连接。"
     },
     "bots": {
       "noBotsTitle": "还没有 bots",
@@ -7258,6 +7262,7 @@
       "days_one": "{{count}} 天",
       "days_other": "{{count}} 天",
       "done": "已完成",
+      "gettingSetUp": "准备中",
       "permission": "需要处理",
       "failed": "失败",
       "hours_one": "{{count}} 小时",

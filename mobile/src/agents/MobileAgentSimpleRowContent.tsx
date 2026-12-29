@@ -8,6 +8,7 @@ import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
 import { mobileBotAvatarSource } from '../bots/host-bot-row-facts'
 import { hostBotsKey } from '../bots/core/host-bots-read'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
+import type { Translate } from '../i18n/mobile-i18n'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { MobileForkMarkedName } from '../session/fork/MobileForkMarkedName'
 import { spacing, type } from '../theme/mobile-theme'
@@ -17,6 +18,7 @@ import type { AgentListSection } from './agent-list-model'
 import { rowNeedsYou, type AgentListRow } from './agent-list-rows'
 import { useAgentAge } from './presentation/AgentRelativeTime'
 import { markdownPreviewLine } from '../components/markdown/parsing/markdown-preview-line'
+import { localizeAgentPromptText } from './agent-prompt-label'
 
 /** A Simple session row's text: the name with the agent's mark, then where and when, then its workers. */
 export function MobileAgentSimpleRowContent(props: {
@@ -48,7 +50,7 @@ export function MobileAgentSimpleRowContent(props: {
   const { agent } = row.entry
   const age = useAgentAge(row.timeAt)
   // The age sits under the mark, so the right edge scans for recency.
-  const lines = simpleSessionLines(row, props.footer, props.computer, props.feedLead)
+  const lines = simpleSessionLines(row, props.footer, props.computer, props.feedLead, t)
   const where = lines.detail || lines.place
   const mark = row.entry.bot ? (
     <MobileBotAvatar
@@ -212,7 +214,8 @@ export function simpleSessionLines(
   row: AgentListRow,
   footer: AgentListSection['footer'],
   computer: string | null,
-  feedLead?: FeedRowLead
+  feedLead: FeedRowLead | undefined,
+  t: Translate
 ): SimpleSessionLines {
   const at = [row.entry.executionHost?.label, computer].filter(Boolean).join(' · ') || null
   // Beside a chat's name or message the computer only crowds it; the list's filter picks one.
@@ -220,7 +223,7 @@ export function simpleSessionLines(
   if (row.entry.bot) {
     const { agent, bot } = row.entry
     const detail =
-      botLatestRequestLine(agent) || agent.lastAssistantMessage?.trim().split('\n')[0] || null
+      botLatestRequestLine(agent, t) || agent.lastAssistantMessage?.trim().split('\n')[0] || null
     // Every bot's Home is named alike, so only the bot's name tells them apart. A side chat can be named Home too.
     const namesBot =
       footer === 'workspace' &&
@@ -228,7 +231,7 @@ export function simpleSessionLines(
       bot.chatSessionId !== null &&
       agent.paneKey === chatPaneKey(bot.chatSessionId)
     return {
-      title: namesBot ? bot.name : row.title,
+      title: namesBot ? bot.name : localizeAgentPromptText(row.title, t),
       chatTitle: !namesBot,
       detail: detail && markdownPreviewLine(detail),
       place: placeBy(detail)
@@ -236,7 +239,7 @@ export function simpleSessionLines(
   }
   const workspace = row.entry.workspaceName.trim()
   if (footer === 'workspace' && row.depth === 0 && workspace) {
-    const chat = row.title === workspace ? null : row.title
+    const chat = row.title === workspace ? null : localizeAgentPromptText(row.title, t)
     if (feedLead === 'chat' && chat) {
       const detail = [workspace, row.entry.repo].filter(Boolean).join(' · ')
       return { title: chat, chatTitle: true, detail, place: at }
@@ -249,25 +252,30 @@ export function simpleSessionLines(
       place: placeBy(detail)
     }
   }
-  return { title: row.title, chatTitle: true, detail: null, place: at }
+  return {
+    title: localizeAgentPromptText(row.title, t),
+    chatTitle: true,
+    detail: null,
+    place: at
+  }
 }
 
 // A person's request names them when the host knows who ("Ana · …"); an automation's run names the
 // automation, not its prompt. Null from the host: only Orca has written. Older hosts send no field.
-function botLatestRequestLine(agent: AgentListRow['entry']['agent']): string {
+function botLatestRequestLine(agent: AgentListRow['entry']['agent'], t: Translate): string {
   const request = agent.botLatestRequest
   if (request === undefined) {
     if (isRestartContinuationMessage(agent.prompt.trim())) {
       return ''
     }
-    return oneLine(getAgentRowPrimaryText({ prompt: agent.prompt }))
+    return oneLine(localizeAgentPromptText(getAgentRowPrimaryText({ prompt: agent.prompt }), t))
   }
   if (request === null) {
     return ''
   }
   return request.from === 'automation'
     ? request.name
-    : [request.name, oneLine(request.text)].filter(Boolean).join(' · ')
+    : [request.name, oneLine(localizeAgentPromptText(request.text, t))].filter(Boolean).join(' · ')
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()

@@ -178,6 +178,7 @@ export type OrcaMLocalHostModule = {
   restartOrcad(): Promise<OrcaMLocalHostState>
   getLogs(): Promise<OrcaMLocalHostLogs>
   refreshAgents(): Promise<OrcaMLocalHostState>
+  refreshNotification(): Promise<boolean>
   installAgentBinary(agentId: OrcaMLocalHostAgentId): Promise<OrcaMLocalHostState>
   uninstallAgentBinary(agentId: OrcaMLocalHostAgentId): Promise<OrcaMLocalHostState>
   getInstalledBinaries(): Promise<OrcaMLocalHostInstalledBinary[]>

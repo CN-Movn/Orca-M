@@ -5,6 +5,7 @@ import { resolveDecayedAgentRowState } from '../../../../src/shared/agent-status
 import { getAgentRowPrimaryText } from '../../../../src/shared/agent-status/presentation/agent-row-primary-text'
 import type { AgentListStatus } from '../../../../src/shared/agent-status/presentation/agent-list-status'
 import type { Translate } from '../../i18n/mobile-i18n'
+import { localizeAgentPromptText } from '../../agents/agent-prompt-label'
 
 // Desktop AgentStateDot's vocabulary.
 export type AgentDotState = AgentListStatus
@@ -91,7 +92,7 @@ export function agentDisplayLabel(row: RuntimeWorktreeAgentRow, now: number, t: 
   if (message) {
     return message
   }
-  const prompt = getAgentRowPrimaryText({ prompt: row.prompt })
+  const prompt = localizeAgentPromptText(getAgentRowPrimaryText({ prompt: row.prompt }), t)
   if (prompt) {
     return prompt
   }

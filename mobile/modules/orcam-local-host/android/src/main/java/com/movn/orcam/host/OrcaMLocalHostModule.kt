@@ -68,6 +68,10 @@ class OrcaMLocalHostModule : Module() {
       controller().refreshAgents()
     }
 
+    AsyncFunction("refreshNotification") Coroutine { ->
+      controller().refreshNotification()
+    }
+
     AsyncFunction("backgroundEnabled") Coroutine { -> controller().backgroundEnabled() }
     AsyncFunction("setBackgroundEnabled") Coroutine { enabled: Boolean -> controller().setBackgroundEnabled(enabled) }
 

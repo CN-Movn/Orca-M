@@ -196,6 +196,7 @@ export type LocalHostNativeAdapter = {
   restartOrcad(): Promise<unknown> | unknown
   getLogs(): Promise<unknown> | unknown
   refreshAgents(): Promise<unknown> | unknown
+  refreshNotification?(): Promise<unknown> | unknown
   installAgentBinary(agentId: LocalAgentId): Promise<unknown> | unknown
   uninstallAgentBinary(agentId: LocalAgentId): Promise<unknown> | unknown
   getInstalledBinaries(): Promise<unknown> | unknown

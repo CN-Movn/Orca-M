@@ -1,5 +1,7 @@
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
+import { getLocalHostBridge } from '../../orcam/local-host-bridge'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 
 // Keep OS permission separate from socket delivery and push reconciliation.
 
@@ -22,13 +24,29 @@ export async function getNotificationPermissionState(): Promise<NotificationPerm
   }
 }
 
+async function refreshLocalHostNotificationAfterGrant(): Promise<void> {
+  if (Platform.OS !== 'android' || !isLocalOnlyMode()) {
+    return
+  }
+  try {
+    await getLocalHostBridge().refreshNotification()
+  } catch {
+    // The foreground service may not be running yet; its next start posts the notification.
+  }
+}
+
 // Reread every call because Settings can change permission while the app is backgrounded.
 export async function ensureNotificationPermissions(): Promise<boolean> {
   const existing = await getNotificationPermissionState()
   if (existing.granted) {
+    await refreshLocalHostNotificationAfterGrant()
     return true
   }
 
   const { status } = await Notifications.requestPermissionsAsync()
-  return status === 'granted'
+  const granted = status === 'granted'
+  if (granted) {
+    await refreshLocalHostNotificationAfterGrant()
+  }
+  return granted
 }

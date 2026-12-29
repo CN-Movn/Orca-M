@@ -75,7 +75,7 @@ function rowText(entry: ActivityEntry, project: ActivityProject | null, t: Trans
       // An ask reads the same here as on Feed.
       rowNeedsYou(row)
         ? feedAskLine(row.entry.agent, t)
-        : agentListPreview(row.entry.agent, group, row.title)
+        : agentListPreview(row.entry.agent, group, row.title, t)
     ]
       .filter(Boolean)
       .join(' · '),

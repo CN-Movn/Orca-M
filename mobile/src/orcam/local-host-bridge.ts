@@ -87,6 +87,9 @@ export function createNativeLocalHostAdapter(module: NativeModuleLike): LocalHos
     restartOrcad: () => call('restartOrcad'),
     getLogs: () => call('getLogs'),
     refreshAgents: () => call('refreshAgents'),
+    ...(typeof module.refreshNotification === 'function'
+      ? { refreshNotification: () => call('refreshNotification') }
+      : {}),
     installAgentBinary: (agentId) => call('installAgentBinary', agentId),
     uninstallAgentBinary: (agentId) => call('uninstallAgentBinary', agentId),
     getInstalledBinaries: () => call('getInstalledBinaries'),
@@ -292,6 +295,10 @@ export class LocalHostBridge {
     const result = await this.adapter.refreshAgents()
     this.update(this.coerceStateResult(result, 'agents'))
     return this.state
+  }
+
+  async refreshNotification(): Promise<void> {
+    await this.adapter.refreshNotification?.()
   }
 
   installAgentBinary(agentId: LocalAgentId): Promise<LocalHostState> {

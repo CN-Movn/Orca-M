@@ -95,7 +95,7 @@ export function otherWorkspaceRows(
       ask:
         ask?.content ??
         (waiting
-          ? agentListPreview(waiting.agent, 'needs-you', agentListTitle(waiting.agent))
+          ? agentListPreview(waiting.agent, 'needs-you', agentListTitle(waiting.agent, t), t)
           : ''),
       paneKey: waiting?.agent.paneKey ?? null,
       activityAt
