@@ -75,7 +75,7 @@ export function ChildBranchDrawer(props: {
                   : t('orcam.projects.createBranch', 'Create branch')
               }
               busy={props.creating}
-              disabled={props.creating || draft.name.trim().length === 0}
+              disabled={props.creating}
               onPress={props.onSubmit}
             />
             {props.creating ? (

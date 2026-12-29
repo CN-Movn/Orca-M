@@ -17,7 +17,8 @@
       "effort": "思考强度",
       "keepFiles": "它的本地资料（灵魂与记忆）仍会保留在本机存储中。",
       "loginFirst": "请先在「设置 → 智能体」中登录 Google，再重试。",
-      "noModels": "暂无可用模型，请稍后重试。"
+      "noModels": "暂无可用模型，请稍后重试。",
+      "device": "设备"
     },
     "events": {
       "name": "智能体提醒",
@@ -454,7 +455,9 @@
     "restartTimeout": "重启超时，请重试。",
     "crashLocal": "你可以复制此报告。报告仅保留在本机。",
     "host": {
-      "awaitingPairing": "正在等待本机引擎连接…"
+      "awaitingPairing": "正在等待本机引擎连接…",
+      "unavailableTitle": "本机引擎正在重新连接",
+      "unavailableMessage": "正在自动刷新本机配对凭据并恢复连接，请稍候。"
     },
     "offline": {
       "localMessage": "本机引擎正在重新连接…"
@@ -3864,7 +3867,8 @@
       "resetOrder": "重置",
       "moveUp": "上移",
       "moveDown": "下移",
-      "skills": "技能"
+      "skills": "技能",
+      "edit": "编辑"
     },
     "feed": {
       "nothingNeedsYou": "目前没有需要你处理的事项",
@@ -7011,7 +7015,8 @@
       "create": "创建",
       "fileInRow": "提交到",
       "connectLinear": "连接 Linear",
-      "source": "创建于"
+      "source": "创建于",
+      "noRepositoryTitle": "暂无可用仓库"
     },
     "workspaceAgentSelection": {
       "blankTerminal": "空白终端"

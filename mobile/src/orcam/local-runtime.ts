@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
+import { LocalAutoConnector } from './local-auto-connect'
 import {
   initialLocalAutoConnectSnapshot,
-  LocalAutoConnector,
   type LocalAutoConnectDeps,
   type LocalAutoConnectSnapshot
-} from './local-auto-connect'
+} from './local-auto-connect-types'
 import { getLocalHostBridge } from './local-host-bridge'
 
 export type LocalRuntimeDeps = Omit<LocalAutoConnectDeps, 'bridge'> & {
@@ -67,6 +67,13 @@ export function retryLocalRuntime(): Promise<void> {
     return Promise.resolve()
   }
   return controller.retryNow()
+}
+
+export function reconnectLocalRuntime(): Promise<void> {
+  if (!controller) {
+    return Promise.resolve()
+  }
+  return controller.reconcileAndReconnect()
 }
 
 export function useLocalRuntimeSnapshot(): LocalAutoConnectSnapshot {

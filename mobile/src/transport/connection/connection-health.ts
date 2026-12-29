@@ -3,6 +3,7 @@ import type { Translate } from '../../i18n/mobile-i18n'
 import type { RelayHostReachability } from '../relay/relay-host-reachability'
 import type { MobileConnectionPath } from './stable-logical-rpc-client'
 import type { ConnectionState } from './connection-state'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 
 // Absorb brief wake/network failures before warning; keep unreachable aligned with the retry loop’s GIVE_UP_AFTER_ATTEMPTS.
 // After a prior success, stale time distinguishes a changed/unreachable host from a transient drop.
@@ -132,14 +133,16 @@ export function classifyConnection(
   const host = args.hostName?.trim() || t('connection.connectionHealth.hostFallback', 'Host')
   const staleReason = lastConnectedAt == null ? 'never-connected' : 'stale'
 
-  // An unrecognized pairing needs re-pairing, not more retries.
+  // An unrecognized pairing needs re-pairing, not more retries; local mode refreshes itself.
   if (state === 'auth-failed' || (args.pairingRejected && state !== 'connected')) {
     return {
       kind: 'auth-failed',
-      label: t(
-        'connection.connectionHealth.pairingInvalid',
-        'Pairing invalid — re-pair with your desktop'
-      )
+      label: isLocalOnlyMode()
+        ? t('orcam.connectionRefresh', 'Refresh the local connection')
+        : t(
+            'connection.connectionHealth.pairingInvalid',
+            'Pairing invalid — re-pair with your desktop'
+          )
     }
   }
 

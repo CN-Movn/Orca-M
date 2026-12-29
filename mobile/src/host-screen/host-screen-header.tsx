@@ -83,7 +83,9 @@ export function HostConnectionStatus({
         ? verdictDisplayLabel({ ...connectionVerdict, label: offlineSince }, t)
         : offlineSince
       : connectionVerdict.kind === 'auth-failed'
-        ? t('hostScreen.hostScreenHeader.notConnected', 'Not connected')
+        ? isLocalOnlyMode()
+          ? t('orcam.connectionRefresh', 'Refresh the local connection')
+          : t('hostScreen.hostScreenHeader.notConnected', 'Not connected')
         : isErrorVerdict(connectionVerdict)
           ? verdictDisplayLabel(connectionVerdict, t)
           : presentedConnState === 'connected'

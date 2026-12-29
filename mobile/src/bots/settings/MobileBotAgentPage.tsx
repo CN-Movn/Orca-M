@@ -71,6 +71,11 @@ export function MobileBotAgentPage(props: {
       : null
   )
   const { model, modelId, effort } = modelChoices ?? {}
+  const effortLabel = (choice: { value: string; label: string }): string =>
+    choice.value.trim().toLowerCase() === 'default' ||
+    choice.label.trim().toLowerCase() === 'default'
+      ? t('bots.settings.modelDefault', 'Default')
+      : choice.label
   const selectedModelId = model?.id ?? modelId ?? ''
   const currentModelIsLegacy = Boolean(
     modelChoices?.models.some((choice) => choice.id === selectedModelId && choice.isLegacy)
@@ -144,7 +149,7 @@ export function MobileBotAgentPage(props: {
             <ChoiceRows
               choices={effort.option.kind.choices.map((choice) => ({
                 id: choice.value,
-                label: choice.label
+                label: effortLabel(choice)
               }))}
               selected={effort.value}
               disabled={props.disabled}
@@ -224,10 +229,12 @@ export function MobileBotAgentPage(props: {
             {effort ? (
               <DrillRow
                 label={t('bots.settings.effort', 'Effort')}
-                value={
-                  effort.option.kind.choices.find((choice) => choice.value === effort.value)
-                    ?.label ?? effort.value
-                }
+                value={(() => {
+                  const choice = effort.option.kind.choices.find(
+                    (item) => item.value === effort.value
+                  )
+                  return choice ? effortLabel(choice) : effort.value
+                })()}
                 disabled={props.disabled}
                 onPress={() => setPicking('effort')}
               />

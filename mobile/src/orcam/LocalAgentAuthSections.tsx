@@ -35,13 +35,10 @@ function CardAction(props: {
       {props.busy ? (
         <ActivityIndicator
           size="small"
-          color={props.primary ? colors.onAccent : colors.textPrimary}
+          color={props.primary ? colors.bgBase : colors.textPrimary}
         />
       ) : null}
-      <Text
-        numberOfLines={2}
-        style={[styles.chipText, props.primary && { color: colors.onAccent }]}
-      >
+      <Text numberOfLines={2} style={[styles.chipText, props.primary && { color: colors.bgBase }]}>
         {props.label}
       </Text>
     </Pressable>

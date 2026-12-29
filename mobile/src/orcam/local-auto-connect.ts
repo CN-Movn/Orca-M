@@ -1,134 +1,18 @@
-import type { HostCatalogEntry, HostProfile } from '../host-catalog/host-profile'
 import type { ConnectionState } from '../transport/connection/connection-state'
-import type { LocalHostBridge, LocalHostPairingInfo, LocalHostState } from './local-host-bridge'
-import { ORCAM_LOCAL_HOST_ID, getLocalHostTitle } from './local-mode-config'
-
-export type LocalAutoConnectStatus =
-  | 'idle'
-  | 'starting'
-  | 'syncing'
-  | 'connecting'
-  | 'connected'
-  | 'retrying'
-  | 'error'
-  | 'stopped'
-
-export type LocalAutoConnectReason = 'initial' | 'pairing-updated' | 'reconnect'
-
-export type LocalAutoConnectSnapshot = {
-  status: LocalAutoConnectStatus
-  hostState: LocalHostState
-  hostSynced: boolean
-  pairing: LocalHostPairingInfo | null
-  hostId: string | null
-  hostConnectionState: ConnectionState | null
-  attempts: number
-  lastFailure: { message: string; code: string | null; at: number } | null
-  lastError: string | null
-  errorCode: string | null
-  nextRetryAtMs: number | null
-}
-
-type LocalAutoConnectTimer = (callback: () => void, delayMs: number) => unknown
-
-export type LocalAutoConnectDeps = {
-  bridge: Pick<LocalHostBridge, 'getState' | 'ensureRuntimeAndStart' | 'subscribe'>
-  loadHostCatalog: () => Promise<HostCatalogEntry[]>
-  savePairedHost: (host: HostProfile) => Promise<void>
-  ensureHostConnected: (
-    host: HostProfile,
-    info: { reason: LocalAutoConnectReason; pairing: LocalHostPairingInfo }
-  ) => void | Promise<void>
-  subscribeHostConnection?: (
-    hostId: string,
-    listener: (state: ConnectionState) => void
-  ) => () => void
-  getHostConnectionState?: (hostId: string) => ConnectionState | null
-  now?: () => number
-  setTimer?: LocalAutoConnectTimer
-  clearTimer?: (handle: unknown) => void
-  retryBaseDelayMs?: number
-  retryMaxDelayMs?: number
-  maxRetries?: number
-  onSnapshot?: (snapshot: LocalAutoConnectSnapshot) => void
-}
-
-const EMPTY_HOST_STATE: LocalHostState = {
-  phase: 'uninitialized',
-  progress: null,
-  message: null,
-  errorCode: null,
-  errorMessage: null,
-  pairing: null,
-  runtimeVersion: null,
-  rootfsReady: false,
-  orcadReady: false,
-  orcadPid: null,
-  agents: [],
-  defaultProjectsRoot: '/sdcard/Download',
-  cliInstall: null,
-  updatedAtMs: 0
-}
-
-export function initialLocalAutoConnectSnapshot(): LocalAutoConnectSnapshot {
-  return {
-    status: 'idle',
-    hostState: EMPTY_HOST_STATE,
-    hostSynced: false,
-    pairing: null,
-    hostId: null,
-    hostConnectionState: null,
-    attempts: 0,
-    lastFailure: null,
-    lastError: null,
-    errorCode: null,
-    nextRetryAtMs: null
-  }
-}
-
-export function localHostProfileFromPairing(
-  pairing: LocalHostPairingInfo,
-  now: number = Date.now()
-): HostProfile {
-  return {
-    id: ORCAM_LOCAL_HOST_ID,
-    name: getLocalHostTitle(),
-    endpoint: pairing.endpoint,
-    directEndpointOrigin: 'manual',
-    deviceToken: pairing.deviceToken,
-    publicKeyB64: pairing.publicKeyB64,
-    lastConnected: now
-  }
-}
-
-export function pairingSignature(pairing: LocalHostPairingInfo): string {
-  return [pairing.endpoint, pairing.deviceToken, pairing.publicKeyB64, pairing.runtimeId].join('\n')
-}
-
-export function isSameLocalHostProfile(existing: HostProfile, desired: HostProfile): boolean {
-  return (
-    existing.id === desired.id &&
-    existing.name === desired.name &&
-    existing.endpoint === desired.endpoint &&
-    existing.deviceToken === desired.deviceToken &&
-    existing.publicKeyB64 === desired.publicKeyB64
-  )
-}
-
-function mergeLocalHostProfile(existing: HostProfile | null, desired: HostProfile): HostProfile {
-  if (!existing) {
-    return desired
-  }
-  const merged: HostProfile = { ...existing, ...desired }
-  delete merged.personalName
-  delete merged.relay
-  delete merged.openedBy
-  return merged
-}
-
-function errorMessageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
+import type { LocalHostPairingInfo, LocalHostState } from './local-host-bridge'
+import { ORCAM_LOCAL_HOST_ID } from './local-mode-config'
+import {
+  errorMessageOf,
+  initialLocalAutoConnectSnapshot,
+  localSyncReason,
+  pairingSignature,
+  patchLocalAutoConnectSnapshot,
+  planLocalHostSync,
+  subscribeLocalAutoConnect,
+  type LocalAutoConnectDeps,
+  type LocalAutoConnectSnapshot,
+  type LocalAutoConnectTimer
+} from './local-auto-connect-types'
 
 export class LocalAutoConnector {
   private snapshot = initialLocalAutoConnectSnapshot()
@@ -155,6 +39,10 @@ export class LocalAutoConnector {
   private attempts = 0
   private hostSynced = false
   private hostConnectionState: ConnectionState | null = null
+  private reconcileInFlight: Promise<void> | null = null
+  private authRecoveryTimerActive = false
+  private authRecoveryAttempts = 0
+  private authRecoveryRestartUsed = false
 
   constructor(private readonly deps: LocalAutoConnectDeps) {
     this.now = deps.now ?? Date.now
@@ -166,15 +54,10 @@ export class LocalAutoConnector {
     this.maxRetries = deps.maxRetries ?? 5
   }
 
-  getSnapshot(): LocalAutoConnectSnapshot {
-    return this.snapshot
-  }
+  getSnapshot = (): LocalAutoConnectSnapshot => this.snapshot
 
   subscribe(listener: (snapshot: LocalAutoConnectSnapshot) => void): () => void {
-    this.listeners.add(listener)
-    return () => {
-      this.listeners.delete(listener)
-    }
+    return subscribeLocalAutoConnect(this.listeners, listener)
   }
 
   /** Idempotent boot: one ensureRuntimeAndStart and one pairing sync at a time. */
@@ -200,7 +83,7 @@ export class LocalAutoConnector {
     this.unsubHostConnection =
       this.deps.subscribeHostConnection?.(ORCAM_LOCAL_HOST_ID, (state) => {
         if (this.isCurrent(gen)) {
-          this.handleHostConnectionState(state)
+          this.reportHostConnectionState(state)
         }
       }) ?? null
     this.startPromise = this.attemptNow()
@@ -213,6 +96,8 @@ export class LocalAutoConnector {
     this.startPromise = null
     this.generation += 1
     this.clearRetryTimer()
+    this.authRecoveryAttempts = 0
+    this.authRecoveryRestartUsed = false
     this.unsubBridge?.()
     this.unsubBridge = null
     this.unsubHostConnection?.()
@@ -232,26 +117,96 @@ export class LocalAutoConnector {
     return this.attemptNow()
   }
 
-  /** Host client lifecycle feeds disconnects and auth failures back into the reconnect loop. */
-  reportHostConnectionState(state: ConnectionState): void {
-    this.handleHostConnectionState(state)
+  /**
+   * Re-read the native host state and rebind the saved local profile/client without discarding
+   * the registered device key. Used by Reconnect and auth-failure recovery.
+   */
+  reconcileAndReconnect(): Promise<void> {
+    if (this.stopped) {
+      return Promise.resolve()
+    }
+    if (this.reconcileInFlight) {
+      return this.reconcileInFlight
+    }
+    const gen = this.generation
+    const task = (async () => {
+      this.clearRetryTimer()
+      this.attempts = 0
+      this.reconnectPending = true
+      this.patch({
+        status: 'syncing',
+        attempts: 0,
+        lastError: null,
+        errorCode: null,
+        nextRetryAtMs: null
+      })
+      try {
+        let state = await this.deps.bridge.getState()
+        if (!this.isCurrent(gen)) {
+          return
+        }
+        if (state.phase !== 'ready' || !state.pairing) {
+          state = await this.deps.bridge.ensureRuntimeAndStart()
+          if (!this.isCurrent(gen)) {
+            return
+          }
+        }
+        await this.applyBridgeState(state, gen)
+      } catch (error) {
+        if (this.isCurrent(gen)) {
+          this.handleFailure(error)
+        }
+      }
+    })()
+    this.reconcileInFlight = task
+    const clear = () => {
+      if (this.reconcileInFlight === task) {
+        this.reconcileInFlight = null
+      }
+    }
+    task.then(clear, clear)
+    return task
   }
 
-  private isCurrent(gen: number): boolean {
-    return !this.stopped && gen === this.generation
-  }
-
-  private patch(partial: Partial<LocalAutoConnectSnapshot>): void {
-    const next = { ...this.snapshot, ...partial }
-    const changed = JSON.stringify(next) !== JSON.stringify(this.snapshot)
-    if (!changed) {
+  /** Reconcile when foregrounding, and always recover an unhealthy local connection. */
+  handleAppForeground(): void {
+    if (this.stopped || this.authRecoveryTimerActive || this.reconcileInFlight) {
       return
     }
-    this.snapshot = next
-    this.deps.onSnapshot?.(next)
-    for (const listener of this.listeners) {
-      listener(next)
+    if (
+      this.snapshot.status !== 'connected' ||
+      this.hostConnectionState === 'auth-failed' ||
+      this.hostConnectionState === 'disconnected' ||
+      !this.hostSynced
+    ) {
+      void this.reconcileAndReconnect()
+      return
     }
+    const gen = this.generation
+    void this.deps.bridge
+      .getState()
+      .then((state) => {
+        if (!this.isCurrent(gen) || state.phase !== 'ready' || !state.pairing) {
+          return
+        }
+        if (pairingSignature(state.pairing) === this.syncedSignature) {
+          return
+        }
+        this.reconnectPending = true
+        return this.applyBridgeState(state, gen)
+      })
+      .catch(() => undefined)
+  }
+
+  private readonly isCurrent = (gen: number): boolean => !this.stopped && gen === this.generation
+
+  private patch(partial: Partial<LocalAutoConnectSnapshot>): void {
+    this.snapshot = patchLocalAutoConnectSnapshot({
+      snapshot: this.snapshot,
+      partial,
+      listeners: this.listeners,
+      onSnapshot: this.deps.onSnapshot
+    })
   }
 
   private attemptNow(): Promise<void> {
@@ -316,7 +271,11 @@ export class LocalAutoConnector {
 
   private syncCurrent(gen: number): Promise<void> {
     if (this.syncInFlight) {
-      return this.syncInFlight
+      return this.syncInFlight.then(() => {
+        if (this.isCurrent(gen) && this.pendingPairing) {
+          return this.syncCurrent(gen)
+        }
+      })
     }
     const task = (async () => {
       while (this.isCurrent(gen) && this.pendingPairing) {
@@ -348,27 +307,21 @@ export class LocalAutoConnector {
     const existingEntry = catalog.find((entry) => entry.id === ORCAM_LOCAL_HOST_ID)
     const existingProfile =
       existingEntry?.credentialStatus === 'ready' ? existingEntry.profile : null
-    const desired = localHostProfileFromPairing(pairing, this.now())
-    let host: HostProfile = existingProfile ?? desired
-    let changed = false
-    if (!existingProfile || !isSameLocalHostProfile(existingProfile, desired)) {
-      changed = true
-      host = mergeLocalHostProfile(existingProfile, desired)
-      await this.deps.savePairedHost(host)
+    const plan = planLocalHostSync({ existingProfile, pairing, now: this.now() })
+    const host = plan.host
+    if (plan.changed) {
+      await this.deps.savePairedHost(host, { preserveDeviceKey: plan.preserveDeviceKey })
       if (!this.isCurrent(gen)) {
         return
       }
     }
-    const sameSignature = signature === this.syncedSignature
-    const shouldReconnect = this.reconnectPending
-    let reason: LocalAutoConnectReason | null = null
-    if (changed) {
-      reason = existingProfile ? 'pairing-updated' : 'initial'
-    } else if (!this.hostSynced) {
-      reason = 'initial'
-    } else if (shouldReconnect || !sameSignature) {
-      reason = 'reconnect'
-    }
+    const reason = localSyncReason({
+      existingProfile,
+      changed: plan.changed,
+      hostSynced: this.hostSynced,
+      sameSignature: signature === this.syncedSignature,
+      reconnectPending: this.reconnectPending
+    })
     if (reason) {
       this.reconnectPending = false
       await this.deps.ensureHostConnected(host, { reason, pairing })
@@ -443,15 +396,18 @@ export class LocalAutoConnector {
 
   private clearRetryTimer(): void {
     if (!this.hasRetryTimer) {
+      this.authRecoveryTimerActive = false
       return
     }
     this.hasRetryTimer = false
+    this.authRecoveryTimerActive = false
     const handle = this.retryTimer
     this.retryTimer = null
     this.clearTimer(handle)
   }
 
-  private handleHostConnectionState(state: ConnectionState): void {
+  /** Host client lifecycle feeds disconnects and auth failures back into the reconnect loop. */
+  reportHostConnectionState(state: ConnectionState): void {
     this.hostConnectionState = state
     if (this.stopped) {
       return
@@ -462,6 +418,8 @@ export class LocalAutoConnector {
     }
     if (state === 'connected') {
       this.attempts = 0
+      this.authRecoveryAttempts = 0
+      this.authRecoveryRestartUsed = false
       this.reconnectPending = false
       this.clearRetryTimer()
       this.patch({
@@ -489,7 +447,12 @@ export class LocalAutoConnector {
       })
       return
     }
-    if (state === 'disconnected' || state === 'auth-failed') {
+    if (state === 'auth-failed') {
+      this.patch({ hostConnectionState: state })
+      this.scheduleAuthRecovery()
+      return
+    }
+    if (state === 'disconnected') {
       if (this.hasRetryTimer || this.attemptInFlight) {
         this.patch({ hostConnectionState: state })
         return
@@ -497,17 +460,67 @@ export class LocalAutoConnector {
       if (!this.reconnectPending) {
         this.reconnectPending = true
         this.patch({ hostConnectionState: state })
-        this.handleFailure(
-          new Error(
-            state === 'auth-failed'
-              ? 'Local host rejected the pairing credentials'
-              : 'Local host connection was lost'
-          ),
-          state === 'auth-failed' ? 'auth_failed' : 'connection_lost'
-        )
+        this.handleFailure(new Error('Local host connection was lost'), 'connection_lost')
         return
       }
     }
     this.patch({ hostConnectionState: state })
+  }
+
+  private scheduleAuthRecovery(): void {
+    if (this.stopped || this.authRecoveryTimerActive) {
+      return
+    }
+    this.clearRetryTimer()
+    this.reconnectPending = true
+    this.authRecoveryAttempts += 1
+    const delay = Math.min(250 * 2 ** Math.min(this.authRecoveryAttempts - 1, 5), 8_000)
+    this.authRecoveryTimerActive = true
+    this.retryTimer = this.setTimer(() => {
+      this.hasRetryTimer = false
+      this.retryTimer = null
+      this.authRecoveryTimerActive = false
+      void this.runAuthRecovery()
+    }, delay)
+    this.hasRetryTimer = true
+    this.patch({
+      status: 'retrying',
+      attempts: this.authRecoveryAttempts,
+      lastFailure: {
+        message: 'Local host rejected the pairing credentials',
+        code: 'auth_failed',
+        at: this.now()
+      },
+      lastError: 'Local host rejected the pairing credentials',
+      errorCode: 'auth_failed',
+      nextRetryAtMs: this.now() + delay
+    })
+  }
+
+  private async runAuthRecovery(): Promise<void> {
+    if (this.stopped) {
+      return
+    }
+    const gen = this.generation
+    try {
+      if (
+        this.authRecoveryAttempts >= 2 &&
+        !this.authRecoveryRestartUsed &&
+        this.deps.bridge.restartOrcad
+      ) {
+        this.authRecoveryRestartUsed = true
+        await this.deps.bridge.restartOrcad()
+      } else {
+        await this.deps.bridge.getState()
+      }
+      if (!this.isCurrent(gen)) {
+        return
+      }
+      await this.reconcileAndReconnect()
+    } catch (error) {
+      if (this.isCurrent(gen)) {
+        this.handleFailure(error, 'auth_recovery_failed')
+      }
+    }
   }
 }

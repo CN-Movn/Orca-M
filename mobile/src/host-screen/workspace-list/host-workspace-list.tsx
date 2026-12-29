@@ -1,4 +1,5 @@
-import { isLocalOnlyMode } from '../../orcam/local-mode-config'
+import { isLocalOnlyMode, ORCAM_LOCAL_HOST_ID } from '../../orcam/local-mode-config'
+import { reconnectLocalRuntime } from '../../orcam/local-runtime'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Platform, RefreshControl, SectionList, View } from 'react-native'
 import { useMobileBotsListParts } from '../../bots/use-mobile-bots-list-parts'
@@ -327,13 +328,27 @@ export function HostWorkspaceList({
         onShowPausedBots={sectionsResult.showPausedBots}
         bottomInset={hasRows ? 0 : Math.max(bottomBarHeight, insets.bottom)}
         onClearSearch={() => state.setSearch('')}
-        onReconnect={controller.reconnect}
+        onReconnect={
+          isLocalOnlyMode() && hostId === ORCAM_LOCAL_HOST_ID
+            ? () => void reconnectLocalRuntime()
+            : controller.reconnect
+        }
         // A refusal's Retry rebuilds the client; a page's nudge can't clear one.
-        onRetryPairing={hostId && forceReconnectHost ? () => void forceReconnectHost(hostId) : null}
+        onRetryPairing={
+          isLocalOnlyMode() && hostId === ORCAM_LOCAL_HOST_ID
+            ? () => void reconnectLocalRuntime()
+            : hostId && forceReconnectHost
+              ? () => void forceReconnectHost(hostId)
+              : null
+        }
         canCreate={canCreate}
         onClearFilters={settings.clearFilters}
         onRetryLoad={() => void catalog.onRefresh()}
-        onRepair={() => router.push('/pair-scan')}
+        onRepair={
+          isLocalOnlyMode() && hostId === ORCAM_LOCAL_HOST_ID
+            ? () => void reconnectLocalRuntime()
+            : () => router.push('/pair-scan')
+        }
       />
     )
 

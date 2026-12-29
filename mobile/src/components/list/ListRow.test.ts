@@ -93,4 +93,17 @@ describe('ListRow spoken label', () => {
       })
     ).toBe('Open Notes server')
   })
+
+  it('always carries a false busy state after a busy row settles', () => {
+    const stateOf = (props: Omit<ComponentProps<typeof ListRow>, 'onPress'>): unknown => {
+      act(() => {
+        rendered?.unmount()
+        rendered = create(createElement(ListRow, { ...props, onPress: () => {} }))
+      })
+      return rendered!.root.find((node) => String(node.type) === 'Pressable').props
+        .accessibilityState
+    }
+    expect(stateOf({ title: 'Restart', busy: true })).toMatchObject({ busy: true })
+    expect(stateOf({ title: 'Restart', busy: false })).toMatchObject({ busy: false })
+  })
 })

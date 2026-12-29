@@ -147,7 +147,8 @@ export function ListRow({
 }: ListRowProps) {
   const colors = useMobileColors()
   const listRowStyles = useThemedStyles(listRowStylesSheet)
-  const inertState = { disabled: disabled || busy, ...(busy && { busy }) }
+  // Keep the busy key present as false so Android clears its stale content-description "busy".
+  const inertState = { disabled: disabled || busy, busy: busy === true }
   const rowStyle = [
     listRowStyles.row,
     subtitle !== undefined && listRowStyles.rowTwoLine,

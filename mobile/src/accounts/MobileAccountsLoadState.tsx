@@ -5,6 +5,7 @@ import {
   MobileStateView
 } from '../components/feedback/MobileStateView'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import type { ConnectionState } from '../transport/connection/connection-state'
 
 /** Accounts before its first snapshot: connecting, offline, re-pair, failed load or loading. */
@@ -31,6 +32,22 @@ export function MobileAccountsLoadState({
     )
   }
   if (connState === 'auth-failed') {
+    if (isLocalOnlyMode()) {
+      return (
+        <MobileStateView
+          icon={CircleAlert}
+          title={t('orcam.host.unavailableTitle', 'Local engine reconnecting')}
+          message={t(
+            'orcam.host.unavailableMessage',
+            'Refreshing the local pairing and reconnecting automatically.'
+          )}
+          action={{
+            label: t('common.offline.reconnect', 'Reconnect'),
+            onPress: onReconnect ?? onRepair
+          }}
+        />
+      )
+    }
     return (
       <MobileStateView
         icon={CircleAlert}

@@ -22,6 +22,8 @@ import { SettingsNote, SettingsSection as Section } from '../../settings/setting
 import type { SheetBot } from '../core/bot-sheet-operations'
 import type { ConnectorPage } from '../connectors/connector-pages'
 import type { MobileBotAvatarSource } from '../host-bot-row-facts'
+import { botDeviceLabel } from './bot-settings-local-copy'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { botAgentLabel } from '../core/mobile-bot-sheet-copy'
 import { MobileBotAvatar } from '../avatars/MobileBotAvatar'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -195,7 +197,7 @@ export function MobileBotSettingsRoot(props: {
             />
           )}
           <DrillRow
-            label={t('bots.settings.computer', 'Device')}
+            label={botDeviceLabel(isLocalOnlyMode(), t)}
             value={props.hostName}
             onPress={() => props.open('computer')}
           />

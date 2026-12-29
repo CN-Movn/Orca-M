@@ -18,6 +18,7 @@ import { OptionPager } from '../../components/bottom-drawer/BottomDrawer'
 import { BottomDrawerModalHost } from '../../components/bottom-drawer/bottom-drawer-modal-host'
 import { TransientToast, useTransientToast } from '../../components/feedback/TransientToast'
 import { MobileFileExplorerPanel } from '../../files/explorer/MobileFileExplorerPanel'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { useNow } from '../../hooks/use-now'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import {
@@ -302,6 +303,7 @@ export function MobileBotPanel(props: {
           name={bot.name}
           embedded
           headerless
+          botFolder={isLocalOnlyMode()}
           scrollProps={scrollDivider.scrollProps}
         />
       </View>

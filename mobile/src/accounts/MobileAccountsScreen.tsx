@@ -10,6 +10,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { ChevronLeft, RefreshCw } from 'lucide-react-native'
 import { loadHosts, peekHosts } from '../host-catalog/host-store'
+import { isLocalOnlyMode, ORCAM_LOCAL_HOST_ID } from '../orcam/local-mode-config'
+import { reconnectLocalRuntime } from '../orcam/local-runtime'
 import { useForceReconnect, useHostClient } from '../transport/connection/host-client-hooks'
 import { useHostConnectionInputs } from '../transport/connection/client-context-connection-metrics'
 import { classifyConnection, isConnectionOutage } from '../transport/connection/connection-health'
@@ -399,8 +401,18 @@ export function MobileAccountsScreen() {
             hostName={hostName}
             error={error}
             onRetry={() => void refresh()}
-            onReconnect={hostId && forceReconnect ? () => void forceReconnect(hostId) : null}
-            onRepair={() => router.push('/pair-scan')}
+            onReconnect={
+              isLocalOnlyMode() && hostId === ORCAM_LOCAL_HOST_ID
+                ? () => void reconnectLocalRuntime()
+                : hostId && forceReconnect
+                  ? () => void forceReconnect(hostId)
+                  : null
+            }
+            onRepair={
+              isLocalOnlyMode() && hostId === ORCAM_LOCAL_HOST_ID
+                ? () => void reconnectLocalRuntime()
+                : () => router.push('/pair-scan')
+            }
           />
         ) : (
           <>

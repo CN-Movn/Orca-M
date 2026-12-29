@@ -12,6 +12,8 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { readOrcaAccount } from '../create/new-bot-host-reads'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
+import { botDeviceLabel } from './bot-settings-local-copy'
 
 export function MobileBotComputerPage(props: {
   client: RpcClient | null
@@ -63,7 +65,7 @@ export function MobileBotComputerPage(props: {
   return (
     <>
       {copyAnnouncement}
-      <SheetHeader title={t('bots.settings.computer', 'Device')} onBack={props.onBack} />
+      <SheetHeader title={botDeviceLabel(isLocalOnlyMode(), t)} onBack={props.onBack} />
       {props.banner}
       <SettingsSection
         first

@@ -78,11 +78,11 @@ export function InstalledAgentCard({
             ]}
           >
             {pendingUpdate ? (
-              <ActivityIndicator size="small" color={colors.onAccent} />
+              <ActivityIndicator size="small" color={colors.bgBase} />
             ) : (
-              <OrcaMIcon name="refresh" size={14} color={colors.onAccent} />
+              <OrcaMIcon name="refresh" size={14} color={colors.bgBase} />
             )}
-            <Text numberOfLines={2} style={[styles.chipButtonText, { color: colors.onAccent }]}>
+            <Text numberOfLines={2} style={[styles.chipButtonText, { color: colors.bgBase }]}>
               {pendingUpdate
                 ? t('orcam.agents.updatingShort', 'Updating')
                 : t('orcam.agents.updateToLatest', 'Update CLI')}

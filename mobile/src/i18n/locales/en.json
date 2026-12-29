@@ -17,7 +17,8 @@
       "effort": "Reasoning effort",
       "keepFiles": "Its local files (soul and memory) will stay on this device.",
       "loginFirst": "Sign in to Google under Settings → Agents, then try again.",
-      "noModels": "No models available yet. Try again later."
+      "noModels": "No models available yet. Try again later.",
+      "device": "Device"
     },
     "events": {
       "name": "Agent alerts",
@@ -443,7 +444,9 @@
     "connectionRefresh": "Refresh the local connection",
     "reconnectFailed": "Could not reconnect",
     "host": {
-      "awaitingPairing": "Waiting for the local engine…"
+      "awaitingPairing": "Waiting for the local engine…",
+      "unavailableTitle": "Local engine reconnecting",
+      "unavailableMessage": "Refreshing the local pairing and reconnecting automatically."
     },
     "localAlerts": "Receive alerts from agents running on this device.",
     "permission": "Notifications",
@@ -1636,7 +1639,8 @@
       "resetOrder": "Reset",
       "moveUp": "Move up",
       "moveDown": "Move down",
-      "skills": "Skills"
+      "skills": "Skills",
+      "edit": "Edit"
     },
     "feed": {
       "nothingNeedsYou": "Nothing needs you",
@@ -6710,7 +6714,8 @@
       "create": "Create",
       "fileInRow": "File in",
       "connectLinear": "Connect Linear",
-      "source": "Create in"
+      "source": "Create in",
+      "noRepositoryTitle": "No repositories yet"
     },
     "filterPickers": {
       "switchWorkspaceFailed": "Failed to switch workspace",

@@ -235,24 +235,28 @@ export function renderMobileTasksCreateTargetPicker(model: ConnectionPresentatio
     taskUiReady
   } = model
   if (createSource !== 'linear' && !createTargetOptions.length) {
+    const close = () => setShowCreateTargetPicker(false)
     return (
       <BottomDrawer
         visible={taskUiReady && showCreateTask && showCreateTargetPicker}
-        onClose={() => setShowCreateTargetPicker(false)}
+        onClose={close}
       >
+        <SheetHeader
+          title={t('tasks.tasksCreateDrawers.repository', 'Repository')}
+          trailing={{ label: t('common.close', 'Close'), onPress: close }}
+        />
         <ListGroup>
           <ListRow
-            title={t('tasks.tasksCreateDrawers.repository', 'Repository')}
+            title={t('tasks.tasksCreateDrawers.noRepositoryTitle', 'No repositories yet')}
+            titleLines={2}
             subtitle={t(
               'orcam.noRepository',
               'Add a Git repository in Projects before creating an issue.'
             )}
+            subtitleLines={3}
+            wrapTitle
           />
-          <ListRow
-            title={t('common.close', 'Close')}
-            accent
-            onPress={() => setShowCreateTargetPicker(false)}
-          />
+          <ListRow title={t('common.close', 'Close')} accent onPress={close} />
         </ListGroup>
       </BottomDrawer>
     )

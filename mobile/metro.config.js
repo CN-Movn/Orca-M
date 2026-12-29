@@ -83,6 +83,19 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     return { type: 'sourceFile', filePath: zodLocalesStub }
   }
   if (
+    !context.originModulePath.startsWith(`${projectRoot}${path.sep}`) &&
+    (moduleName === 'react' ||
+      (moduleName.startsWith('react/') && !moduleName.startsWith('react-native')))
+  ) {
+    // Shared source outside mobile/ would otherwise resolve the repo-root React and its
+    // compiler-runtime singleton, leaving useMemoCache's dispatcher null at render time.
+    return context.resolveRequest(
+      { ...context, originModulePath: path.join(projectRoot, 'index.js') },
+      moduleName,
+      platform
+    )
+  }
+  if (
     UNUSED_REANIMATED_ANIMATION_MODULES.has(moduleName) &&
     context.originModulePath.includes(`${path.sep}react-native-reanimated${path.sep}`) &&
     context.originModulePath.includes(`${path.sep}layoutReanimation${path.sep}`)

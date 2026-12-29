@@ -18,7 +18,7 @@ import {
 import { homeListStylesSheet as stylesSheet } from './home-list-styles'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { spacing, type } from '../theme/mobile-theme'
-import { isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
+import { isLocalOnlyMode, isRemoteOnlyFeatureHidden } from '../orcam/local-mode-config'
 
 const MACHINE_GLYPHS: Record<'laptop' | 'desktop' | 'server', LucideIcon> = {
   laptop: Laptop,
@@ -88,6 +88,7 @@ export function MobileHomeDesktopRow(props: {
   // Its why lives in the long-press sheet; the row says it in three words.
   // A Tailscale address keeps its "check Tailscale" hint: it may reach from anywhere.
   const localOnly = isRemoteOnlyFeatureHidden('remoteOfflineWake')
+  const localMode = isLocalOnlyMode()
   const sameNetworkOnly =
     !localOnly &&
     props.verdict.kind === 'unreachable' &&
@@ -97,7 +98,9 @@ export function MobileHomeDesktopRow(props: {
     props.credentialStatus !== 'temporarily-unavailable'
   const connected = props.state === 'connected' && !credentialUnavailable && !credentialMissing
   const statusLabel = credentialMissing
-    ? t('components.hostCard.pairingInvalid', 'Pairing invalid')
+    ? localMode
+      ? t('orcam.connectionRefresh', 'Refresh the local connection')
+      : t('components.hostCard.pairingInvalid', 'Pairing invalid')
     : credentialUnavailable
       ? t('components.hostCard.pairingTemporarilyUnavailable', 'Pairing temporarily unavailable')
       : sameNetworkOnly

@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native'
 import { CircleAlert, FolderTree, KeyRound, WifiOff } from 'lucide-react-native'
 import { MobileNoMatchState, MobileStateView } from '../../components/feedback/MobileStateView'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import {
@@ -35,6 +36,24 @@ export function HostWorkspaceListStates(
   const { bottomInset } = props
   const state = selectHostWorkspaceListState(props)
   if (state === 'auth-failed') {
+    if (isLocalOnlyMode()) {
+      const reconnect = props.onReconnect ?? props.onRepair
+      return (
+        <MobileStateView
+          icon={KeyRound}
+          title={t('orcam.host.unavailableTitle', 'Local engine reconnecting')}
+          message={t(
+            'orcam.host.unavailableMessage',
+            'Refreshing the local pairing and reconnecting automatically.'
+          )}
+          action={{
+            label: t('common.offline.reconnect', 'Reconnect'),
+            onPress: reconnect
+          }}
+          bottomInset={bottomInset}
+        />
+      )
+    }
     return (
       <MobileStateView
         icon={KeyRound}

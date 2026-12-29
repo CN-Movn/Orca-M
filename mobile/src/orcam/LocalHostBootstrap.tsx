@@ -5,9 +5,10 @@ import { useEffect, useRef } from 'react'
 import { loadHostCatalog, savePairedHost } from '../host-catalog/host-store'
 import type { HostClientAcquisition } from '../transport/connection/host-client-acquisition-registry'
 import { useRpcClientContext } from '../transport/connection/client-context'
+import { subscribeConnectionRevival } from '../diagnostics/connection/connection-revival-signal'
 import { getLocalHostBridge } from './local-host-bridge'
 import { isLocalOnlyMode, ORCAM_LOCAL_HOST_ID } from './local-mode-config'
-import { startLocalRuntime, stopLocalRuntime } from './local-runtime'
+import { getLocalRuntimeController, startLocalRuntime, stopLocalRuntime } from './local-runtime'
 
 /** Runs the local runtime bootstrap once inside RpcClientProvider; draws nothing. */
 export function LocalHostBootstrap() {
@@ -46,7 +47,13 @@ export function LocalHostBootstrap() {
       subscribeHostConnection: (hostId, listener) => clients.subscribeHostState(hostId, listener),
       getHostConnectionState: (hostId) => clients.getKnownState(hostId)
     })
+    const unsubscribeRevival = subscribeConnectionRevival((reason) => {
+      if (reason === 'app-resume') {
+        getLocalRuntimeController()?.handleAppForeground()
+      }
+    })
     return () => {
+      unsubscribeRevival()
       stopLocalRuntime()
       if (acquisitionRef.current) {
         clients.release(ORCAM_LOCAL_HOST_ID, acquisitionRef.current)

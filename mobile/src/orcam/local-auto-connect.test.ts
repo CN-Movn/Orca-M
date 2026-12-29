@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { HostCatalogEntry, HostProfile } from '../host-catalog/host-profile'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import type { LocalHostState, LocalHostPairingInfo } from './local-host-bridge'
+import { LocalAutoConnector } from './local-auto-connect'
 import {
-  LocalAutoConnector,
   localHostProfileFromPairing,
   type LocalAutoConnectDeps,
   type LocalAutoConnectReason
-} from './local-auto-connect'
+} from './local-auto-connect-types'
 import { getLocalHostTitle, ORCAM_LOCAL_HOST_ID } from './local-mode-config'
 
 function pairing(overrides: Partial<LocalHostPairingInfo> = {}): LocalHostPairingInfo {
@@ -74,6 +74,8 @@ function createHarness() {
   const timers = new Map<number, { fn: () => void; delayMs: number }>()
   let catalog: HostCatalogEntry[] = []
   const saved: HostProfile[] = []
+  const saveOptions: Array<{ preserveDeviceKey?: boolean } | undefined> = []
+  const restarts: number[] = []
   const connected: {
     host: HostProfile
     reason: LocalAutoConnectReason
@@ -118,6 +120,10 @@ function createHarness() {
       ensureCalls += 1
       return ensureImpl()
     },
+    restartOrcad: async () => {
+      restarts.push(Date.now())
+      return state
+    },
     subscribe: (listener: (next: LocalHostState) => void) => {
       bridgeListeners.add(listener)
       return () => {
@@ -129,8 +135,9 @@ function createHarness() {
   const deps: LocalAutoConnectDeps = {
     bridge,
     loadHostCatalog: async () => catalog,
-    savePairedHost: async (host) => {
+    savePairedHost: async (host, options) => {
       saved.push({ ...host })
+      saveOptions.push(options)
       catalog = [...catalog.filter((entry) => entry.id !== host.id), toEntry(host)]
     },
     ensureHostConnected: (host, info) => {
@@ -162,6 +169,8 @@ function createHarness() {
     deps,
     bridge,
     saved,
+    saveOptions,
+    restarts,
     connected,
     timers,
     emitState,
@@ -181,6 +190,9 @@ function createHarness() {
     },
     get state() {
       return state
+    },
+    setState: (next: LocalHostState) => {
+      state = next
     },
     get ensureCalls() {
       return ensureCalls
@@ -451,6 +463,74 @@ describe('LocalAutoConnector', () => {
     await flush()
     expect(h.saved).toHaveLength(0)
     expect(h.timers.size).toBe(0)
+  })
+
+  it('keeps the migrated token sentinel and registered device key when rebinding the same local host', async () => {
+    const h = createHarness()
+    const existing = localHostProfileFromPairing(
+      pairing({ endpoint: 'ws://127.0.0.1:65535', deviceToken: 'migrated:device-1' }),
+      123
+    )
+    h.setCatalog([toEntry(existing)])
+    const connector = new LocalAutoConnector(h.deps)
+    await connector.start()
+
+    expect(h.saved).toHaveLength(1)
+    expect(h.saved[0]).toMatchObject({
+      id: ORCAM_LOCAL_HOST_ID,
+      endpoint: 'ws://127.0.0.1:6768',
+      deviceToken: 'migrated:device-1'
+    })
+    expect(h.saveOptions[0]).toEqual({ preserveDeviceKey: true })
+    expect(h.connected[0]?.reason).toBe('pairing-updated')
+    connector.stop()
+  })
+
+  it('reconciles native pairing and reconnects when auth is rejected without locking', async () => {
+    const h = createHarness()
+    const connector = new LocalAutoConnector(h.deps)
+    await connector.start()
+    connector.reportHostConnectionState('connected')
+    expect(h.connected).toHaveLength(1)
+
+    connector.reportHostConnectionState('auth-failed')
+    expect(connector.getSnapshot()).toMatchObject({
+      status: 'retrying',
+      errorCode: 'auth_failed'
+    })
+    await runNextTimer(h.timers)
+    await flush()
+    await flush()
+
+    expect(h.connected).toHaveLength(2)
+    expect(h.connected[1]?.reason).toBe('reconnect')
+    connector.stop()
+  })
+
+  it('re-reads the running host pairing on explicit reconnect', async () => {
+    const h = createHarness()
+    const connector = new LocalAutoConnector(h.deps)
+    await connector.start()
+    connector.reportHostConnectionState('connected')
+    const next = pairing({
+      endpoint: 'ws://127.0.0.1:6799',
+      deviceToken: 'owner-token-2',
+      runtimeId: 'runtime-2'
+    })
+    h.setState(readyState(next))
+
+    await connector.reconcileAndReconnect()
+    await flush()
+
+    expect(h.saved).toHaveLength(2)
+    expect(h.saved[1]).toMatchObject({
+      endpoint: 'ws://127.0.0.1:6799',
+      deviceToken: 'owner-token-2'
+    })
+    expect(h.saveOptions[1]).toEqual({ preserveDeviceKey: true })
+    expect(h.connected).toHaveLength(2)
+    expect(h.connected[1]?.reason).toBe('pairing-updated')
+    connector.stop()
   })
 })
 

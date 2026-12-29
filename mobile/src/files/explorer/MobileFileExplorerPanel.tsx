@@ -1,5 +1,6 @@
 import { useCachedHostWorktrees } from '../../session/tabs/use-cached-host-worktrees'
 import { isLocalOnlyMode } from '../../orcam/local-mode-config'
+import { filterVisibleBotFileRows } from './bot-file-visibility'
 import {
   useCallback,
   useEffect,
@@ -74,13 +75,16 @@ export function MobileFileExplorerPanel(props: {
   embedded?: boolean
   /** Inside a panel that names it already (a bot's Files tab): no bar of its own. */
   headerless?: boolean
+  /** The enclosing panel is a bot's home folder; local mode hides desktop Claude residue. */
+  botFolder?: boolean
   onRequestClose?: () => void
   /** Drives an enclosing header's scroll hairline when embedded headerless. */
   scrollProps?: NavBarScrollProps
 }) {
   const styles = useThemedStyles(fileExplorerStylesSheet)
   const t = useMobileTranslation()
-  const { hostId, worktreeId, name, embedded, headerless, onRequestClose, scrollProps } = props
+  const { hostId, worktreeId, name, embedded, headerless, botFolder, onRequestClose, scrollProps } =
+    props
   const router = useWorkspaceRouteHandoff()
   const executionHost = useWorkspaceExecutionHost()
   const { client, state: connState } = useWorkspaceClient(hostId)
@@ -223,14 +227,12 @@ export function MobileFileExplorerPanel(props: {
     onToggleDirectory
   } = explorerRows
   const worktrees = useCachedHostWorktrees(hostId)
-  const botHome =
-    isLocalOnlyMode() && worktrees?.some((row) => row.worktreeId === worktreeId && row.botHome)
+  const hideBotInternals =
+    isLocalOnlyMode() &&
+    (botFolder === true || worktrees?.some((row) => row.worktreeId === worktreeId && row.botHome))
   const rows = useMemo(
-    () =>
-      botHome
-        ? allRows.filter((row) => !/(^|\/)(?:\.claude|CLAUDE\.md)(?:\/|$)/i.test(row.relativePath))
-        : allRows,
-    [allRows, botHome]
+    () => filterVisibleBotFileRows(allRows, hideBotInternals === true),
+    [allRows, hideBotInternals]
   )
   const refreshing = useRefreshHint(searchPending || contentPending)
   const decorate = useMobileFileExplorerDecorations({

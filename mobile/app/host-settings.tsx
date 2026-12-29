@@ -1,6 +1,4 @@
-import { savePairedHost } from '../src/host-catalog/host-store'
-import { getLocalRuntimeBridge, retryLocalRuntime } from '../src/orcam/local-runtime'
-import { localHostProfileFromPairing } from '../src/orcam/local-auto-connect'
+import { reconnectLocalRuntime } from '../src/orcam/local-runtime'
 import { replaceEqualDeep, useQueryClient } from '@tanstack/react-query'
 import {
   useFocusEffect,
@@ -140,19 +138,8 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
       return
     }
     try {
-      const { pairing, orcadReady } = await getLocalRuntimeBridge().getState()
-      if (!pairing || !orcadReady) {
-        await retryLocalRuntime()
-        retry()
-        return
-      }
-      await savePairedHost(localHostProfileFromPairing(pairing), {
-        preserveDeviceKey:
-          host.profile?.publicKeyB64 === pairing.publicKeyB64 &&
-          host.profile?.deviceToken === pairing.deviceToken
-      })
+      await reconnectLocalRuntime()
       retry()
-      await clients.forceReconnect?.(id)
     } catch (error) {
       Alert.alert(t('orcam.reconnectFailed', 'Could not reconnect'), String(error), [
         { text: t('common.ok', 'OK') }

@@ -84,6 +84,7 @@ export function HomeMoreSheet({
 }: SheetProps & { visible: boolean; onAfterClose: () => void }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const [editing, setEditing] = useState(false)
   // Keep badge updates and late availability replies from rebuilding gestures mid-drag.
   const [frozen, setFrozen] = useState<Pick<
     SheetProps,
@@ -99,6 +100,7 @@ export function HomeMoreSheet({
       onClose={onClose}
       onAfterClose={() => {
         setFrozen(null)
+        setEditing(false)
         onAfterClose()
       }}
       contentScrollable={false}
@@ -120,18 +122,22 @@ export function HomeMoreSheet({
         <SheetHeader
           title={t('home.tabs.more', 'More')}
           leading={
-            isDefaultHomeTabOrder(order)
-              ? undefined
-              : {
+            editing && !isDefaultHomeTabOrder(order)
+              ? {
                   label: t('home.more.resetOrder', 'Reset'),
                   onPress: () => saveOrder(HOME_DESTINATIONS)
                 }
+              : undefined
           }
-          trailing={{ label: t('common.done', 'Done'), onPress: onClose }}
+          trailing={{
+            label: editing ? t('common.done', 'Done') : t('home.more.edit', 'Edit'),
+            onPress: () => setEditing((current) => !current)
+          }}
         />
         <DestinationList
           order={order}
           active={active}
+          editing={editing}
           badges={frozen?.badges ?? badges}
           signals={frozen?.signals ?? signals}
           showArtifacts={frozen?.showArtifacts ?? showArtifacts}
@@ -148,6 +154,7 @@ export function HomeMoreSheet({
 const DestinationList = memo(function DestinationList({
   order,
   active,
+  editing,
   badges,
   signals,
   showArtifacts,
@@ -155,6 +162,7 @@ const DestinationList = memo(function DestinationList({
   onPreview,
   onFreeze
 }: Pick<SheetProps, 'order' | 'active' | 'badges' | 'signals' | 'showArtifacts' | 'onOpen'> & {
+  editing: boolean
   onFreeze: (snapshot: Pick<SheetProps, 'badges' | 'signals' | 'showArtifacts'> | null) => void
   onPreview: (order: readonly HomeDestinationId[] | null) => void
 }) {
@@ -213,6 +221,7 @@ const DestinationList = memo(function DestinationList({
       <ListRow
         key={id}
         title={labels[id]}
+        navigates={!editing}
         leading={
           <View style={styles.leadingWrap}>
             <Icon size={22} color={colors.textPrimary} active={id === active} />
@@ -223,27 +232,29 @@ const DestinationList = memo(function DestinationList({
             ) : null}
           </View>
         }
-        value={locked ? t('home.more.alwaysFirst', 'Always first') : undefined}
+        value={editing && locked ? t('home.more.alwaysFirst', 'Always first') : undefined}
         accessory={
-          locked ? (
-            <View style={styles.lock}>
-              <OrcaMIcon name="lock" size={15} color={colors.textMuted} />
-            </View>
-          ) : (
-            <View style={styles.moveButtons}>
-              <MoveButton
-                label={t('home.more.moveUp', 'Move up')}
-                disabled={!canMoveUp}
-                onPress={() => moveListed(id as HomeDestinationId, -1)}
-                up
-              />
-              <MoveButton
-                label={t('home.more.moveDown', 'Move down')}
-                disabled={!canMoveDown}
-                onPress={() => moveListed(id as HomeDestinationId, 1)}
-              />
-            </View>
-          )
+          editing ? (
+            locked ? (
+              <View style={styles.lock}>
+                <OrcaMIcon name="lock" size={15} color={colors.textMuted} />
+              </View>
+            ) : (
+              <View style={styles.moveButtons}>
+                <MoveButton
+                  label={t('home.more.moveUp', 'Move up')}
+                  disabled={!canMoveUp}
+                  onPress={() => moveListed(id as HomeDestinationId, -1)}
+                  up
+                />
+                <MoveButton
+                  label={t('home.more.moveDown', 'Move down')}
+                  disabled={!canMoveDown}
+                  onPress={() => moveListed(id as HomeDestinationId, 1)}
+                />
+              </View>
+            )
+          ) : undefined
         }
         onPress={() => onOpen(id)}
       />
@@ -276,8 +287,8 @@ const DestinationList = memo(function DestinationList({
         <DragReorderList
           items={entries}
           itemKey={entryKey}
-          canMove={isDestinationEntry}
-          fixedRowsHoldSlots
+          canMove={editing ? isDestinationEntry : () => false}
+          fixedRowsHoldSlots={editing}
           separatorInset={LIST_LEADING_INSET}
           scrollRef={scrollRef}
           scrollOffsetY={scrollOffsetY}

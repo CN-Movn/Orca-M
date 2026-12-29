@@ -46,6 +46,8 @@ type Props<Value extends string> = {
   tabs?: boolean
   /** Give each segment a 44 pt target within the track, including in a clipped scroll view. */
   largeTargets?: boolean
+  /** Drop the track's horizontal inset so the control's segments match the enclosing card edges. */
+  edgeToEdge?: boolean
 }
 
 /** A pick-one pill control; each segment reads as a radio button, or as a tab with `tabs`. */
@@ -57,12 +59,13 @@ export function MobileSegmentedControl<Value extends string>(props: Props<Value>
   const scrollX = useRef(0)
   // State, never a mutated Map: the React Compiler memoizes what render reads from it.
   const [widths, setWidths] = useState<Readonly<Record<string, number>>>({})
-  const thumbSpan = segmentSpan(props.segments, widths, props.selected)
+  const trackInset = props.edgeToEdge ? 0 : TRACK_INSET
+  const thumbSpan = segmentSpan(props.segments, widths, props.selected, trackInset)
   const revealSelected = (): void => {
     if (!scrollRef.current || trackWidth === 0) {
       return
     }
-    const span = segmentSpan(props.segments, widths, props.selected)
+    const span = segmentSpan(props.segments, widths, props.selected, trackInset)
     if (span) {
       const x = resolveTabStripScrollOffset({
         ...span,
@@ -81,7 +84,7 @@ export function MobileSegmentedControl<Value extends string>(props: Props<Value>
   // Equal shares that fill the track while every label fits, never narrower than the 44 pt floor when largeTargets is on.
   const equalShareWidth =
     props.scrollWhenCrowded && trackWidth > 0 && props.segments.length > 0
-      ? Math.floor((trackWidth - 2 * TRACK_INSET) / props.segments.length)
+      ? Math.floor((trackWidth - 2 * trackInset) / props.segments.length)
       : 0
   const minSegmentWidth = props.largeTargets ? Math.max(equalShareWidth, 44) : equalShareWidth
   const segmentWidth = minSegmentWidth > 0 ? { minWidth: minSegmentWidth } : undefined
@@ -165,7 +168,12 @@ export function MobileSegmentedControl<Value extends string>(props: Props<Value>
   if (!props.scrollWhenCrowded) {
     return (
       <View
-        style={[styles.segmented, sheetStyle, props.style]}
+        style={[
+          styles.segmented,
+          props.edgeToEdge && styles.segmentedEdgeToEdge,
+          sheetStyle,
+          props.style
+        ]}
         accessibilityRole={accessibilityRole}
       >
         {thumb}
@@ -203,9 +211,10 @@ const THUMB_SLIDE_MS = 200
 function segmentSpan(
   segments: readonly MobileSegment<string>[],
   widths: Readonly<Record<string, number>>,
-  selected: string | undefined
+  selected: string | undefined,
+  inset: number
 ): { tabX: number; tabWidth: number; contentWidth: number } | undefined {
-  let left = TRACK_INSET
+  let left = inset
   let span: { tabX: number; tabWidth: number } | undefined
   for (const segment of segments) {
     const width = Object.hasOwn(widths, segment.value) ? widths[segment.value] : undefined
@@ -217,7 +226,7 @@ function segmentSpan(
     }
     left += width
   }
-  return span && { ...span, contentWidth: left + TRACK_INSET }
+  return span && { ...span, contentWidth: left + inset }
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
@@ -228,6 +237,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderRadius: radii.control,
     padding: TRACK_INSET
   },
+  segmentedEdgeToEdge: { paddingHorizontal: 0 },
   // Room above and below the label, so it doesn't sit against the track's edges.
   segment: {
     minHeight: 34,

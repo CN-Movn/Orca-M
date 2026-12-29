@@ -43,10 +43,7 @@ import {
   type ProjectTreeWorktree
 } from '../projects/project-tree'
 import { projectWorktreeActivities } from '../projects/project-activity'
-import {
-  buildChildBranchCreateParams,
-  suggestChildBranchName
-} from '../projects/child-branch-create'
+import { buildChildBranchCreateParams } from '../projects/child-branch-create'
 import { ChildBranchDrawer, type ChildBranchDraft } from '../projects/ChildBranchDrawer'
 
 type WorktreeTarget = Extract<ProjectTreeRow, { type: 'worktree' }>
@@ -192,7 +189,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
       setBranchDraft({
         repo,
         parent,
-        name: suggestChildBranchName(parent?.branch)
+        name: ''
       })
     },
     []

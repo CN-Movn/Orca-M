@@ -110,6 +110,7 @@ export default function NativeChatSettingsScreen({ onBack }: { onBack?: () => vo
               selected={settings.lineSpacing}
               onSelect={(lineSpacing) => void updateNativeChatTextSettings({ lineSpacing })}
               fill
+              edgeToEdge
               testIDPrefix="chat-text-spacing-"
             />
           </StackedRow>
