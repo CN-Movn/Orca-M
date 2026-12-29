@@ -119,12 +119,6 @@ export function OrcamChatVoiceSettingsScreen() {
         />
         <HostSwitchRow
           host={host}
-          settingKey="nativeChatClaudeArtifactTool"
-          title={t('orcam.settings.chatVoice.claudeArtifactTool', 'Claude Artifacts 工具')}
-          fallback={false}
-        />
-        <HostSwitchRow
-          host={host}
           settingKey="nativeChatPromptSuggestionsFallback"
           title={t('orcam.settings.chatVoice.promptFallback', '提示建议回退')}
           fallback={false}

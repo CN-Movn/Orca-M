@@ -75,8 +75,8 @@ class HttpArtifactDownloader(
       if (responseCode !in 200..299) {
         throw LocalHostException("download_failed", "Download failed with HTTP $responseCode for $url")
       }
+      val announced = connection.contentLengthLong
       if (expectedSizeBytes != null) {
-        val announced = connection.contentLengthLong
         if (announced > 0L && announced != expectedSizeBytes) {
           throw LocalHostException(
             "download_failed",
@@ -93,12 +93,14 @@ class HttpArtifactDownloader(
             if (count < 0) break
             output.write(buffer, 0, count)
             downloaded += count
+            InstallProgress.bytes(downloaded, announced.takeIf { it > 0 } ?: expectedSizeBytes ?: 0L)
             expectedSizeBytes?.let { total ->
               if (total > 0) onProgress((downloaded.toDouble() / total).toFloat().coerceIn(0f, 1f))
             }
           }
         }
       }
+      InstallProgress.phase("verifying")
       Hashing.verifySha256(partial, expectedSha256, expectedSizeBytes)
       if (!partial.renameTo(destination)) {
         partial.copyTo(destination, overwrite = true)

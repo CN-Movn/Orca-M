@@ -11,6 +11,8 @@ export function InstalledAgentCard({
   row,
   pendingDefault,
   pendingUpdate,
+  account,
+  onUninstall,
   onSelect,
   onUpdate,
   onAccounts
@@ -18,6 +20,8 @@ export function InstalledAgentCard({
   row: OrcamAgentRow
   pendingDefault: boolean
   pendingUpdate: boolean
+  account: string
+  onUninstall: () => void
   onSelect: () => void
   onUpdate: () => void
   onAccounts: () => void
@@ -58,7 +62,7 @@ export function InstalledAgentCard({
           <ActivityIndicator size="small" color={colors.textSecondary} />
         ) : null}
       </View>
-      <Text style={styles.agentMeta}>{t('orcam.agents.unifiedSource', '本机已识别')}</Text>
+      <Text style={styles.agentMeta}>{account}</Text>
       <View style={styles.agentActions}>
         <Pressable
           accessibilityRole="button"
@@ -95,6 +99,9 @@ export function InstalledAgentCard({
             </Text>
           </Pressable>
         ) : null}
+        <Pressable onPress={onUninstall} style={styles.chipButton}>
+          <Text style={styles.chipButtonText}>卸载</Text>
+        </Pressable>
       </View>
       {row.updateAvailable && !row.updateRunnable ? (
         <View style={styles.manualNote}>
@@ -113,7 +120,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     marginBottom: spacing.sm,
     padding: spacing.md,
     borderRadius: radii.surface,
-    borderWidth: 1,
+    borderWidth: 0.5,
     borderColor: colors.borderSubtle,
     backgroundColor: colors.sheetGroup,
     gap: spacing.xs
@@ -155,9 +162,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingHorizontal: spacing.md,
     minHeight: 34,
     borderRadius: radii.pill,
-    backgroundColor: colors.bgRaised,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle
+    paddingVertical: spacing.xs
   },
   chipButtonPrimary: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
   chipButtonText: { ...type.footnote, color: colors.textPrimary, fontWeight: '600' },

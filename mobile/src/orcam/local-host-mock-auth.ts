@@ -32,10 +32,7 @@ function maskKey(key: string): string {
 export function createMockAgentAuth() {
   const authAgents: Record<string, MockAuthState> = {
     opencode: { signedIn: true, summary: 'Local workspace', credentials: [] },
-    antigravity: { signedIn: false, summary: null, credentials: [] },
-    gemini: { signedIn: false, summary: null, credentials: [] },
-    copilot: { signedIn: false, summary: null, credentials: [] },
-    cline: { signedIn: false, summary: null, credentials: [] }
+    antigravity: { signedIn: false, summary: null, credentials: [] }
   }
   let loginFlow: MockLoginState | null = null
   const authSnapshot = () => ({
@@ -61,7 +58,7 @@ export function createMockAgentAuth() {
       apiKey: string,
       baseUrl?: string | null
     ) => {
-      const id = agentId === 'gemini' ? 'gemini-api-key' : providerId.trim()
+      const id = providerId.trim()
       const entry = authAgents[agentId] ?? { signedIn: false, summary: null, credentials: [] }
       const key = apiKey.trim()
       if (!key) {
@@ -72,18 +69,15 @@ export function createMockAgentAuth() {
         { providerId: id, type: 'api', keyHint: maskKey(key) }
       ]
       entry.signedIn = true
-      entry.summary =
-        agentId === 'gemini'
-          ? 'Gemini API Key'
-          : baseUrl?.trim()
-            ? `${id} · ${baseUrl.trim()}`
-            : `${entry.credentials.length} providers`
+      entry.summary = baseUrl?.trim()
+        ? `${id} · ${baseUrl.trim()}`
+        : `${entry.credentials.length} providers`
       authAgents[agentId] = entry
       return authSnapshot()
     },
     clearAgentCredential: (agentId: LocalAgentId, providerId: string) => {
       const entry = authAgents[agentId] ?? { signedIn: false, summary: null, credentials: [] }
-      const id = agentId === 'gemini' ? 'gemini-api-key' : providerId.trim()
+      const id = providerId.trim()
       entry.credentials = entry.credentials.filter((credential) => credential.providerId !== id)
       entry.signedIn = entry.credentials.length > 0 || agentId === 'opencode'
       entry.summary = entry.credentials.length > 0 ? `${entry.credentials.length} providers` : null

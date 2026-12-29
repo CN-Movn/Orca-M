@@ -1,3 +1,4 @@
+import { isOrcamInstallableAgent } from '../../orcam/orcam-agent-merge'
 import type { TuiAgent } from '../../../../src/shared/agent-launch/catalog/tui-agent'
 import { listedAgentIds } from '../../../../src/shared/agent-launch/picker/agent-launch-picker-listing'
 import { TUI_AGENT_DISPLAY_NAMES as MOBILE_TUI_AGENT_LABELS } from '../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
@@ -25,10 +26,10 @@ export function orderMobileNewTabAgents(
   detectedAgents: Iterable<unknown>,
   disabledAgents?: unknown
 ): TuiAgent[] {
-  const enabledDetected = listedAgentIds({
+  const enabledDetected: TuiAgent[] = listedAgentIds({
     detected: detectedAgents,
     disabled: disabledAgents
-  })
+  }).filter((agent) => isOrcamInstallableAgent(agent))
 
   if (defaultAgent && defaultAgent !== 'blank' && enabledDetected.includes(defaultAgent)) {
     return [defaultAgent, ...enabledDetected.filter((agent) => agent !== defaultAgent)]

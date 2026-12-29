@@ -19,14 +19,7 @@ export type LocalHostPhase =
   | 'stopping'
   | 'error'
 
-export type LocalAgentId =
-  | 'opencode'
-  | 'codex'
-  | 'antigravity'
-  | 'claude'
-  | 'gemini'
-  | 'copilot'
-  | 'cline'
+export type LocalAgentId = 'opencode' | 'codex' | 'antigravity'
 
 export type LocalAgentAuthCredential = {
   providerId: string
@@ -232,15 +225,7 @@ export type LocalHostNativeAdapter = {
   subscribeCliInstallProgress?(listener: (progress: unknown) => void): () => void
 }
 
-export const LOCAL_AGENT_IDS: readonly LocalAgentId[] = [
-  'opencode',
-  'codex',
-  'antigravity',
-  'claude',
-  'gemini',
-  'copilot',
-  'cline'
-]
+export const LOCAL_AGENT_IDS: readonly LocalAgentId[] = ['opencode', 'codex', 'antigravity']
 
 export const LOCAL_CLI_INSTALL_PHASES: readonly LocalHostCliInstallPhase[] = [
   'resolving',

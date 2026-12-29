@@ -66,41 +66,7 @@ class AgentAuthTest {
     }
   }
 
-  @Test
-  fun `gemini api key writes env and settings and clears cleanly`() {
-    val rootfs = rootfs("orcam-auth-gemini-")
-    try {
-      AgentAuthStore.saveCredential(
-        rootfs,
-        LocalHostAgentId.GEMINI,
-        "gemini-api-key",
-        "AIza-secret-5678",
-        null,
-      )
-      val env = File(rootfs, AgentAuthStore.GEMINI_ENV)
-      assertEquals("GEMINI_API_KEY=AIza-secret-5678", env.readText().trim())
-      val settings = JSONObject(File(rootfs, AgentAuthStore.GEMINI_SETTINGS).readText())
-      assertEquals(
-        "gemini-api-key",
-        settings.getJSONObject("security").getJSONObject("auth").getString("selectedType"),
-      )
-      val gemini = (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["gemini"] as Map<*, *>
-      assertTrue(gemini["signedIn"] as Boolean)
-      assertEquals("Gemini API Key", gemini["summary"])
-      val credential = (gemini["credentials"] as List<*>).first() as Map<*, *>
-      assertEquals("••••5678", credential["keyHint"])
 
-      AgentAuthStore.clearCredential(rootfs, LocalHostAgentId.GEMINI, "gemini-api-key")
-      assertFalse(env.exists())
-      val cleared = JSONObject(File(rootfs, AgentAuthStore.GEMINI_SETTINGS).readText())
-      assertFalse(cleared.has("security"))
-      val after = (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["gemini"] as Map<*, *>
-      assertFalse(after["signedIn"] as Boolean)
-      assertNull(after["summary"])
-    } finally {
-      rootfs.deleteRecursively()
-    }
-  }
 
   @Test
   fun `antigravity token presence drives signed in state and logout removes only its token`() {

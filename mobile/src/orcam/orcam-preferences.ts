@@ -31,7 +31,6 @@ export type OrcamPreferences = {
   keepAwake: boolean
   autoTrustFolders: boolean
   autoGenerateTitles: boolean
-  cacheTimerMinutes: 5 | 60
   cliUpdatePolicy: 'off' | 'remind' | 'auto'
 
   // Bots
@@ -117,7 +116,6 @@ export const ORCAM_DEFAULT_PREFERENCES: OrcamPreferences = {
   keepAwake: true,
   autoTrustFolders: true,
   autoGenerateTitles: true,
-  cacheTimerMinutes: 5,
   cliUpdatePolicy: 'remind',
   botAskBeforeSwitchAgent: true,
   botQueueFollowUps: true,
@@ -209,7 +207,7 @@ export function hydrateOrcamPreferences(): Promise<void> {
     .then((raw) => {
       if (raw && !hydrated) {
         try {
-          current = sanitizePreferences(JSON.parse(raw))
+          current = { ...sanitizePreferences(JSON.parse(raw)), ...beforeHydration }
         } catch {
           current = { ...ORCAM_DEFAULT_PREFERENCES }
         }
@@ -223,6 +221,7 @@ export function hydrateOrcamPreferences(): Promise<void> {
   return hydration
 }
 
+const beforeHydration: Partial<OrcamPreferences> = {}
 void hydrateOrcamPreferences()
 
 export function getOrcamPreferencesSnapshot(): OrcamPreferences {
@@ -244,15 +243,20 @@ export function setOrcamPreference<K extends keyof OrcamPreferences>(
   key: K,
   value: OrcamPreferences[K]
 ): void {
-  if (current[key] === value) {
+  if (!hydrated) {
+    beforeHydration[key] = value
+  }
+  if (hydrated && current[key] === value) {
     return
   }
   const next = { ...current, [key]: value }
   current = next
   notify()
-  writeChain = writeChain.then(() =>
-    AsyncStorage.setItem(ORCAM_PREFERENCES_KEY, JSON.stringify(next)).catch(() => undefined)
-  )
+  writeChain = writeChain
+    .then(() => hydrateOrcamPreferences())
+    .then(() =>
+      AsyncStorage.setItem(ORCAM_PREFERENCES_KEY, JSON.stringify(current)).catch(() => undefined)
+    )
 }
 
 export function useOrcamPreference<K extends keyof OrcamPreferences>(key: K): OrcamPreferences[K] {

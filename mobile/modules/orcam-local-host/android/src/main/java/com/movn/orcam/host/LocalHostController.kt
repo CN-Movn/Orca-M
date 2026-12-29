@@ -30,7 +30,9 @@ class LocalHostController private constructor(context: Context) {
   private val supervisor = OrcadProcessSupervisor()
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val ensureMutex = Mutex()
+  internal val installs = AgentInstallQueue(scope) { installAgentBinary(it) }
   private val agentMutex = Mutex()
+  private val credentialMutex = Mutex()
   private val crashCounter = AtomicInteger(0)
   private val updatingAgents: MutableSet<LocalHostAgentId> = Collections.synchronizedSet(mutableSetOf())
   private val abi: String = resolveAbi()
@@ -214,7 +216,7 @@ class LocalHostController private constructor(context: Context) {
       LocalHostAgentId.parse(agentId)
         ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
     return withContext(Dispatchers.IO) {
-      agentMutex.withLock {
+      credentialMutex.withLock {
         val rootfs =
           findActiveRootfs()
             ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
@@ -228,7 +230,7 @@ class LocalHostController private constructor(context: Context) {
       LocalHostAgentId.parse(agentId)
         ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
     return withContext(Dispatchers.IO) {
-      agentMutex.withLock {
+      credentialMutex.withLock {
         val rootfs =
           findActiveRootfs()
             ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
@@ -248,7 +250,7 @@ class LocalHostController private constructor(context: Context) {
       if (id == LocalHostAgentId.ANTIGRAVITY) {
         antigravityLogin.cancelCurrent(rootfs)
       }
-      agentMutex.withLock { AgentAuthStore.logout(rootfs, id) }
+      credentialMutex.withLock { AgentAuthStore.logout(rootfs, id) }
     }
   }
 
@@ -387,10 +389,12 @@ class LocalHostController private constructor(context: Context) {
         stateStore.setCliInstall(CliInstallProgress(id, "resolving", 0.0, "Resolving ${id.wire} binary"))
         var failure: LocalHostException? = null
         try {
-          agentInstallers().installerFor(id).installOrUpdate(rootfs, abi) { fraction ->
-            val clamped = fraction.toDouble().coerceIn(0.0, 1.0)
-            val phase = if (clamped < 0.7) "downloading" else "installing"
-            stateStore.setCliInstall(CliInstallProgress(id, phase, clamped, "Installing ${id.wire} binary"))
+          val staging = File(storage.cacheDir, "agent-install")
+          staging.deleteRecursively()
+          try {
+            agentInstallers(staging).installerFor(id).installOrUpdate(rootfs, abi) {}
+          } finally {
+            staging.deleteRecursively()
           }
           stateStore.setCliInstall(CliInstallProgress(id, "done", 1.0, "${id.wire} binary installed"))
         } catch (error: Throwable) {
@@ -428,6 +432,7 @@ class LocalHostController private constructor(context: Context) {
         var failure: LocalHostException? = null
         try {
           AgentBinaryUninstaller.uninstall(rootfs, id)
+          installs.removed(agentId)
           stateStore.setCliInstall(CliInstallProgress(id, "done", 1.0, "${id.wire} binary removed"))
         } catch (error: Throwable) {
           val local =
@@ -742,9 +747,9 @@ class LocalHostController private constructor(context: Context) {
       downloader = downloader,
     )
 
-  private fun agentInstallers(): AgentInstallers =
+  private fun agentInstallers(staging: File): AgentInstallers =
     AgentInstallers(
-      cacheDir = storage.cacheDir,
+      cacheDir = staging,
       downloader = downloader,
       textFetcher = textFetcher,
     )

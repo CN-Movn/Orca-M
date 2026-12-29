@@ -19,6 +19,7 @@ export function groupNewBotAgents(
   choices: NewBotAgentChoices | null,
   catalog: readonly BotAgent[] = BOT_AGENTS
 ): NewBotAgentGroups {
+  catalog = catalog.filter((id) => ['codex', 'opencode', 'antigravity'].includes(id))
   const known = choices && !choices.failed ? choices.agents : []
   // orcad lists install-first agents in `agents` too; its `unavailable` map marks them not-installed.
   const installedSet = new Set<string>(

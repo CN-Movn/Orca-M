@@ -1,3 +1,4 @@
+import { useInstalledRevision } from '../../orcam/agent-install-queue'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Shuffle } from 'lucide-react-native'
@@ -77,6 +78,7 @@ export function useNewBotAgentChoices(
   client: RpcClient | null,
   read: (client: RpcClient) => Promise<NewBotAgentChoices> = readNewBotAgentChoices
 ): NewBotAgentChoices | null {
+  const installedRevision = useInstalledRevision()
   const [answer, setAnswer] = useState<{ client: RpcClient; choices: NewBotAgentChoices } | null>(
     null
   )
@@ -93,7 +95,7 @@ export function useNewBotAgentChoices(
     return () => {
       live = false
     }
-  }, [client, read])
+  }, [client, read, installedRevision])
   return answer && answer.client === client ? answer.choices : null
 }
 

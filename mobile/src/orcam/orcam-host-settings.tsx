@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { ListRow } from '../components/list/ListGroup'
 import { MobileSwitch } from '../components/controls/MobileSwitch'
@@ -15,6 +15,8 @@ export function useOrcamHostSettings() {
   const [settings, setSettings] = useState<Record<string, unknown> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const writes = useRef(Promise.resolve())
+  const generation = useRef(0)
   const [revision, setRevision] = useState(0)
 
   const reload = useCallback(() => {
@@ -28,9 +30,11 @@ export function useOrcamHostSettings() {
     let live = true
     setLoading(true)
     setError(null)
-    readOrcamHostSettings(client)
+    const token = generation.current
+    writes.current
+      .then(() => readOrcamHostSettings(client))
       .then((next) => {
-        if (live) {
+        if (live && generation.current === token) {
           setSettings(next)
         }
       })
@@ -63,24 +67,33 @@ export function useOrcamHostSettings() {
         setError('本机引擎尚未连接')
         return false
       }
-      const previous = settings
+      generation.current++
       setSettings((current) => Object.assign({}, current, patch))
       setError(null)
       try {
-        const accepted = await writeOrcamHostSettings(client, patch)
+        const operation = writes.current.then(() => writeOrcamHostSettings(client, patch))
+        writes.current = operation.then(
+          () => undefined,
+          () => undefined
+        )
+        const accepted = await operation
         if (!accepted) {
-          setSettings(previous)
+          void writes.current.then(() => {
+            reload()
+          })
           setError('本机引擎拒绝了该设置')
           return false
         }
         return true
       } catch (reason) {
-        setSettings(previous)
+        void writes.current.then(() => {
+          reload()
+        })
         setError(reason instanceof Error ? reason.message : String(reason))
         return false
       }
     },
-    [client, settings, state]
+    [client, reload, state]
   )
 
   return { client, connected: state === 'connected', settings, loading, error, reload, update }

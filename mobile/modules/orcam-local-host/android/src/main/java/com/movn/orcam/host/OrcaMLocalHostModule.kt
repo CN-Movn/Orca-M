@@ -20,6 +20,7 @@ class OrcaMLocalHostModule : Module() {
     if (attachedController !== controller) {
       attachedController?.attachEventSink(null)
       attachedController?.attachCliProgressSink(null)
+      controller.installs.sink = { sendEvent("orcamAgentInstallQueueChanged", it) }
       controller.attachEventSink(eventSink)
       controller.attachCliProgressSink(cliProgressSink)
       attachedController = controller
@@ -30,13 +31,14 @@ class OrcaMLocalHostModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("OrcaMLocalHost")
 
-    Events(EVENT_STATE_CHANGED, EVENT_CLI_INSTALL_PROGRESS)
+    Events("orcamAgentInstallQueueChanged", EVENT_STATE_CHANGED, EVENT_CLI_INSTALL_PROGRESS)
 
     OnCreate {
       runCatching { controller() }
     }
 
     OnDestroy {
+      attachedController?.installs?.sink = null
       attachedController?.attachEventSink(null)
       attachedController?.attachCliProgressSink(null)
       attachedController = null
@@ -65,6 +67,10 @@ class OrcaMLocalHostModule : Module() {
     AsyncFunction("refreshAgents") Coroutine { ->
       controller().refreshAgents()
     }
+
+    AsyncFunction("enqueueAgentInstall") Coroutine { id: String -> controller().installs.enqueue(id) }
+    AsyncFunction("cancelAgentInstall") Coroutine { id: String -> controller().installs.cancel(id) }
+    AsyncFunction("getAgentInstallQueue") Coroutine { -> controller().installs.snapshot() }
 
     AsyncFunction("installAgentBinary") Coroutine { agentId: String ->
       controller().installAgentBinary(agentId)

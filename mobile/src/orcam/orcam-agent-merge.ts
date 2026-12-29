@@ -1,33 +1,18 @@
 import { TUI_AGENT_DISPLAY_NAMES } from '../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import { ORCAM_LOCAL_HOST_ID } from './local-mode-config'
 
-export type OrcamInstallableAgentId =
-  | 'claude'
-  | 'codex'
-  | 'opencode'
-  | 'antigravity'
-  | 'gemini'
-  | 'copilot'
-  | 'cline'
+export type OrcamInstallableAgentId = 'codex' | 'opencode' | 'antigravity'
 
 export const ORCAM_INSTALLABLE_AGENT_IDS: readonly OrcamInstallableAgentId[] = [
-  'claude',
   'codex',
   'opencode',
-  'antigravity',
-  'gemini',
-  'copilot',
-  'cline'
+  'antigravity'
 ]
 
 export const ORCAM_INSTALLABLE_AGENT_NAMES: Record<OrcamInstallableAgentId, string> = {
-  claude: 'Claude',
   codex: 'Codex',
   opencode: 'OpenCode',
-  antigravity: 'Antigravity',
-  gemini: 'Gemini',
-  copilot: 'GitHub Copilot',
-  cline: 'Cline'
+  antigravity: 'Antigravity'
 }
 
 export type OrcamOrcadUpdate = {
@@ -103,7 +88,13 @@ export function mergeOrcamAgents(args: {
   const installed = new Set(orcad.installed)
   const updates = new Map(orcad.updates.map((update) => [update.agent, update]))
   const localAgents = new Map((local?.agents ?? []).map((agent) => [agent.id, agent]))
-  const ids = new Set<string>([...ORCAM_INSTALLABLE_AGENT_IDS, ...installed, ...updates.keys()])
+  const selected =
+    orcad.defaultAgent &&
+    installed.has(orcad.defaultAgent) &&
+    isOrcamInstallableAgent(orcad.defaultAgent)
+      ? orcad.defaultAgent
+      : ORCAM_INSTALLABLE_AGENT_IDS.find((id) => installed.has(id))
+  const ids = new Set<string>(ORCAM_INSTALLABLE_AGENT_IDS)
   const rows = [...ids].map((id): OrcamAgentRow => {
     const isInstalled = installed.has(id)
     const update = updates.get(id)
@@ -113,12 +104,12 @@ export function mergeOrcamAgents(args: {
       id,
       name: orcamAgentDisplayName(id),
       installed: isInstalled,
-      isDefault: isInstalled && orcad.defaultAgent === id,
+      isDefault: isInstalled && selected === id,
       installable,
       installing: localAgent?.updating === true,
       updateAvailable: update !== undefined,
       updateRunnable: update?.runnable === true,
-      installedVersion: update?.installedVersion ?? null,
+      installedVersion: update?.installedVersion ?? localAgent?.version ?? null,
       latestVersion: update?.latestVersion ?? null,
       accountPath: orcamAccountsRoute(id),
       source: isInstalled ? 'orcad' : 'installable'

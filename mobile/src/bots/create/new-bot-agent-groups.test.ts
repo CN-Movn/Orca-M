@@ -9,10 +9,7 @@ describe('New bot agent picker groups', () => {
       defaultAgent: 'codex'
     })
     expect(groups.installed).toEqual(['codex', 'antigravity', 'opencode'])
-    expect(groups.uninstalled).toContain('claude')
-    expect(groups.uninstalled).toContain('gemini')
-    expect(groups.uninstalled).toContain('cursor')
-    expect(groups.installed.length + groups.uninstalled.length).toBe(BOT_AGENTS.length)
+    expect(groups.uninstalled).toEqual([])
   })
 
   it('shows the same full catalog as uninstalled when zero agents are installed', () => {
@@ -21,7 +18,7 @@ describe('New bot agent picker groups', () => {
       unavailable: Object.fromEntries(BOT_AGENTS.map((agent) => [agent, 'not-installed']))
     })
     expect(groups.installed).toEqual([])
-    expect(groups.uninstalled).toEqual([...BOT_AGENTS])
+    expect(groups.uninstalled).toEqual(['codex', 'antigravity', 'opencode'])
   })
 
   it('keeps installed agents in the installed group even when some are turned off', () => {
@@ -33,14 +30,14 @@ describe('New bot agent picker groups', () => {
         cursor: 'not-installed'
       }
     })
-    expect(groups.installed).toContain('claude')
-    expect(groups.uninstalled).toContain('gemini')
-    expect(groups.uninstalled).toContain('cursor')
+    expect(groups.installed).not.toContain('claude')
+    expect(groups.uninstalled).not.toContain('gemini')
+    expect(groups.uninstalled).not.toContain('cursor')
   })
 
   it('does not mistake a failed host read for installed agents', () => {
     const groups = groupNewBotAgents({ agents: [...BOT_AGENTS], failed: true })
     expect(groups.installed).toEqual([])
-    expect(groups.uninstalled).toEqual([...BOT_AGENTS])
+    expect(groups.uninstalled).toEqual(['codex', 'antigravity', 'opencode'])
   })
 })

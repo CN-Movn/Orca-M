@@ -1,3 +1,4 @@
+import { isOrcamInstallableAgent } from '../../orcam/orcam-agent-merge'
 // What New bot asks the chosen computer: its agent choices, and its Orca account.
 import * as z from 'zod'
 import {
@@ -38,17 +39,21 @@ const botAgentChoicesRead = bindDeferredRpcOperation(
         .transform(({ agents, defaultAgent, unavailable, newChatAgents }): NewBotAgentChoices => {
           const newChat = newChatAgents
             ? {
-                newChatAgents: newChatAgents.map(({ agent, unavailable: reason }) => ({
-                  agent,
-                  ...(reason ? { unavailable: reason } : {})
-                }))
+                newChatAgents: newChatAgents
+                  .filter(({ agent }) => isOrcamInstallableAgent(agent))
+                  .map(({ agent, unavailable: reason }) => ({
+                    agent,
+                    ...(reason ? { unavailable: reason } : {})
+                  }))
               }
             : {}
           if (!agents) {
-            return { agents: [...BOT_AGENTS], failed: true, ...newChat }
+            return { agents: BOT_AGENTS.filter(isOrcamInstallableAgent), failed: true, ...newChat }
           }
           // A newer host's agent this build can't name or draw is left out.
-          const known = BOT_AGENTS.filter((agent) => agents.includes(agent))
+          const known = BOT_AGENTS.filter(
+            (agent) => isOrcamInstallableAgent(agent) && agents.includes(agent)
+          )
           // An older host sends no default: pick as the host's New bot does, not by display order.
           const picked =
             known.find((agent) => agent === defaultAgent) ??
@@ -89,7 +94,7 @@ export async function readNewBotAgentChoices(client: RpcClient): Promise<NewBotA
   try {
     return botAgentChoicesRead.interpret(await botAgentChoicesRead.request(client))
   } catch {
-    return { agents: [...BOT_AGENTS], failed: true }
+    return { agents: BOT_AGENTS.filter(isOrcamInstallableAgent), failed: true }
   }
 }
 
@@ -139,7 +144,9 @@ export async function readHostNewChatAgents(
     choices.unavailable?.[agent] === undefined ? [{ agent }] : []
   )
   const ownOff = isBotAgent(ownAgent) && choices.unavailable?.[ownAgent] === 'off'
-  return ownOff || startable.some(({ agent }) => agent === ownAgent)
+  return !isOrcamInstallableAgent(ownAgent) ||
+    ownOff ||
+    startable.some(({ agent }) => agent === ownAgent)
     ? startable
     : [{ agent: ownAgent }, ...startable]
 }

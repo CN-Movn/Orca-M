@@ -8,21 +8,15 @@ import java.io.FileOutputStream
 object AgentAuthStore {
   const val OPENCODE_AUTH = "root/.local/share/opencode/auth.json"
   const val OPENCODE_CONFIG = "root/.config/opencode/opencode.json"
-  const val GEMINI_ENV = "root/.gemini/.env"
-  const val GEMINI_SETTINGS = "root/.gemini/settings.json"
-  const val GEMINI_OAUTH = "root/.gemini/oauth_creds.json"
   const val ANTIGRAVITY_TOKEN = "root/.gemini/antigravity-cli/antigravity-oauth-token"
   const val ANTIGRAVITY_SETTINGS = "root/.gemini/antigravity-cli/settings.json"
   const val CODEX_AUTH = "root/.codex/auth.json"
-  const val GEMINI_API_KEY_ID = "gemini-api-key"
 
   fun readState(rootfs: File): Map<String, Any?> {
     val agents = linkedMapOf<String, Any?>(
       "opencode" to readOpenCode(rootfs),
+      "codex" to readCodex(rootfs),
       "antigravity" to readAntigravity(rootfs),
-      "gemini" to readGemini(rootfs),
-      "copilot" to unauthenticatedState(),
-      "cline" to unauthenticatedState(),
     )
     return linkedMapOf("agents" to agents)
   }
@@ -43,6 +37,14 @@ object AgentAuthStore {
 
   private fun readJson(file: File): JSONObject? =
     if (!file.isFile) null else runCatching { JSONObject(file.readText()) }.getOrNull()
+
+  private fun readCodex(rootfs: File): Map<String, Any?> {
+    val auth = readJson(File(rootfs, CODEX_AUTH)) ?: return unauthenticatedState()
+    val key = auth.optString("OPENAI_API_KEY", "").takeUnless { auth.isNull("OPENAI_API_KEY") }
+    val token = auth.optJSONObject("tokens")?.optString("access_token", "")
+    if (key.isNullOrBlank() && token.isNullOrBlank()) return unauthenticatedState()
+    return mapOf("signedIn" to true, "summary" to "已配置", "credentials" to emptyList<String>())
+  }
 
   fun readOpenCode(rootfs: File): Map<String, Any?> {
     val payload = readJson(File(rootfs, OPENCODE_AUTH))
@@ -65,31 +67,6 @@ object AgentAuthStore {
     return linkedMapOf(
       "signedIn" to (credentials.isNotEmpty()),
       "summary" to (ids.takeIf { it.isNotEmpty() }?.joinToString(", ")),
-      "credentials" to credentials,
-    )
-  }
-
-  fun readGemini(rootfs: File): Map<String, Any?> {
-    val apiKey = readGeminiApiKey(rootfs)
-    val hasOAuth = File(rootfs, GEMINI_OAUTH).let { it.isFile && it.length() > 2L }
-    val hasKey = apiKey.isNotEmpty()
-    val credentials = mutableListOf<Map<String, Any?>>()
-    if (hasKey) {
-      credentials += linkedMapOf(
-        "providerId" to GEMINI_API_KEY_ID,
-        "type" to "api",
-        "keyHint" to maskKey(apiKey),
-      )
-    }
-    val summary =
-      when {
-        hasKey -> "Gemini API Key"
-        hasOAuth -> "Google OAuth"
-        else -> null
-      }
-    return linkedMapOf(
-      "signedIn" to (hasKey || hasOAuth),
-      "summary" to summary,
       "credentials" to credentials,
     )
   }
@@ -126,18 +103,6 @@ object AgentAuthStore {
     return emailMatch ?: "Google"
   }
 
-  private fun readGeminiApiKey(rootfs: File): String {
-    val envFile = File(rootfs, GEMINI_ENV)
-    if (envFile.isFile) {
-      val line = envFile.readLines().firstOrNull { it.trimStart().startsWith("GEMINI_API_KEY=") }
-      val value = line?.substringAfter("GEMINI_API_KEY=")?.trim()?.trim('"', '\'')
-      if (!value.isNullOrEmpty()) return value
-    }
-    val settings = readJson(File(rootfs, GEMINI_SETTINGS))
-    val envKey = settings?.optJSONObject("env")?.optString("GEMINI_API_KEY", "").orEmpty().trim()
-    return envKey
-  }
-
   fun saveCredential(
     rootfs: File,
     agentId: LocalHostAgentId,
@@ -151,7 +116,6 @@ object AgentAuthStore {
     }
     when (agentId) {
       LocalHostAgentId.OPENCODE -> saveOpenCodeKey(rootfs, providerId.trim(), key, baseUrl?.trim().orEmpty())
-      LocalHostAgentId.GEMINI -> saveGeminiKey(rootfs, key)
       else ->
         throw LocalHostException(
           "credential_unsupported",
@@ -164,7 +128,6 @@ object AgentAuthStore {
   fun clearCredential(rootfs: File, agentId: LocalHostAgentId, providerId: String): Map<String, Any?> {
     when (agentId) {
       LocalHostAgentId.OPENCODE -> removeOpenCodeKey(rootfs, providerId.trim())
-      LocalHostAgentId.GEMINI -> removeGeminiKey(rootfs)
       LocalHostAgentId.ANTIGRAVITY -> clearAntigravity(rootfs)
       else -> Unit
     }
@@ -178,11 +141,6 @@ object AgentAuthStore {
         if (file.exists()) {
           writeAtomic(file, "{}\n")
         }
-      }
-      LocalHostAgentId.GEMINI -> {
-        removeGeminiKey(rootfs)
-        val oauth = File(rootfs, GEMINI_OAUTH)
-        if (oauth.exists()) oauth.delete()
       }
       LocalHostAgentId.ANTIGRAVITY -> clearAntigravity(rootfs)
       else -> Unit
@@ -233,43 +191,6 @@ object AgentAuthStore {
     if (!existing.has(providerId)) return
     existing.remove(providerId)
     writeSecret(authFile, existing.toString(2) + "\n")
-  }
-
-  private fun saveGeminiKey(rootfs: File, apiKey: String) {
-    val envFile = File(rootfs, GEMINI_ENV)
-    envFile.parentFile?.mkdirs()
-    val lines = if (envFile.isFile) envFile.readLines().toMutableList() else mutableListOf()
-    val index = lines.indexOfFirst { it.trimStart().startsWith("GEMINI_API_KEY=") }
-    val entry = "GEMINI_API_KEY=$apiKey"
-    if (index >= 0) lines[index] = entry else lines += entry
-    writeSecret(envFile, lines.joinToString("\n").trimEnd() + "\n")
-
-    val settingsFile = File(rootfs, GEMINI_SETTINGS)
-    val settings = readJson(settingsFile) ?: JSONObject()
-    val security = settings.optJSONObject("security") ?: JSONObject().also { settings.put("security", it) }
-    val auth = security.optJSONObject("auth") ?: JSONObject().also { security.put("auth", it) }
-    auth.put("selectedType", "gemini-api-key")
-    auth.put("useExternal", false)
-    writeAtomic(settingsFile, settings.toString(2) + "\n")
-  }
-
-  private fun removeGeminiKey(rootfs: File) {
-    val envFile = File(rootfs, GEMINI_ENV)
-    if (envFile.isFile) {
-      val lines = envFile.readLines().filterNot { it.trimStart().startsWith("GEMINI_API_KEY=") }
-      if (lines.isEmpty()) envFile.delete() else writeSecret(envFile, lines.joinToString("\n") + "\n")
-    }
-    val settingsFile = File(rootfs, GEMINI_SETTINGS)
-    val settings = readJson(settingsFile) ?: return
-    val security = settings.optJSONObject("security") ?: return
-    val auth = security.optJSONObject("auth") ?: return
-    if (auth.optString("selectedType") == "gemini-api-key") {
-      auth.remove("selectedType")
-      auth.remove("useExternal")
-      security.remove("auth")
-      if (security.length() == 0) settings.remove("security")
-      writeAtomic(settingsFile, settings.toString(2) + "\n")
-    }
   }
 
   /** Keeps the agy TUI out of malformed-settings alternate-screen mode during sign-in. */

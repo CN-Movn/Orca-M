@@ -187,8 +187,9 @@ function NewBotForm(props: NewBotSheetProps) {
   // The kept agent moves to the computer's default (else by rank) when it lacks it, as does none
   // kept; until it answers, the kept one shows.
   const kept = keptAgent(picked, seed, answer)
-  const selectedAgent = kept ?? answer?.defaultAgent ?? choices?.[0] ?? null
-  const agent = selectedAgent ?? 'claude'
+  const selectedAgent =
+    [kept, answer?.defaultAgent].find((id) => id && choices?.includes(id)) ?? choices?.[0] ?? null
+  const agent = selectedAgent ?? 'codex'
   const otherAccount = useOtherOrcaAccount(
     computer?.hostId.startsWith('runtime:') ? client : null,
     computer ? props.pairedClientFor(computer.id) : null
