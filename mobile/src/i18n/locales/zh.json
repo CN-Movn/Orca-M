@@ -3730,7 +3730,7 @@
   },
   "onboarding": {
     "notificationOnboardingPreview": {
-      "claudeNeedsInput": "Claude 需要输入",
+      "openCodeNeedsInput": "OpenCode 需要输入",
       "codexFinished": "Codex 已完成",
       "now": "现在",
       "testsPassing": "测试已通过",

@@ -3867,7 +3867,7 @@
   },
   "onboarding": {
     "notificationOnboardingPreview": {
-      "claudeNeedsInput": "Claude attend votre intervention",
+      "openCodeNeedsInput": "OpenCode attend votre intervention",
       "codexFinished": "Codex a terminé",
       "now": "maintenant",
       "testsPassing": "Les tests passent.",

@@ -1426,7 +1426,7 @@
     "notificationOnboardingPreview": {
       "codexFinished": "Codex finished",
       "testsPassing": "Tests are passing.",
-      "claudeNeedsInput": "Claude needs input",
+      "openCodeNeedsInput": "OpenCode needs input",
       "waitingOnYou": "Waiting on you.",
       "now": "now"
     }

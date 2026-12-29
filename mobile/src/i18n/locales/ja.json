@@ -3771,7 +3771,7 @@
   },
   "onboarding": {
     "notificationOnboardingPreview": {
-      "claudeNeedsInput": "Claude が入力待ち",
+      "openCodeNeedsInput": "OpenCode が入力待ち",
       "codexFinished": "Codex の作業が完了",
       "now": "今",
       "testsPassing": "テストは成功しています。",

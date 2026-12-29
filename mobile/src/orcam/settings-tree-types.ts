@@ -10,7 +10,6 @@ export type OrcamSettingsItemId =
   | 'skills-mcp'
   | 'stats'
   | 'workspace'
-  | 'terminal'
   | 'git'
   | 'projects'
   | 'integrations'

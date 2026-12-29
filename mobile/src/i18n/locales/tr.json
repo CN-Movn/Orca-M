@@ -3589,7 +3589,7 @@
   },
   "onboarding": {
     "notificationOnboardingPreview": {
-      "claudeNeedsInput": "Claude girdi bekliyor",
+      "openCodeNeedsInput": "OpenCode girdi bekliyor",
       "codexFinished": "Codex işi tamamladı",
       "now": "şimdi",
       "testsPassing": "Testler geçiyor.",

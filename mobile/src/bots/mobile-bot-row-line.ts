@@ -11,6 +11,7 @@ import {
   type BotRowLineReader
 } from '../../../src/shared/bots/sidebar/bot-row-line'
 import { compactAgentStatusLine } from '../../../src/shared/agent-status/presentation/agent-compact-status'
+import type { AgentVerdictStatusLabels } from '../../../src/shared/agent-status/presentation/agent-verdict-status-line'
 import { resolveProgramStatusPresentation } from '../../../src/shared/program-status/presentation'
 import { botNeedsYouCount } from '../../../src/shared/bots/needs-you/bot-now'
 import type { BotGroup } from '../../../src/shared/bots/groups/bot-group-schema'
@@ -28,6 +29,17 @@ import {
   type BotOthersWork
 } from '../../../src/shared/bots/sharing/bot-others-work'
 import { mobileUsageLimitStopText } from './core/mobile-usage-limit-copy'
+
+export function mobileBotVerdictLabels(t: Translate): AgentVerdictStatusLabels {
+  return {
+    failed: t('worktree.agentRowDisplay.failed', 'Failed'),
+    failedWithMessage: (message) =>
+      t('chat.mcp.status.failedReason', 'Failed: {{error}}', { error: message }),
+    interrupted: t('worktree.agentRowDisplay.interrupted', 'Interrupted'),
+    interruptedByUser: t('worktree.agentRowDisplay.interrupted', 'Interrupted'),
+    unconfirmed: t('worktree.agentRowDisplay.unconfirmed', 'Couldn’t confirm')
+  }
+}
 
 const phoneRows = (t: Translate): BotRowLineReader<RuntimeWorktreeAgentRow> => ({
   paneKey: (row) => row.paneKey,
@@ -53,7 +65,8 @@ const phoneRows = (t: Translate): BotRowLineReader<RuntimeWorktreeAgentRow> => (
       now,
       labels: {
         stopping: t('worktree.agentRowDisplay.stopping', 'Stopping…'),
-        monitoring: t('worktree.agentRowDisplay.monitoring', 'Monitoring background tasks')
+        monitoring: t('worktree.agentRowDisplay.monitoring', 'Monitoring background tasks'),
+        verdict: mobileBotVerdictLabels(t)
       }
     })
   },

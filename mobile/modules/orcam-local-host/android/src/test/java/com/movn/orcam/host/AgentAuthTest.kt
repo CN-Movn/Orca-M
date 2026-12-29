@@ -33,6 +33,8 @@ class AgentAuthTest {
         "custom",
         "sk-custom-9999",
         "https://gateway.example/v1",
+        "Custom Provider",
+        "model-1",
       )
       val authFile = File(rootfs, AgentAuthStore.OPENCODE_AUTH)
       assertTrue(authFile.isFile)
@@ -41,10 +43,46 @@ class AgentAuthTest {
       assertEquals("sk-ant-secret-1234", json.getJSONObject("anthropic").getString("key"))
       assertEquals("sk-custom-9999", json.getJSONObject("custom").getString("key"))
       val config = JSONObject(File(rootfs, AgentAuthStore.OPENCODE_CONFIG).readText())
+      val customProvider = config.getJSONObject("provider").getJSONObject("custom")
+      assertEquals("@ai-sdk/openai-compatible", customProvider.getString("npm"))
+      assertEquals("Custom Provider", customProvider.getString("name"))
+      val customOptions = customProvider.getJSONObject("options")
+      assertEquals("https://gateway.example/v1", customOptions.getString("baseURL"))
+      assertEquals("sk-custom-9999", customOptions.getString("apiKey"))
+      assertEquals(
+        "model-1",
+        customProvider.getJSONObject("models").getJSONObject("model-1").getString("name"),
+      )
+
+      AgentAuthStore.saveCredential(
+        rootfs,
+        LocalHostAgentId.OPENCODE,
+        "custom",
+        "",
+        null,
+        "Custom Provider Renamed",
+        "model-2",
+      )
+      val updatedProvider =
+        JSONObject(File(rootfs, AgentAuthStore.OPENCODE_CONFIG).readText())
+          .getJSONObject("provider")
+          .getJSONObject("custom")
+      assertEquals("Custom Provider Renamed", updatedProvider.getString("name"))
       assertEquals(
         "https://gateway.example/v1",
-        config.getJSONObject("provider").getJSONObject("custom").getJSONObject("options").getString("baseURL"),
+        updatedProvider.getJSONObject("options").getString("baseURL"),
       )
+      assertEquals("sk-custom-9999", updatedProvider.getJSONObject("options").getString("apiKey"))
+      assertTrue(updatedProvider.getJSONObject("models").has("model-1"))
+      assertTrue(updatedProvider.getJSONObject("models").has("model-2"))
+      val opencodeAfterUpdate =
+        (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["opencode"] as Map<*, *>
+      val customCredential =
+        (opencodeAfterUpdate["credentials"] as List<*>)
+          .map { it as Map<*, *> }
+          .first { it["providerId"] == "custom" }
+      assertEquals("https://gateway.example/v1", customCredential["baseUrl"])
+      assertEquals("model-1", customCredential["defaultModel"])
 
       val state = AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>
       val opencode = state["opencode"] as Map<*, *>

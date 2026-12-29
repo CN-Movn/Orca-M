@@ -328,7 +328,7 @@ object AgentAuthStore {
         ?: previous.optString("name", providerId).trim().ifEmpty { providerId }
     entry.put("name", displayName)
     val options = previous.optJSONObject("options")?.let { JSONObject(it.toString()) } ?: JSONObject()
-    if (baseUrl.isNotEmpty()) options.put("baseURL", baseUrl) else options.remove("baseURL")
+    if (baseUrl.isNotEmpty()) options.put("baseURL", baseUrl)
     options.put("apiKey", apiKey)
     entry.put("options", options)
     val models = previous.optJSONObject("models")?.let { JSONObject(it.toString()) } ?: JSONObject()

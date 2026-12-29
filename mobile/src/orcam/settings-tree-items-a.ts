@@ -22,9 +22,7 @@ export const ORCAM_SETTINGS_ITEMS_A: readonly OrcamSettingsItem[] = [
       'confirm',
       'proxy',
       '代理',
-      'cli',
-      'terminal',
-      'shell'
+      'cli'
     ],
     route: '/orcam-settings/general'
   },
@@ -34,8 +32,8 @@ export const ORCAM_SETTINGS_ITEMS_A: readonly OrcamSettingsItem[] = [
     icon: 'appearance',
     titleZh: '外观',
     titleEn: 'Appearance',
-    descriptionZh: '浅色 / 深色、主题、语言（11 种）、用量显示、文件树与终端外观',
-    descriptionEn: 'Theme, language (11 locales), usage percentages, files and terminal look',
+    descriptionZh: '浅色 / 深色、主题、语言（11 种）、用量显示与文件树',
+    descriptionEn: 'Theme, language (11 locales), usage percentages and files',
     keywords: [
       'appearance',
       '外观',

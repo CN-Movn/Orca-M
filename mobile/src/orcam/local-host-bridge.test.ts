@@ -137,6 +137,25 @@ describe('LocalHostBridge agent auth', () => {
       keyHint: '••••1234'
     })
 
+    await bridge.saveAgentCredential(
+      'opencode',
+      'qa-custom',
+      'sk-qa-test-key-123',
+      'https://api.example.com/v1',
+      'QA custom',
+      'qa-model-test'
+    )
+    auth = await bridge.readAgentAuth()
+    expect(auth.agents.opencode?.credentials).toContainEqual({
+      providerId: 'qa-custom',
+      type: 'api',
+      keyHint: '••••-123',
+      name: 'QA custom',
+      baseUrl: 'https://api.example.com/v1',
+      defaultModel: 'qa-model-test',
+      custom: true
+    })
+
     const started = await bridge.startAgentLogin('antigravity')
     expect(started.phase).toBe('awaiting_browser')
     expect(started.url).toContain('accounts.google.com')
@@ -156,6 +175,51 @@ describe('LocalHostBridge agent auth', () => {
 })
 
 describe('LocalHostBridge with the native OrcaMLocalHost adapter', () => {
+  it('forwards custom OpenCode provider baseUrl, name and default model to the native writer', async () => {
+    const saveAgentCredential = vi.fn(async () => ({
+      agents: {
+        opencode: {
+          signedIn: true,
+          summary: 'qa-custom',
+          credentials: [
+            {
+              providerId: 'qa-custom',
+              type: 'api',
+              keyHint: '••••-123',
+              name: 'QA custom',
+              baseUrl: 'https://api.example.com/v1',
+              defaultModel: 'qa-model-test',
+              custom: true
+            }
+          ]
+        }
+      }
+    }))
+    const bridge = new LocalHostBridge(createNativeLocalHostAdapter({ saveAgentCredential }))
+    const auth = await bridge.saveAgentCredential(
+      'opencode',
+      'qa-custom',
+      'sk-qa-test-key-123',
+      'https://api.example.com/v1',
+      'QA custom',
+      'qa-model-test'
+    )
+    expect(saveAgentCredential).toHaveBeenCalledWith(
+      'opencode',
+      'qa-custom',
+      'sk-qa-test-key-123',
+      'https://api.example.com/v1',
+      'QA custom',
+      'qa-model-test'
+    )
+    expect(auth.agents.opencode?.credentials[0]).toMatchObject({
+      providerId: 'qa-custom',
+      name: 'QA custom',
+      baseUrl: 'https://api.example.com/v1',
+      defaultModel: 'qa-model-test'
+    })
+  })
+
   it('forwards the exact contract methods and subscribes to orcamLocalHostStateChanged', async () => {
     let nativeState: unknown = {
       phase: 'uninitialized',

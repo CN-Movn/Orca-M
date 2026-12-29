@@ -127,6 +127,14 @@ export function LocalOpenCodeConfigSheet(props: {
       Alert.alert(t('accounts.local.apiKey', 'API Key'), '请填写 API Key')
       return
     }
+    const effectiveBaseUrl = baseUrl.trim() || existing?.baseUrl?.trim() || ''
+    if (draft.custom && !effectiveBaseUrl) {
+      Alert.alert(
+        t('accounts.local.baseUrlRequired', '请填写 Base URL'),
+        t('accounts.local.baseUrlRequiredDetail', '自定义 Provider 需要 Base URL 才能调用模型')
+      )
+      return
+    }
     setSaving(true)
     try {
       setAuth(
@@ -134,7 +142,7 @@ export function LocalOpenCodeConfigSheet(props: {
           'opencode',
           providerId,
           apiKey.trim(),
-          draft.custom ? baseUrl.trim() : null,
+          draft.custom ? effectiveBaseUrl : null,
           draft.custom ? name.trim() || providerId : null,
           draft.custom ? defaultModel.trim() : null
         )
@@ -237,7 +245,7 @@ export function LocalOpenCodeConfigSheet(props: {
                 <TextField
                   value={baseUrl}
                   onChangeText={setBaseUrl}
-                  label="Base URL（可选）"
+                  label="Base URL"
                   placeholder="https://api.example.com/v1"
                   autoCapitalize="none"
                   autoCorrect={false}
