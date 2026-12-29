@@ -110,6 +110,13 @@ function copyLauncherResources(projectRoot, moduleDir) {
     fs.mkdirSync(destinationDir, { recursive: true })
     fs.copyFileSync(entry.source, path.join(destinationDir, entry.resourceName))
   }
+  // Prefer the approved monochrome vector over Expo's density-specific notification PNGs.
+  const icons = path.join(resRoot, 'drawable-anydpi-v24')
+  fs.mkdirSync(icons, { recursive: true })
+  fs.copyFileSync(
+    path.join(resRoot, 'drawable', 'ic_notification.xml'),
+    path.join(icons, 'notification_icon.xml')
+  )
   return entries
 }
 

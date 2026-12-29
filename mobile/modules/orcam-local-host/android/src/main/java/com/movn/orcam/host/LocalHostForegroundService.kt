@@ -111,7 +111,10 @@ class LocalHostForegroundService : Service() {
       }
     val builder =
       NotificationCompat.Builder(this, NotificationChannels.LOCAL_HOST_CHANNEL_ID)
-        .setSmallIcon(android.R.drawable.stat_notify_sync)
+        .setSmallIcon(
+          resources.getIdentifier("notification_icon", "drawable", packageName)
+            .takeIf { it != 0 } ?: android.R.drawable.stat_notify_sync
+        )
         .setGroup("orcam_local_service_group")
         .setContentTitle(if (zh) "Orca-M 本机引擎" else "Orca-M Local Engine")
         .setContentText(text)
