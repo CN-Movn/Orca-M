@@ -245,54 +245,55 @@ export function LocalAgentsScreen() {
         </SettingsNote>
       ) : null}
 
-      {snapshot === null && host.state === 'connected' ? (
+      {snapshot === null && !error && host.state === 'connected' ? (
         <ActivityIndicator color={colors.textSecondary} />
       ) : null}
-      {installedRows.map((row) => (
-        <InstalledAgentCard
-          key={row.id}
-          row={row}
-          account={
-            auth[row.id]?.signedIn
-              ? auth[row.id]?.summary || '已配置'
-              : auth[row.id]
-                ? '未登录'
-                : '账户管理'
-          }
-          onUninstall={() =>
-            Alert.alert('卸载 ' + row.name + '？', '将保留账户和会话。', [
-              { text: '取消', style: 'cancel' },
-              {
-                text: '卸载',
-                style: 'destructive',
-                onPress: async () => {
-                  const id = row.id
-                  if (!isOrcamInstallableAgent(id)) {
-                    return
-                  }
-                  try {
-                    await getLocalHostBridge().uninstallAgentBinary(id)
-                    const fallback = installedRows.find((other) => other.id !== id)
-                    if (row.isDefault) {
-                      await hostSettings.update({ defaultTuiAgent: fallback?.id ?? null })
+      {snapshot !== null &&
+        installedRows.map((row) => (
+          <InstalledAgentCard
+            key={row.id}
+            row={row}
+            account={
+              auth[row.id]?.signedIn
+                ? auth[row.id]?.summary || '已配置'
+                : auth[row.id]
+                  ? '未登录'
+                  : '账户管理'
+            }
+            onUninstall={() =>
+              Alert.alert('卸载 ' + row.name + '？', '将保留账户和会话。', [
+                { text: '取消', style: 'cancel' },
+                {
+                  text: '卸载',
+                  style: 'destructive',
+                  onPress: async () => {
+                    const id = row.id
+                    if (!isOrcamInstallableAgent(id)) {
+                      return
                     }
-                    await loadOrcad(true)
-                  } catch {
-                    setError('卸载失败，请重试')
+                    try {
+                      await getLocalHostBridge().uninstallAgentBinary(id)
+                      const fallback = installedRows.find((other) => other.id !== id)
+                      if (row.isDefault) {
+                        await hostSettings.update({ defaultTuiAgent: fallback?.id ?? null })
+                      }
+                      await loadOrcad(true)
+                    } catch {
+                      setError('卸载失败，请重试')
+                    }
                   }
                 }
-              }
-            ])
-          }
-          pendingDefault={pendingDefault === row.id}
-          pendingUpdate={pendingUpdate === row.id}
-          onSelect={() => void selectDefault(row)}
-          onUpdate={() => void updateAgent(row)}
-          onAccounts={() => router.push(row.accountPath as `/orcam-accounts?hostId=${string}`)}
-        />
-      ))}
+              ])
+            }
+            pendingDefault={pendingDefault === row.id}
+            pendingUpdate={pendingUpdate === row.id}
+            onSelect={() => void selectDefault(row)}
+            onUpdate={() => void updateAgent(row)}
+            onAccounts={() => router.push(row.accountPath as `/orcam-accounts?hostId=${string}`)}
+          />
+        ))}
 
-      {installableRows.length > 0 && (
+      {snapshot !== null && installableRows.length > 0 && (
         <SettingsSection
           title={t('orcam.agents.installableHeading', '可安装的智能体')}
           separatorInset={LIST_LEADING_INSET}

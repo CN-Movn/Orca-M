@@ -408,6 +408,33 @@ describe('LocalAutoConnector', () => {
     connector.stop()
   })
 
+  it('rebinds a stale local host profile on cold start instead of keeping the old endpoint', async () => {
+    const h = createHarness()
+    const stale = localHostProfileFromPairing(
+      pairing({
+        endpoint: 'ws://127.0.0.1:65535',
+        deviceToken: 'stale-token',
+        runtimeId: 'runtime-old'
+      }),
+      123
+    )
+    h.setCatalog([toEntry(stale)])
+    const connector = new LocalAutoConnector(h.deps)
+    await connector.start()
+    await flush()
+
+    expect(h.saved).toHaveLength(1)
+    expect(h.connected).toHaveLength(1)
+    expect(h.connected[0]?.reason).toBe('pairing-updated')
+    expect(h.connected[0]?.host.endpoint).toBe('ws://127.0.0.1:6768')
+    expect(connector.getSnapshot()).toMatchObject({
+      status: 'connecting',
+      hostSynced: true,
+      pairing: pairing()
+    })
+    connector.stop()
+  })
+
   it('treats a ready state without pairing info as a retryable error and ignores late events after stop', async () => {
     const h = createHarness()
     h.setEnsureImpl(async () => ({ ...readyState(pairing()), pairing: null }))
