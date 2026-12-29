@@ -4,8 +4,6 @@ export const ORCAM_LOCAL_HOST_MODULE_NAME = 'OrcaMLocalHost'
 export const ORCAM_LOCAL_HOST_STATE_CHANGED_EVENT = 'orcamLocalHostStateChanged'
 export const ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT = 'orcamLocalHostCliInstallProgress'
 export const ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT = '/sdcard/Download'
-/** @deprecated use ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT */
-export const ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_DIR = ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT
 
 export type OrcaMLocalHostPhase =
   | 'uninitialized'
@@ -15,14 +13,7 @@ export type OrcaMLocalHostPhase =
   | 'stopping'
   | 'error'
 
-export type OrcaMLocalHostAgentId =
-  | 'opencode'
-  | 'codex'
-  | 'antigravity'
-  | 'claude'
-  | 'gemini'
-  | 'copilot'
-  | 'cline'
+export type OrcaMLocalHostAgentId = 'opencode' | 'codex' | 'antigravity'
 
 export type OrcaMLocalHostPairing = {
   endpoint: string
@@ -235,16 +226,6 @@ export type OrcaMLocalHostModule = {
     listener: (event: unknown) => void
   ): OrcaMLocalHostEventSubscription
 }
-
-export const ORCAM_LOCAL_HOST_AGENT_IDS: readonly OrcaMLocalHostAgentId[] = [
-  'opencode',
-  'codex',
-  'antigravity',
-  'claude',
-  'gemini',
-  'copilot',
-  'cline'
-]
 
 /** Null on non-Android platforms or in a binary built before the module existed. */
 export const OrcaMLocalHost = requireOptionalNativeModule<OrcaMLocalHostModule>(

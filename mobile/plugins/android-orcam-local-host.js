@@ -102,7 +102,7 @@ function copyLauncherResources(projectRoot, moduleDir) {
   const resRoot = path.join(projectRoot, 'android', 'app', 'src', 'main', 'res')
   const entries = launcherResourceEntries(moduleDir)
   if (entries.length === 0) {
-    throw new Error('android-orcam-local-host: no legacy Orca-M launcher resources found')
+    throw new Error('android-orcam-local-host: no Orca-M launcher resources found')
   }
   pruneGeneratedExpoLauncherResources(resRoot, entries)
   for (const entry of entries) {

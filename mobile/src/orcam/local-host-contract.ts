@@ -6,8 +6,6 @@ export const ORCAM_LOCAL_HOST_STATE_EVENT = 'orcamLocalHostStateChanged'
 export const ORCAM_LOCAL_HOST_STATE_CHANGED_EVENT = ORCAM_LOCAL_HOST_STATE_EVENT
 export const ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT = 'orcamLocalHostCliInstallProgress'
 export const ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT = '/sdcard/Download'
-/** @deprecated use ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT */
-export const ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_DIR = ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT
 
 export type LocalHostEnv = Record<string, string | undefined>
 

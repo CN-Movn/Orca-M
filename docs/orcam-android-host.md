@@ -1,7 +1,7 @@
 # Orca-M Android 本地宿主契约（`r2-host-payload`）
 
 本模块是 Android 端最薄的本地宿主底座：Debian 12 Bookworm glibc PRoot 运行时、`orcad`
-生命周期监管、三大 Agent CLI 二进制薄安装器，以及原版 MCode 启动图标资源。**所有 agent
+生命周期监管、三大 Agent CLI 二进制薄安装器，以及Orca-M 掠影启动图标资源。**所有 agent
 安装状态、登录态、账号和能力判断均以 `orcad` 原生 `preflight.installedAgents` /
 `agentCliUpdate` / provider accounts 为唯一真相源**，宿主不维护第二套状态。
 
@@ -91,7 +91,7 @@ CLI 安装错误码：`agent_unknown`、`rootfs_not_ready`、`agent_install_fail
   最终 APK 的 `lib/<abi>/`。`orcam-proot-payload.json` 记录每个文件的 size / SHA-256 / ELF
   machine；入口 `ProotPayloadTest` 校验 ELF 魔数、位宽、字节序、架构与 SHA-256。`loader32`
   为 32 位辅助 loader（arm64 的 ELF machine 40 / x86_64 的 3），主 proot 为 183 / 62。
-- `mobile/assets/orcam-launcher/` 无损复制旧版 MCode 全部 22 个图标资源；`app.json` 配置
+- `mobile/assets/orcam-launcher/` 包含掠影方案的全部 22 个图标资源；`app.json` 配置
   `name = Orca-M`、`android.package = com.movn.orcam`、Android `icon` 与 `adaptiveIcon`
   （前景、`#FFFFFF` 背景、monochrome）。配置插件在 prebuild 时再次把原始 mipmap/drawable/adaptive
   XML 写入 `android/app/src/main/res/`，保留 v33 `<monochrome>` 矢量。

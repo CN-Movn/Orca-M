@@ -314,7 +314,6 @@ export default function RootLayout() {
                     <Stack.Screen name="pair" options={{ headerShown: false }} />
                     <Stack.Screen name="pair-confirm" options={{ headerShown: false }} />
                     <Stack.Screen name="orcam-local-setup" options={{ headerShown: false }} />
-                    <Stack.Screen name="orcam-local-agents" options={{ headerShown: false }} />
                     <Stack.Screen name="orcam-agents" options={{ headerShown: false }} />
                     <Stack.Screen name="orcam-accounts" options={{ headerShown: false }} />
                     <Stack.Screen name="orcam-skills" options={{ headerShown: false }} />

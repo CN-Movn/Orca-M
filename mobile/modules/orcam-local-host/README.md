@@ -37,9 +37,9 @@ compatibility and are always `null`.
    sets `useLegacyPackaging = true` so Android extracts them into `applicationInfo.nativeLibraryDir`,
    and validates the manifest at prebuild. A fallback lookup also checks
    `<filesDir>/orcam-local-host/proot/`.
-2. **Launcher assets**: `mobile/assets/orcam-launcher/` holds the lossless legacy MCode icon set
+2. **Launcher assets**: `mobile/assets/orcam-launcher/` holds the Orca-M Swoop icon set
    (all mipmap densities + round icons, `drawable-*dpi/mcode_icon_fg.png`, white `#FFFFFF` background
-   vector, monochrome `#111317` / `#68717E` / `#949DAA` vector, notification vector and v26/v33
+   vector, monochrome `#111317` vector, notification vector and v26/v33
    adaptive XML). `mobile/app.json` configures `Orca-M` (`com.movn.orcam`) with the original launcher
    icon, `#FFFFFF` adaptive background and monochrome icon; the config plugin copies the original
    resources into `android/app/src/main/res/` so v33 `<monochrome>` is preserved byte-for-byte.
