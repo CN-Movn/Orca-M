@@ -462,7 +462,14 @@ function InstallRow({ row, ready }: { row: OrcamAgentRow; ready: boolean }) {
         extracting: t('orcam.agents.extract', 'Extracting'),
         activating: t('orcam.agents.configure', 'Configuring'),
         installed: undefined,
-        failed: item.errorMessage ?? t('orcam.agents.failed', 'Installation failed'),
+        failed:
+          item.errorMessage === 'insufficient_storage'
+            ? t('orcam.agents.noSpace', 'Free up storage and try again.')
+            : item.errorMessage === 'checksum_failed'
+              ? t('orcam.agents.checksumFailed', 'Download verification failed. Try again.')
+              : item.errorMessage === 'download_timeout'
+                ? t('orcam.agents.downloadTimeout', 'Download timed out. Check your connection.')
+                : t('orcam.agents.failed', 'Installation failed'),
         cancelled: undefined
       }[item.status]
     : undefined
