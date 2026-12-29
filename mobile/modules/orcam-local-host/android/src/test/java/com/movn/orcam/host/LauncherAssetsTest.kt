@@ -26,32 +26,32 @@ class LauncherAssetsTest {
   }
 
   @Test
-  fun `original legacy mcode launcher assets are copied losslessly`() {
+  fun `Orca-M swoop launcher assets match the approved artwork`() {
     val launcherDir = File(mobileDir(), "assets/orcam-launcher")
     val expectedSha256 =
       mapOf(
-        "drawable-hdpi__mcode_icon_fg.png" to "a080b7dfd8e2089516f84aad7fa5fedb1edc5e1eaba4b0a21182254af89dfc92",
-        "drawable-mdpi__mcode_icon_fg.png" to "a76a5a39856d8f3cbec2e31ac42cc8ee091ad8bd682d6de8c22514a3be953cbe",
-        "drawable-xhdpi__mcode_icon_fg.png" to "b7c108cb745fbacec09fad8074588ac52c6f9f12578469a0e418ead01593e53a",
-        "drawable-xxhdpi__mcode_icon_fg.png" to "a4341ceee336542b6954579524c567a648ad65603e89714f9263f9f72e47bf60",
-        "drawable-xxxhdpi__mcode_icon_fg.png" to "5cfcf64ac489d83a7f571cba5c06bfe6a6ced8e2b493feaa07b7d360bb92bd36",
-        "drawable__ic_notification.xml" to "24b49907a40fabb538c3f8decf4cefa7003f1ef0c4fb0311600e8214d76f84ae",
+        "drawable-hdpi__mcode_icon_fg.png" to "3e793a5090f6758629b075ae437128097dad34b88ace2ab5d750727f9a6ceeeb",
+        "drawable-mdpi__mcode_icon_fg.png" to "270a0ed4489091dd23d7b4f336b480edf9af37ce10e2ff496fa702114a016278",
+        "drawable-xhdpi__mcode_icon_fg.png" to "61d7564d9e5dabfa0b2c0381a439cf20f0802a941c437d3bf4d81edcc0cb6ea4",
+        "drawable-xxhdpi__mcode_icon_fg.png" to "fdac8664d50ddced2fe2d7446805a552a942f2fd935fbc07eb077db83722928c",
+        "drawable-xxxhdpi__mcode_icon_fg.png" to "10f1851554f596be9e5bce588a8cc962292c39a32bb0d0a6ece34ff9f9de0fbd",
+        "drawable__ic_notification.xml" to "25fe051d827e6a6a8179cb10ee7ec8dd62b9be596143d95e6367fca1bdf3ca79",
         "drawable__mcode_icon_bg.xml" to "cabe8b4da7b32ceb36d06cccd8ca8cbf323045752f811670934d6192280d66f1",
-        "drawable__mcode_icon_mono.xml" to "712c185ea045fb9c67a6d4c5c979be3a737c2d7b1f667adce0a7cd8328c2c4e9",
+        "drawable__mcode_icon_mono.xml" to "214c67fe9f701ca21b2d1cab84b0b41c56574fa94330269bcbff705f2e4620a5",
         "mipmap-anydpi-v26__ic_launcher.xml" to "081f2572795d2ad0629fd683b9473860dfb0cf4934f1fde94d0ebcaeeb46d690",
         "mipmap-anydpi-v26__ic_launcher_round.xml" to "081f2572795d2ad0629fd683b9473860dfb0cf4934f1fde94d0ebcaeeb46d690",
         "mipmap-anydpi-v33__ic_launcher.xml" to "581a2239a3c50f14af55783ffdb95631499fe9241e8d07988b226d4ec8ffe386",
         "mipmap-anydpi-v33__ic_launcher_round.xml" to "581a2239a3c50f14af55783ffdb95631499fe9241e8d07988b226d4ec8ffe386",
-        "mipmap-hdpi__ic_launcher.png" to "a2f31fc816de9423a0d8c0145cc5707b3b8174241ce3e7f145c746305421dca9",
-        "mipmap-hdpi__ic_launcher_round.png" to "d8a2856ed90741072cd591e5e3d8555c6d79f5cd645d5a4f173434f4053024d5",
-        "mipmap-mdpi__ic_launcher.png" to "a49e562dd3789f16517adf7f562deecf361c32c788b2e2d756640bce8fb87353",
-        "mipmap-mdpi__ic_launcher_round.png" to "81aa7bab1757370065e0dd236b775f238f0bb2278643bb776ba9c1b2145fda58",
-        "mipmap-xhdpi__ic_launcher.png" to "ea264ad2012af6fdde08e44696c0517b54d3083c6dd9482367db6c86f475155b",
-        "mipmap-xhdpi__ic_launcher_round.png" to "ce46a033dbab567d8dc0c3c4408d4fac3710e2adebcc17eb52a42b8c482b2c30",
-        "mipmap-xxhdpi__ic_launcher.png" to "446a5b402173be83f88aa33e243a583363818c335a826a98b35cbe1beee33b62",
-        "mipmap-xxhdpi__ic_launcher_round.png" to "e284ef8fd994c826fb990ed669c2284a20059455f447fba18c2ceb49150cd3ea",
-        "mipmap-xxxhdpi__ic_launcher.png" to "378638b643cd5e2e1bc3947d6a916d77f619a3f09f9d2c73e4fde8df373626cc",
-        "mipmap-xxxhdpi__ic_launcher_round.png" to "02ea73f3d21fe6fceb2994fc8e35878c77c24b39be2a9e328cf276bb75c22215",
+        "mipmap-hdpi__ic_launcher.png" to "a565025576ddb4ea2aadcb769df4b1094f0ee7c21e7fac12bbae2ef0fa80b190",
+        "mipmap-hdpi__ic_launcher_round.png" to "ef672d8130bf160b5460357360e804c481f7f45ccbeb1ee4b1a0ccce81f849ac",
+        "mipmap-mdpi__ic_launcher.png" to "fd418abaef8b833328cc39dccca5d563a9a0b0b446721e028a10d88365ffd9e6",
+        "mipmap-mdpi__ic_launcher_round.png" to "e8c089ccdd245b1aa4d80e0d6fed3a26193bcd1efd877cb473337fbf3939807a",
+        "mipmap-xhdpi__ic_launcher.png" to "6ef6a5780b410949745ce608671819be87fcdf51e5116dedd8d214ca17220f54",
+        "mipmap-xhdpi__ic_launcher_round.png" to "e6615aabe6e068797f4af5c689a48191b4a572acc964d92dd87cdf8044514b49",
+        "mipmap-xxhdpi__ic_launcher.png" to "36c27ce0c164bf02c51dd964e6b2fa8a7dbda042d5dd8b76115ed46fcf5168a7",
+        "mipmap-xxhdpi__ic_launcher_round.png" to "6790b873b0adf843ec49881b57d93a233a84f06590ae42e258471bd62f82eded",
+        "mipmap-xxxhdpi__ic_launcher.png" to "b1ccc9297344d71750e18a00a38d6e094459f67fa70af4350253b1fe26e08140",
+        "mipmap-xxxhdpi__ic_launcher_round.png" to "f020d9c7fd1ac0add6139869896d144f186a4f44d52bdac725e4f38078fc001c",
       )
     for ((name, expected) in expectedSha256) {
       val file = File(launcherDir, name)
@@ -67,8 +67,6 @@ class LauncherAssetsTest {
     assertTrue(File(launcherDir, "drawable__mcode_icon_bg.xml").readText().contains("#FFFFFFFF"))
     val mono = File(launcherDir, "drawable__mcode_icon_mono.xml").readText()
     assertTrue(mono.contains("#FF111317"))
-    assertTrue(mono.contains("#FF68717E"))
-    assertTrue(mono.contains("#FF949DAA"))
     assertTrue(File(launcherDir, "mipmap-anydpi-v33__ic_launcher.xml").readText().contains("<monochrome"))
     assertTrue(File(launcherDir, "drawable__ic_notification.xml").isFile)
   }
