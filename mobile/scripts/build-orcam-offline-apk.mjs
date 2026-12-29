@@ -202,9 +202,12 @@ allprojects { project ->
             project.plugins.withId(pluginId) {
                 project.androidComponents.finalizeDsl { dsl ->
                     if (pluginId == 'com.android.application' || dsl.externalNativeBuild.cmake.path) {
-                        dsl.externalNativeBuild.cmake.buildStagingDirectory =
-                            new File(System.getenv('ORCAM_CMAKE_ROOT'), Integer.toHexString(project.path.hashCode()))
-                        dsl.defaultConfig.externalNativeBuild.cmake.arguments.add('-DCMAKE_OBJECT_PATH_MAX=240')
+                        def dir = pluginId == 'com.android.application' ? 'a' : Integer.toHexString(project.path.hashCode())
+                        dsl.externalNativeBuild.cmake.buildStagingDirectory = new File(System.getenv('ORCAM_CMAKE_ROOT'), dir)
+                        dsl.defaultConfig.externalNativeBuild.cmake.arguments.addAll([
+                            '-DCMAKE_OBJECT_PATH_MAX=240', '-DCMAKE_JOB_POOLS=limited=2',
+                            '-DCMAKE_JOB_POOL_COMPILE=limited', '-DCMAKE_JOB_POOL_LINK=limited'
+                        ])
                     }
                 }
             }
@@ -270,7 +273,7 @@ async function main() {
       TEMP: tempRoot,
       TMP: tempRoot,
       ORCA_BACKGROUND_LAUNCH: '1',
-      ORCAM_CMAKE_ROOT: process.platform === 'win32' ? join(tempRoot, 'cx') : '',
+      ORCAM_CMAKE_ROOT: process.platform === 'win32' ? tempRoot : '',
       ORCAM_OFFLINE_ASSETS_DIR: assetsDir,
       ORCAM_OFFLINE_ABI: options.abi
     }
