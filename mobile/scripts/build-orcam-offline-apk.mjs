@@ -196,6 +196,20 @@ function prepareAssets({ abi, config, bundleDir, orcadManifestPath, assetsDir })
 function writeInitScript(path) {
   const contents = `
 allprojects { project ->
+    // Keep Windows Ninja object paths below MAX_PATH, including autolinked codegen sources.
+    if (System.getenv('ORCAM_CMAKE_ROOT')) {
+        ['com.android.application', 'com.android.library'].each { pluginId ->
+            project.plugins.withId(pluginId) {
+                project.androidComponents.finalizeDsl { dsl ->
+                    if (pluginId == 'com.android.application' || dsl.externalNativeBuild.cmake.path) {
+                        dsl.externalNativeBuild.cmake.buildStagingDirectory =
+                            new File(System.getenv('ORCAM_CMAKE_ROOT'), Integer.toHexString(project.path.hashCode()))
+                        dsl.defaultConfig.externalNativeBuild.cmake.arguments.add('-DCMAKE_OBJECT_PATH_MAX=240')
+                    }
+                }
+            }
+        }
+    }
     project.plugins.withId('com.android.application') {
         def offlineAssetsDir = System.getenv('ORCAM_OFFLINE_ASSETS_DIR')
         if (offlineAssetsDir) {
@@ -256,6 +270,7 @@ async function main() {
       TEMP: tempRoot,
       TMP: tempRoot,
       ORCA_BACKGROUND_LAUNCH: '1',
+      ORCAM_CMAKE_ROOT: process.platform === 'win32' ? join(tempRoot, 'cx') : '',
       ORCAM_OFFLINE_ASSETS_DIR: assetsDir,
       ORCAM_OFFLINE_ABI: options.abi
     }
