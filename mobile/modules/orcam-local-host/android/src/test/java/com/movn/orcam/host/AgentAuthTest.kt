@@ -61,6 +61,9 @@ class AgentAuthTest {
 
       AgentAuthStore.logout(rootfs, LocalHostAgentId.OPENCODE)
       assertEquals(0, JSONObject(authFile.readText()).length())
+      val loggedOut = AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>
+      val opencodeLoggedOut = loggedOut["opencode"] as Map<*, *>
+      assertFalse(opencodeLoggedOut["signedIn"] as Boolean)
     } finally {
       rootfs.deleteRecursively()
     }
@@ -87,6 +90,57 @@ class AgentAuthTest {
       assertEquals("always-proceed", settings.getString("toolPermission"))
       val after = (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["antigravity"] as Map<*, *>
       assertFalse(after["signedIn"] as Boolean)
+    } finally {
+      rootfs.deleteRecursively()
+    }
+  }
+
+  @Test
+  fun `antigravity unified token drives signed in state and logout clears every token slot`() {
+    val rootfs = rootfs("orcam-auth-agy-unified-")
+    try {
+      val unified = File(rootfs, AgentAuthStore.ANTIGRAVITY_UNIFIED_TOKEN)
+      val session = File(rootfs, AgentAuthStore.ANTIGRAVITY_UNIFIED_SESSION)
+      val legacy = File(rootfs, AgentAuthStore.ANTIGRAVITY_TOKEN)
+      unified.parentFile.mkdirs()
+      unified.writeText(
+        """{"token":{"access_token":"secret","refresh_token":"refresh"},"auth_method":"consumer","unified":true,"id_token_email":"unified@example.com"}""",
+      )
+      session.writeText("1")
+      legacy.writeText("""{"email":"legacy@example.com","access_token":"old"}""")
+      val state = AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>
+      val agy = state["antigravity"] as Map<*, *>
+      assertTrue(agy["signedIn"] as Boolean)
+      assertEquals("unified@example.com", agy["summary"])
+      assertTrue(AgentAuthStore.hasAntigravityToken(rootfs))
+
+      AgentAuthStore.logout(rootfs, LocalHostAgentId.ANTIGRAVITY)
+      assertFalse(unified.exists())
+      assertFalse(session.exists())
+      assertFalse(legacy.exists())
+      val after = (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["antigravity"] as Map<*, *>
+      assertFalse(after["signedIn"] as Boolean)
+    } finally {
+      rootfs.deleteRecursively()
+    }
+  }
+
+  @Test
+  fun `antigravity settings repair preserves existing trusted workspaces`() {
+    val rootfs = rootfs("orcam-auth-agy-settings-")
+    try {
+      val settingsFile = File(rootfs, AgentAuthStore.ANTIGRAVITY_SETTINGS)
+      settingsFile.parentFile.mkdirs()
+      settingsFile.writeText("""{"trustedWorkspaces":["/sdcard/Download"],"custom":true}""")
+      AgentAuthStore.repairAntigravitySettings(rootfs)
+      val json = JSONObject(settingsFile.readText())
+      assertEquals("never", json.getString("altScreenMode"))
+      assertEquals("always-proceed", json.getString("toolPermission"))
+      assertTrue(json.getBoolean("custom"))
+      val trusted = json.getJSONArray("trustedWorkspaces")
+      val values = (0 until trusted.length()).map { trusted.getString(it) }
+      assertTrue(values.contains("/sdcard/Download"))
+      assertTrue(values.contains("/workspace"))
     } finally {
       rootfs.deleteRecursively()
     }

@@ -97,8 +97,16 @@ export function createNativeLocalHostAdapter(module: NativeModuleLike): LocalHos
     listPhoneDirectories: (path) => call('listPhoneDirectories', path),
     createPhoneDirectory: (parentPath, name) => call('createPhoneDirectory', parentPath, name),
     readAgentAuth: () => call('readAgentAuth'),
-    saveAgentCredential: (agentId, providerId, apiKey, baseUrl) =>
-      call('saveAgentCredential', agentId, providerId, apiKey, baseUrl ?? ''),
+    saveAgentCredential: (agentId, providerId, apiKey, baseUrl, name, defaultModel) =>
+      call(
+        'saveAgentCredential',
+        agentId,
+        providerId,
+        apiKey,
+        baseUrl ?? '',
+        name ?? '',
+        defaultModel ?? ''
+      ),
     clearAgentCredential: (agentId, providerId) =>
       call('clearAgentCredential', agentId, providerId),
     logoutAgent: (agentId) => call('logoutAgent', agentId),
@@ -313,13 +321,22 @@ export class LocalHostBridge {
     agentId: LocalAgentId,
     providerId: string,
     apiKey: string,
-    baseUrl?: string | null
+    baseUrl?: string | null,
+    name?: string | null,
+    defaultModel?: string | null
   ): Promise<LocalAgentAuthSnapshot> {
     if (!this.adapter.saveAgentCredential) {
       throw new Error('Agent credential storage is unavailable')
     }
     return normalizeLocalAgentAuthSnapshot(
-      await this.adapter.saveAgentCredential(agentId, providerId, apiKey, baseUrl ?? null)
+      await this.adapter.saveAgentCredential(
+        agentId,
+        providerId,
+        apiKey,
+        baseUrl ?? null,
+        name ?? null,
+        defaultModel ?? null
+      )
     )
   }
 

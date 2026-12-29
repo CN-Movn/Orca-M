@@ -61,8 +61,6 @@ import { errorMessage } from '../../../src/shared/errors/error-message'
 import { useThemedStyles } from '../theme/themed-styles'
 import { ManageOnDesktopHint, useAccountsScreenSignIn } from './sign-in/use-accounts-screen-sign-in'
 import { triggerError } from '../platform/haptics/haptics'
-import { ORCAM_LOCAL_HOST_ID } from '../orcam/local-mode-config'
-import { LocalAntigravityAuthPanel, LocalOpenCodeAuthPanel } from './local-agent-auth-panels'
 
 type AccountsNotice = { title: string; message: string }
 
@@ -75,7 +73,6 @@ export function MobileAccountsScreen() {
   const insets = useSafeAreaInsets()
   const { hostId, agent: agentParam } = useLocalSearchParams<{ hostId: string; agent?: string }>()
   const focusedAgent = typeof agentParam === 'string' ? agentParam : undefined
-  const isLocalHost = hostId === ORCAM_LOCAL_HOST_ID
   const scrollRef = useRef<ScrollViewInstance>(null)
   const sectionY = useRef<number | null>(null)
   const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -133,9 +130,7 @@ export function MobileAccountsScreen() {
     lastConnectedAt: connectionInputs.lastConnectedAt
   })
   const { snapshot, live, refreshing, acceptSnapshot } = accounts
-  const [providerAccountsReload, setProviderAccountsReload] = useState(0)
   const refresh = useCallback(async () => {
-    setProviderAccountsReload((value) => value + 1)
     await accounts.refresh()
   }, [accounts.refresh])
   const error = accounts.error ?? hostError
@@ -417,20 +412,6 @@ export function MobileAccountsScreen() {
               />
             ) : null}
             {renderProviderSection('codex')}
-            {isLocalHost ? (
-              <>
-                <LocalOpenCodeAuthPanel
-                  reloadKey={providerAccountsReload}
-                  highlighted={focusedAgent === 'opencode'}
-                  onLayout={registerSection('opencode')}
-                />
-                <LocalAntigravityAuthPanel
-                  reloadKey={providerAccountsReload}
-                  highlighted={focusedAgent === 'antigravity'}
-                  onLayout={registerSection('antigravity')}
-                />
-              </>
-            ) : null}
             {signIn.supported ? null : <ManageOnDesktopHint />}
           </>
         )}

@@ -25,6 +25,10 @@ export type LocalAgentAuthCredential = {
   providerId: string
   type: string
   keyHint: string
+  name?: string | null
+  baseUrl?: string | null
+  defaultModel?: string | null
+  custom?: boolean
 }
 
 export type LocalAgentAuthState = {
@@ -208,7 +212,9 @@ export type LocalHostNativeAdapter = {
     agentId: LocalAgentId,
     providerId: string,
     apiKey: string,
-    baseUrl?: string | null
+    baseUrl?: string | null,
+    name?: string | null,
+    defaultModel?: string | null
   ): Promise<unknown> | unknown
   clearAgentCredential?(agentId: LocalAgentId, providerId: string): Promise<unknown> | unknown
   logoutAgent?(agentId: LocalAgentId): Promise<unknown> | unknown
@@ -396,7 +402,15 @@ export function normalizeLocalAgentAuthSnapshot(raw: unknown): LocalAgentAuthSna
             {
               providerId: entry.providerId,
               type: typeof entry.type === 'string' ? entry.type : 'api',
-              keyHint: typeof entry.keyHint === 'string' ? entry.keyHint : ''
+              keyHint: typeof entry.keyHint === 'string' ? entry.keyHint : '',
+              ...(typeof entry.name === 'string' && entry.name ? { name: entry.name } : {}),
+              ...(typeof entry.baseUrl === 'string' && entry.baseUrl
+                ? { baseUrl: entry.baseUrl }
+                : {}),
+              ...(typeof entry.defaultModel === 'string' && entry.defaultModel
+                ? { defaultModel: entry.defaultModel }
+                : {}),
+              ...(entry.custom === true ? { custom: true } : {})
             }
           ]
         })

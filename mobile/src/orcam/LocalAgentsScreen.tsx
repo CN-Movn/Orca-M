@@ -46,6 +46,10 @@ import { readOrcamInstalledAgents } from './orcam-rpc'
 import { InstalledAgentCard } from './LocalAgentCard'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { orcaMIconButton } from './ui/orcam-icon-adapter'
+import { LocalOpenCodeConfigSheet } from '../accounts/LocalOpenCodeConfigSheet'
+import { LocalAntigravityLoginSheet } from '../accounts/LocalAntigravityLoginSheet'
+import { AntigravityCardAuth, CodexCardAuth, OpenCodeCardAuth } from './LocalAgentAuthSections'
+import { useLocalCodexAccount } from './use-local-codex-account'
 
 const RefreshIcon = orcaMIconButton('refresh')
 
@@ -66,11 +70,28 @@ export function LocalAgentsScreen() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const completed = useInstalledRevision()
-  const [auth, setAuth] = useState<Record<string, { summary: string | null; signedIn: boolean }>>(
-    {}
-  )
+  const [auth, setAuth] = useState<
+    Record<string, import('./local-host-contract').LocalAgentAuthState>
+  >({})
   const [pendingDefault, setPendingDefault] = useState<string | null>(null)
   const [pendingUpdate, setPendingUpdate] = useState<string | null>(null)
+  const [openCodeConfigVisible, setOpenCodeConfigVisible] = useState(false)
+  const [antigravityLoginVisible, setAntigravityLoginVisible] = useState(false)
+
+  const reloadAuth = useCallback(async () => {
+    try {
+      const value = await getLocalHostBridge().readAgentAuth()
+      setAuth(value.agents)
+    } catch {
+      setAuth({})
+    }
+  }, [])
+
+  const codex = useLocalCodexAccount({
+    fallbackSignedIn: auth.codex?.signedIn,
+    fallbackSummary: auth.codex?.summary ?? null,
+    onChanged: () => void reloadAuth()
+  })
 
   const loadOrcad = useCallback(
     async (refreshPath: boolean) => {
@@ -114,6 +135,7 @@ export function LocalAgentsScreen() {
       await Promise.all([
         loadOrcad(true),
         hostSettings.reload(),
+        reloadAuth(),
         getLocalHostBridge()
           .refreshAgents()
           .catch(() => undefined)
@@ -121,17 +143,14 @@ export function LocalAgentsScreen() {
     } finally {
       setLoading(false)
     }
-  }, [hostSettings, loadOrcad, loading])
+  }, [hostSettings, loadOrcad, loading, reloadAuth])
 
   useFocusEffect(
     useCallback(() => {
       void loadOrcad(false)
-      void getLocalHostBridge()
-        .readAgentAuth()
-        .then((value) => setAuth(value.agents))
-        .catch(() => setAuth({}))
+      void reloadAuth()
       return undefined
-    }, [loadOrcad, completed])
+    }, [loadOrcad, completed, reloadAuth])
   )
 
   const updates = useMemo<OrcamOrcadUpdate[]>(
@@ -253,13 +272,6 @@ export function LocalAgentsScreen() {
           <InstalledAgentCard
             key={row.id}
             row={row}
-            account={
-              auth[row.id]?.signedIn
-                ? auth[row.id]?.summary || '已配置'
-                : auth[row.id]
-                  ? '未登录'
-                  : '账户管理'
-            }
             onUninstall={() =>
               Alert.alert('卸载 ' + row.name + '？', '将保留账户和会话。', [
                 { text: '取消', style: 'cancel' },
@@ -289,8 +301,22 @@ export function LocalAgentsScreen() {
             pendingUpdate={pendingUpdate === row.id}
             onSelect={() => void selectDefault(row)}
             onUpdate={() => void updateAgent(row)}
-            onAccounts={() => router.push(row.accountPath as `/orcam-accounts?hostId=${string}`)}
-          />
+          >
+            {row.id === 'opencode' ? (
+              <OpenCodeCardAuth
+                state={auth.opencode}
+                onConfigure={() => setOpenCodeConfigVisible(true)}
+              />
+            ) : null}
+            {row.id === 'codex' ? <CodexCardAuth codex={codex} /> : null}
+            {row.id === 'antigravity' ? (
+              <AntigravityCardAuth
+                state={auth.antigravity}
+                onLogin={() => setAntigravityLoginVisible(true)}
+                onChanged={() => void reloadAuth()}
+              />
+            ) : null}
+          </InstalledAgentCard>
         ))}
 
       {snapshot !== null && installableRows.length > 0 && (
@@ -343,6 +369,17 @@ export function LocalAgentsScreen() {
           ]}
         />
       </SettingsSection>
+      <LocalOpenCodeConfigSheet
+        visible={openCodeConfigVisible}
+        onClose={() => setOpenCodeConfigVisible(false)}
+        onChanged={() => void reloadAuth()}
+      />
+      <LocalAntigravityLoginSheet
+        visible={antigravityLoginVisible}
+        onClose={() => setAntigravityLoginVisible(false)}
+        onChanged={() => void reloadAuth()}
+      />
+      {codex.overlay}
     </SettingsScreen>
   )
 }

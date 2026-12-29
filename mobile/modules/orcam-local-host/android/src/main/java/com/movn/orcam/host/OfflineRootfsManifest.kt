@@ -13,6 +13,12 @@ data class OfflineRootfsAsset(
   val bsdutilsFilename: String,
   val bsdutilsSha256: String,
   val bsdutilsSizeBytes: Long,
+  val muslLibstdcxxFilename: String? = null,
+  val muslLibstdcxxSha256: String? = null,
+  val muslLibstdcxxSizeBytes: Long? = null,
+  val muslLibgccFilename: String? = null,
+  val muslLibgccSha256: String? = null,
+  val muslLibgccSizeBytes: Long? = null,
 )
 
 data class OfflineRootfsManifest(
@@ -71,6 +77,20 @@ object OfflineRootfsManifestParser {
     require(bsdutilsSha256 == pinnedBsdutils.sha256 && bsdutilsSizeBytes == pinnedBsdutils.sizeBytes) {
       "Offline rootfs bsdutils for $abi does not match the pinned Debian $abi package"
     }
+    val muslLibstdcxx =
+      optionalMuslTarget(
+        target = target,
+        abi = abi,
+        prefix = "muslLibstdcxx",
+        expected = MuslRuntimeLibs.libstdcxxFor(abi),
+      )
+    val muslLibgcc =
+      optionalMuslTarget(
+        target = target,
+        abi = abi,
+        prefix = "muslLibgcc",
+        expected = MuslRuntimeLibs.libgccFor(abi),
+      )
     return OfflineRootfsAsset(
       abi = abi,
       baseFilename = baseFilename,
@@ -82,7 +102,33 @@ object OfflineRootfsManifestParser {
       bsdutilsFilename = bsdutilsFilename,
       bsdutilsSha256 = bsdutilsSha256,
       bsdutilsSizeBytes = bsdutilsSizeBytes,
+      muslLibstdcxxFilename = muslLibstdcxx?.first,
+      muslLibstdcxxSha256 = muslLibstdcxx?.second?.sha256,
+      muslLibstdcxxSizeBytes = muslLibstdcxx?.second?.sizeBytes,
+      muslLibgccFilename = muslLibgcc?.first,
+      muslLibgccSha256 = muslLibgcc?.second?.sha256,
+      muslLibgccSizeBytes = muslLibgcc?.second?.sizeBytes,
     )
+  }
+
+  private fun optionalMuslTarget(
+    target: JSONObject,
+    abi: String,
+    prefix: String,
+    expected: MuslRuntimeLib,
+  ): Pair<String, MuslRuntimeLib>? {
+    val filenameField = "${prefix}Filename"
+    val shaField = "${prefix}Sha256"
+    val sizeField = "${prefix}SizeBytes"
+    val hasAny = target.has(filenameField) || target.has(shaField) || target.has(sizeField)
+    if (!hasAny) return null
+    val filename = filenameField(target, filenameField, abi)
+    val sha = shaField(target, shaField, abi)
+    val size = positiveLong(target, sizeField, abi)
+    require(sha == expected.sha256 && size == expected.sizeBytes) {
+      "Offline rootfs $prefix for $abi does not match the pinned musl runtime library"
+    }
+    return filename to expected
   }
 
   private fun filenameField(

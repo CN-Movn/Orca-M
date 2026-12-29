@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
@@ -11,20 +12,18 @@ export function InstalledAgentCard({
   row,
   pendingDefault,
   pendingUpdate,
-  account,
+  children,
   onUninstall,
   onSelect,
-  onUpdate,
-  onAccounts
+  onUpdate
 }: {
   row: OrcamAgentRow
   pendingDefault: boolean
   pendingUpdate: boolean
-  account: string
+  children?: ReactNode
   onUninstall: () => void
   onSelect: () => void
   onUpdate: () => void
-  onAccounts: () => void
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -35,46 +34,33 @@ export function InstalledAgentCard({
       ? `v${row.installedVersion}`
       : t('orcam.agents.installed', '已安装')
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${row.name}, ${versionLabel}${row.isDefault ? `, ${t('orcam.agents.currentDefault', '当前默认')}` : ''}`}
-      disabled={row.isDefault || pendingDefault}
-      onPress={onSelect}
-      style={({ pressed }) => [
-        styles.agentCard,
-        row.isDefault && styles.agentCardSelected,
-        pressed && styles.agentCardPressed
-      ]}
-    >
-      <View style={styles.agentHeader}>
-        <View style={styles.agentTitleRow}>
-          <MobileAgentIcon agentId={row.id} size={24} />
-          <Text style={styles.agentName}>{row.name}</Text>
-          <Text style={styles.agentVersion}>{versionLabel}</Text>
-        </View>
-        {row.isDefault ? (
-          <View style={styles.defaultChip}>
-            <Text style={styles.defaultChipText}>
-              {t('orcam.agents.currentDefault', '当前默认')}
-            </Text>
+    <View style={[styles.agentCard, row.isDefault && styles.agentCardSelected]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${row.name}, ${versionLabel}${row.isDefault ? `, ${t('orcam.agents.currentDefault', '当前默认')}` : ''}`}
+        disabled={row.isDefault || pendingDefault}
+        onPress={onSelect}
+        style={({ pressed }) => [styles.agentHeaderPress, pressed && styles.agentCardPressed]}
+      >
+        <View style={styles.agentHeader}>
+          <View style={styles.agentTitleRow}>
+            <MobileAgentIcon agentId={row.id} size={24} />
+            <Text style={styles.agentName}>{row.name}</Text>
+            <Text style={styles.agentVersion}>{versionLabel}</Text>
           </View>
-        ) : pendingDefault ? (
-          <ActivityIndicator size="small" color={colors.textSecondary} />
-        ) : null}
-      </View>
-      <Text style={styles.agentMeta}>{account}</Text>
+          {row.isDefault ? (
+            <View style={styles.defaultChip}>
+              <Text style={styles.defaultChipText}>
+                {t('orcam.agents.currentDefault', '当前默认')}
+              </Text>
+            </View>
+          ) : pendingDefault ? (
+            <ActivityIndicator size="small" color={colors.textSecondary} />
+          ) : null}
+        </View>
+      </Pressable>
+      {children}
       <View style={styles.agentActions}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('orcam.agents.openAccounts', '前往 AI 提供商账户')}
-          onPress={onAccounts}
-          style={({ pressed }) => [styles.chipButton, pressed && styles.agentCardPressed]}
-        >
-          <OrcaMIcon name="accounts" size={14} color={colors.textPrimary} />
-          <Text style={styles.chipButtonText}>
-            {t('orcam.agents.accountsAction', '提供商账户')}
-          </Text>
-        </Pressable>
         {row.updateAvailable && row.updateRunnable ? (
           <Pressable
             accessibilityRole="button"
@@ -111,7 +97,7 @@ export function InstalledAgentCard({
           </Text>
         </View>
       ) : null}
-    </Pressable>
+    </View>
   )
 }
 
@@ -127,6 +113,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   agentCardSelected: { borderWidth: 2, borderColor: colors.textPrimary },
   agentCardPressed: { opacity: 0.72 },
+  agentHeaderPress: { borderRadius: radii.surface },
   agentHeader: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -82,6 +82,7 @@ class DebianRootfsManager(
     runCatching { Os.chmod(file.absolutePath, mode) }
   },
   private val nowMillis: () -> Long = System::currentTimeMillis,
+  private val resolvConfFile: File? = null,
 ) {
   private val store = DualSlotStore(storage.rootfsSlotsDir)
 
@@ -145,6 +146,7 @@ class DebianRootfsManager(
       onProgress(0.62f)
       val offlineRepo = prepareOfflineRepo(offline, onProgress)
       installPackages(staging, REQUIRED_RUNTIME_PACKAGES, onProgress, offlineRepo)
+      ensureMuslRuntimeLibs(staging)
       writeMarker(staging, asset)
       store.promoteAndActivate(staging, destinationSlot) { validateRootfs(it) }
       onProgress(1f)
@@ -165,6 +167,137 @@ class DebianRootfsManager(
   }
 
   fun rollback(): File? = recoverHealthyPrevious()
+
+  fun ensureMuslRuntimeLibs(rootfs: File) {
+    val offline = offlineRootfsAsset()
+    val triple = MuslRuntimeLibs.muslTriple(abi)
+    val libstdcxx = MuslRuntimeLibs.libstdcxxFor(abi)
+    val libgcc = MuslRuntimeLibs.libgccFor(abi)
+    installMuslLib(
+      rootfs = rootfs,
+      triple = triple,
+      guestName = "libstdc++.so.6",
+      lib = libstdcxx,
+      embeddedFilename = offline?.muslLibstdcxxFilename,
+      embeddedSha256 = offline?.muslLibstdcxxSha256,
+      embeddedSizeBytes = offline?.muslLibstdcxxSizeBytes,
+    )
+    installMuslLib(
+      rootfs = rootfs,
+      triple = triple,
+      guestName = "libgcc_s.so.1",
+      lib = libgcc,
+      embeddedFilename = offline?.muslLibgccFilename,
+      embeddedSha256 = offline?.muslLibgccSha256,
+      embeddedSizeBytes = offline?.muslLibgccSizeBytes,
+    )
+    ensureMuslPathFile(rootfs, triple)
+  }
+
+  private fun muslTargetDirs(rootfs: File, triple: String): List<File> =
+    listOf(
+      File(rootfs, "lib/$triple-linux-musl"),
+      File(rootfs, "usr/lib/$triple-linux-musl"),
+    )
+
+  private fun ensureMuslPathFile(rootfs: File, triple: String) {
+    val file = File(rootfs, "etc/ld-musl-$triple.path")
+    val expected = "/lib/$triple-linux-musl\n/usr/lib/$triple-linux-musl\n"
+    runCatching {
+      if (file.isFile && file.readText().contains("/lib/$triple-linux-musl")) return
+      file.parentFile?.mkdirs()
+      file.writeText(expected)
+    }
+  }
+
+  private fun installMuslLib(
+    rootfs: File,
+    triple: String,
+    guestName: String,
+    lib: MuslRuntimeLib,
+    embeddedFilename: String?,
+    embeddedSha256: String?,
+    embeddedSizeBytes: Long?,
+  ) {
+    val targets = muslTargetDirs(rootfs, triple).map { File(it, guestName) }
+    val expectedSha = embeddedSha256 ?: lib.sha256
+    val expectedSize = embeddedSizeBytes ?: lib.sizeBytes
+    if (
+      targets.all { target ->
+        target.isFile &&
+          target.length() == expectedSize &&
+          runCatching { Hashing.sha256Hex(target).equals(expectedSha, ignoreCase = true) }.getOrDefault(false)
+      }
+    ) {
+      return
+    }
+    val cacheFile = File(storage.cacheDir, "musl-$abi-$guestName")
+    val cached =
+      cacheFile.isFile &&
+        cacheFile.length() == expectedSize &&
+        runCatching { Hashing.sha256Hex(cacheFile).equals(expectedSha, ignoreCase = true) }.getOrDefault(false)
+    if (!cached) {
+      cacheFile.delete()
+      val materialized =
+        embeddedFilename != null &&
+          offlineAssets?.materialize(
+            assetPath = OfflineAssetPaths.file(embeddedFilename),
+            destination = cacheFile,
+            expectedSha256 = expectedSha,
+            expectedSizeBytes = expectedSize,
+          ) == true
+      if (!materialized) {
+        downloadMuslLibFromApk(lib, cacheFile)
+      }
+      Hashing.verifySha256(cacheFile, lib.sha256, lib.sizeBytes)
+    }
+    for (target in targets) {
+      target.parentFile?.mkdirs()
+      val staged = File(target.parentFile, "${target.name}.tmp-${System.nanoTime()}")
+      try {
+        cacheFile.copyTo(staged, overwrite = true)
+        staged.setReadable(true, false)
+        staged.setExecutable(false, false)
+        if (!staged.renameTo(target)) {
+          staged.copyTo(target, overwrite = true)
+          staged.delete()
+        }
+        target.setReadable(true, false)
+      } finally {
+        if (staged.exists()) staged.delete()
+      }
+    }
+  }
+
+  private fun downloadMuslLibFromApk(lib: MuslRuntimeLib, destination: File) {
+    val apk = File(storage.cacheDir, "alpine-${lib.filename.removeSuffix(".so")}.apk")
+    if (
+      !apk.isFile ||
+        apk.length() != lib.apkSizeBytes ||
+        runCatching { Hashing.sha256Hex(apk).equals(lib.apkSha256, ignoreCase = true) }.getOrDefault(false).not()
+    ) {
+      apk.delete()
+      downloader.download(
+        url = lib.apkUrl,
+        destination = apk,
+        expectedSha256 = lib.apkSha256,
+        expectedSizeBytes = lib.apkSizeBytes,
+      ) {}
+    }
+    Hashing.verifySha256(apk, lib.apkSha256, lib.apkSizeBytes)
+    val extraction = File(storage.cacheDir, "alpine-extract-${System.nanoTime()}").apply { mkdirs() }
+    try {
+      apk.inputStream().use { RuntimeArchive.extractTarGz(it, extraction) }
+      val extracted = File(extraction, lib.apkEntry)
+      if (!extracted.isFile) {
+        throw LocalHostException("agent_archive_invalid", "Alpine musl package did not contain ${lib.apkEntry}")
+      }
+      extracted.copyTo(destination, overwrite = true)
+    } finally {
+      cleanup(extraction)
+      apk.delete()
+    }
+  }
 
   private fun fetchRegistryToken(): String {
     val body = textFetcher.get(DebianRootfsManifest.TOKEN_URL, emptyMap())
@@ -344,6 +477,10 @@ class DebianRootfsManager(
         if (offlineRepo != null) {
           add("-b")
           add("${offlineRepo.absolutePath}:$OFFLINE_REPO_GUEST_DIR")
+        }
+        if (resolvConfFile != null && resolvConfFile.isFile) {
+          add("-b")
+          add("${resolvConfFile.absolutePath}:/etc/resolv.conf")
         }
       }
     val command =

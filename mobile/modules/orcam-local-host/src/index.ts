@@ -159,6 +159,10 @@ export type OrcaMLocalHostAuthCredential = {
   providerId: string
   type: string
   keyHint: string
+  name?: string | null
+  baseUrl?: string | null
+  defaultModel?: string | null
+  custom?: boolean
 }
 
 export type OrcaMLocalHostAuthState = {
@@ -198,7 +202,9 @@ export type OrcaMLocalHostModule = {
     agentId: OrcaMLocalHostAgentId,
     providerId: string,
     apiKey: string,
-    baseUrl?: string | null
+    baseUrl?: string | null,
+    name?: string | null,
+    defaultModel?: string | null
   ): Promise<{ agents: Record<string, OrcaMLocalHostAuthState> }>
   clearAgentCredential(
     agentId: OrcaMLocalHostAgentId,

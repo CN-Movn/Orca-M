@@ -14,6 +14,7 @@ class StoragePaths(filesDir: File) {
   val orcadDataDir: File = File(privateDataDir, "orcad-data")
   val runDir: File = File(privateDataDir, "run")
   val syntheticProcStatFile: File = File(runDir, "proc-stat")
+  val resolvConfFile: File = File(runDir, "resolv.conf")
   val prootTmpDir: File = File(privateDataDir, "proot-tmp")
   val cacheDir: File = File(privateDataDir, "cache")
   val logsDir: File = File(privateDataDir, "logs")

@@ -1,9 +1,19 @@
 import type { LocalAgentId } from './local-host-contract'
 
+type MockCredential = {
+  providerId: string
+  type: string
+  keyHint: string
+  name?: string | null
+  baseUrl?: string | null
+  defaultModel?: string | null
+  custom?: boolean
+}
+
 type MockAuthState = {
   signedIn: boolean
   summary: string | null
-  credentials: { providerId: string; type: string; keyHint: string }[]
+  credentials: MockCredential[]
 }
 
 type MockLoginState = {
@@ -56,7 +66,9 @@ export function createMockAgentAuth() {
       agentId: LocalAgentId,
       providerId: string,
       apiKey: string,
-      baseUrl?: string | null
+      baseUrl?: string | null,
+      name?: string | null,
+      defaultModel?: string | null
     ) => {
       const id = providerId.trim()
       const entry = authAgents[agentId] ?? { signedIn: false, summary: null, credentials: [] }
@@ -64,9 +76,22 @@ export function createMockAgentAuth() {
       if (!key) {
         throw new Error('API key is empty')
       }
+      const custom = Boolean(name?.trim() || baseUrl?.trim() || defaultModel?.trim())
       entry.credentials = [
         ...entry.credentials.filter((credential) => credential.providerId !== id),
-        { providerId: id, type: 'api', keyHint: maskKey(key) }
+        {
+          providerId: id,
+          type: 'api',
+          keyHint: maskKey(key),
+          ...(custom
+            ? {
+                name: name?.trim() || id,
+                baseUrl: baseUrl?.trim() || null,
+                defaultModel: defaultModel?.trim() || null,
+                custom: true
+              }
+            : {})
+        }
       ]
       entry.signedIn = true
       entry.summary = baseUrl?.trim()

@@ -119,8 +119,17 @@ class OrcaMLocalHostModule : Module() {
       agentId: String,
       providerId: String,
       apiKey: String,
-      baseUrl: String ->
-      controller().saveAgentCredential(agentId, providerId, apiKey, baseUrl.ifEmpty { null })
+      baseUrl: String,
+      name: String,
+      defaultModel: String ->
+      controller().saveAgentCredential(
+        agentId,
+        providerId,
+        apiKey,
+        baseUrl.ifEmpty { null },
+        name.ifEmpty { null },
+        defaultModel.ifEmpty { null },
+      )
     }
 
     AsyncFunction("clearAgentCredential") Coroutine { agentId: String, providerId: String ->

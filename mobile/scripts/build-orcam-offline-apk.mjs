@@ -69,17 +69,27 @@ function parseCliArgs(argv) {
     const arg = argv[index]
     const next = () => {
       const value = argv[index + 1]
-      if (!value || value.startsWith('--')) throw new Error(`Missing value for ${arg}`)
+      if (!value || value.startsWith('--')) {
+        throw new Error(`Missing value for ${arg}`)
+      }
       index += 1
       return value
     }
-    if (arg === '--abi') options.abi = next()
-    else if (arg === '--bundle-dir') options.bundleDir = resolve(next())
-    else if (arg === '--orcad-archive') options.orcadArchive = resolve(next())
-    else if (arg === '--orcad-manifest') options.orcadManifest = resolve(next())
-    else if (arg === '--out') options.out = resolve(next())
-    else if (arg === '--help' || arg === '-h') options.help = true
-    else throw new Error(`Unknown argument: ${arg}`)
+    if (arg === '--abi') {
+      options.abi = next()
+    } else if (arg === '--bundle-dir') {
+      options.bundleDir = resolve(next())
+    } else if (arg === '--orcad-archive') {
+      options.orcadArchive = resolve(next())
+    } else if (arg === '--orcad-manifest') {
+      options.orcadManifest = resolve(next())
+    } else if (arg === '--out') {
+      options.out = resolve(next())
+    } else if (arg === '--help' || arg === '-h') {
+      options.help = true
+    } else {
+      throw new Error(`Unknown argument: ${arg}`)
+    }
   }
   return options
 }
@@ -104,7 +114,9 @@ function prepareAssets({ abi, config, bundleDir, orcadManifestPath, assetsDir })
   assertFile(orcadSource, `orcad archive for ${config.target}`)
   const orcadSize = statSync(orcadSource).size
   if (orcadSize !== target.sizeBytes) {
-    throw new Error(`orcad archive size mismatch for ${config.target}: ${orcadSize} != ${target.sizeBytes}`)
+    throw new Error(
+      `orcad archive size mismatch for ${config.target}: ${orcadSize} != ${target.sizeBytes}`
+    )
   }
   if (sha256File(orcadSource) !== target.sha256) {
     throw new Error(`orcad archive sha256 mismatch for ${config.target}`)
@@ -117,7 +129,9 @@ function prepareAssets({ abi, config, bundleDir, orcadManifestPath, assetsDir })
   for (const [field, fileField, shaField, sizeField] of [
     ['rootfs', 'baseFilename', 'baseSha256', 'baseSizeBytes'],
     ['offline repo', 'repoFilename', 'repoSha256', 'repoSizeBytes'],
-    ['bsdutils', 'bsdutilsFilename', 'bsdutilsSha256', 'bsdutilsSizeBytes']
+    ['bsdutils', 'bsdutilsFilename', 'bsdutilsSha256', 'bsdutilsSizeBytes'],
+    ['musl libstdc++', 'muslLibstdcxxFilename', 'muslLibstdcxxSha256', 'muslLibstdcxxSizeBytes'],
+    ['musl libgcc', 'muslLibgccFilename', 'muslLibgccSha256', 'muslLibgccSizeBytes']
   ]) {
     const path = join(bundleDir, bundle[fileField])
     assertFile(path, `offline ${field}`)
@@ -134,7 +148,10 @@ function prepareAssets({ abi, config, bundleDir, orcadManifestPath, assetsDir })
     targetInfo.filename = offlineAssetFilename(targetInfo.filename)
     targetInfo.downloadUrl = `asset://orcam-offline/${targetInfo.filename}`
   }
-  writeFileSync(join(offlineDir, 'orcad-artifact-manifest.json'), `${JSON.stringify(offlineManifest, null, 2)}\n`)
+  writeFileSync(
+    join(offlineDir, 'orcad-artifact-manifest.json'),
+    `${JSON.stringify(offlineManifest, null, 2)}\n`
+  )
 
   writeFileSync(
     join(offlineDir, 'debian-rootfs-manifest.json'),
@@ -151,7 +168,13 @@ function prepareAssets({ abi, config, bundleDir, orcadManifestPath, assetsDir })
             repoSizeBytes: bundle.repoSizeBytes,
             bsdutilsFilename: bundle.bsdutilsFilename,
             bsdutilsSha256: bundle.bsdutilsSha256,
-            bsdutilsSizeBytes: bundle.bsdutilsSizeBytes
+            bsdutilsSizeBytes: bundle.bsdutilsSizeBytes,
+            muslLibstdcxxFilename: bundle.muslLibstdcxxFilename,
+            muslLibstdcxxSha256: bundle.muslLibstdcxxSha256,
+            muslLibstdcxxSizeBytes: bundle.muslLibstdcxxSizeBytes,
+            muslLibgccFilename: bundle.muslLibgccFilename,
+            muslLibgccSha256: bundle.muslLibgccSha256,
+            muslLibgccSizeBytes: bundle.muslLibgccSizeBytes
           }
         }
       },
@@ -164,6 +187,14 @@ function prepareAssets({ abi, config, bundleDir, orcadManifestPath, assetsDir })
   copyOrLink(join(bundleDir, bundle.baseFilename), join(offlineDir, bundle.baseFilename))
   copyOrLink(join(bundleDir, bundle.repoFilename), join(offlineDir, bundle.repoFilename))
   copyOrLink(join(bundleDir, bundle.bsdutilsFilename), join(offlineDir, bundle.bsdutilsFilename))
+  copyOrLink(
+    join(bundleDir, bundle.muslLibstdcxxFilename),
+    join(offlineDir, bundle.muslLibstdcxxFilename)
+  )
+  copyOrLink(
+    join(bundleDir, bundle.muslLibgccFilename),
+    join(offlineDir, bundle.muslLibgccFilename)
+  )
 }
 
 function writeInitScript(path) {
@@ -193,12 +224,17 @@ async function main() {
     console.log(usage())
     return
   }
-  if (!options.abi) throw new Error('--abi is required (arm64-v8a or x86_64)')
+  if (!options.abi) {
+    throw new Error('--abi is required (arm64-v8a or x86_64)')
+  }
   const config = ABI_CONFIG[options.abi]
-  if (!config) throw new Error(`Unsupported ABI ${options.abi}; expected arm64-v8a or x86_64`)
+  if (!config) {
+    throw new Error(`Unsupported ABI ${options.abi}; expected arm64-v8a or x86_64`)
+  }
 
   const bundleDir = options.bundleDir ?? join(artifactsRoot, 'offline-debian', options.abi)
-  const orcadManifestPath = options.orcadManifest ?? join(artifactsRoot, 'orcad-artifact-manifest.json')
+  const orcadManifestPath =
+    options.orcadManifest ?? join(artifactsRoot, 'orcad-artifact-manifest.json')
   const outPath = options.out ?? join(artifactsRoot, `Orca-M-Alpha-Offline-${config.label}.apk`)
 
   const buildRoot = join(tempRoot, `orcam-offline-build-${options.abi}-${process.pid}`)
@@ -246,14 +282,24 @@ async function main() {
       throw new Error(`Gradle assembleRelease failed with exit code ${result.status}`)
     }
 
-    const builtApk = join(androidRoot, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk')
+    const builtApk = join(
+      androidRoot,
+      'app',
+      'build',
+      'outputs',
+      'apk',
+      'release',
+      'app-release.apk'
+    )
     assertFile(builtApk, 'built release APK')
     mkdirSync(dirname(outPath), { recursive: true })
     copyFileSync(builtApk, outPath)
     const size = statSync(outPath).size
     const sha256 = sha256File(outPath)
     console.log(`[orcam-offline] wrote ${outPath}`)
-    console.log(`[orcam-offline] size ${size} bytes (${(size / 1048576).toFixed(2)} MiB) sha256 ${sha256}`)
+    console.log(
+      `[orcam-offline] size ${size} bytes (${(size / 1048576).toFixed(2)} MiB) sha256 ${sha256}`
+    )
   } finally {
     rmSync(buildRoot, { recursive: true, force: true })
   }

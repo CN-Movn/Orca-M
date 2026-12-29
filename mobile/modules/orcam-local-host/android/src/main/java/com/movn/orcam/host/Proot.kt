@@ -133,6 +133,7 @@ object ProotCommandBuilder {
     dataDirectory: File,
     syntheticProcStat: File,
     externalStorageRoot: String = StoragePaths.DEFAULT_EXTERNAL_STORAGE_ROOT,
+    resolvConfFile: File? = null,
   ): List<String> {
     val nodeGuest = "$ORCAD_GUEST_DIR/" + runtime.nodeBinary.relativeTo(runtime.slotDir).path.replace('\\', '/')
     val orcadGuest = "$ORCAD_GUEST_DIR/orcad/orcad.js"
@@ -145,6 +146,10 @@ object ProotCommandBuilder {
         add("${dataDirectory.absolutePath}:$ORCAD_DATA_GUEST_DIR")
         add("-b")
         add("${syntheticProcStat.absolutePath}:/proc/stat")
+        if (resolvConfFile != null && resolvConfFile.isFile) {
+          add("-b")
+          add("${resolvConfFile.absolutePath}:/etc/resolv.conf")
+        }
       }
     return rootfsCommand(
       proot = proot,
@@ -182,6 +187,11 @@ object ProotCommandBuilder {
       put("LD_LIBRARY_PATH", proot.nativeLibraryDir.absolutePath)
       put("PROOT_LOADER", proot.loader.absolutePath)
       proot.loader32?.let { put("PROOT_LOADER_32", it.absolutePath) }
+      put("SSL_CERT_FILE", "/etc/ssl/certs/ca-certificates.crt")
+      put("SSL_CERT_DIR", "/etc/ssl/certs")
+      put("NODE_EXTRA_CA_CERTS", "/etc/ssl/certs/ca-certificates.crt")
+      put("CURL_CA_BUNDLE", "/etc/ssl/certs/ca-certificates.crt")
+      put("REQUESTS_CA_BUNDLE", "/etc/ssl/certs/ca-certificates.crt")
     }
 
   fun orcadEnvironment(
@@ -209,6 +219,12 @@ object ProotCommandBuilder {
         "GIT_CONFIG_VALUE_3" to "Orca-M",
         "GIT_CONFIG_KEY_4" to "user.email",
         "GIT_CONFIG_VALUE_4" to "orca-m@localhost",
+        "AGY_CLI_DISABLE_AUTO_UPDATE" to "1",
+        "AGY_CLI_HIDE_ACCOUNT_INFO" to "1",
+        "AGY_CLI_FORCE_FILE_TOKEN_STORAGE" to "1",
+        "SSH_CONNECTION" to "127.0.0.1 22 127.0.0.1 22",
+        "SSH_CLIENT" to "127.0.0.1 22 22",
+        "SSH_TTY" to "/dev/pts/0",
       )
   }
 }

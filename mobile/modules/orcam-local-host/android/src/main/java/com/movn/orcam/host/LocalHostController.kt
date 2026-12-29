@@ -116,6 +116,33 @@ class LocalHostController private constructor(context: Context) {
 
   init {
     stateStore.addListener(stateListener)
+    runCatching {
+      val manager =
+        appContext.getSystemService(Context.CONNECTIVITY_SERVICE)
+          as? android.net.ConnectivityManager ?: return@runCatching
+      manager.registerDefaultNetworkCallback(
+        object : android.net.ConnectivityManager.NetworkCallback() {
+          override fun onAvailable(network: android.net.Network) {
+            writeGuestResolvConf()
+          }
+
+          override fun onLinkPropertiesChanged(
+            network: android.net.Network,
+            linkProperties: android.net.LinkProperties,
+          ) {
+            writeGuestResolvConf()
+          }
+        },
+      )
+    }
+  }
+
+  private fun writeGuestResolvConf(rootfs: File? = null) {
+    GuestResolvConf.write(
+      appContext,
+      storage.resolvConfFile,
+      rootfs ?: knownRootfs ?: findActiveRootfs(),
+    )
   }
 
   fun attachEventSink(sink: ((Map<String, Any?>) -> Unit)?) {
@@ -255,6 +282,8 @@ class LocalHostController private constructor(context: Context) {
     providerId: String,
     apiKey: String,
     baseUrl: String?,
+    name: String? = null,
+    defaultModel: String? = null,
   ): Map<String, Any?> {
     val id =
       LocalHostAgentId.parse(agentId)
@@ -264,7 +293,7 @@ class LocalHostController private constructor(context: Context) {
         val rootfs =
           findActiveRootfs()
             ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
-        AgentAuthStore.saveCredential(rootfs, id, providerId, apiKey, baseUrl)
+        AgentAuthStore.saveCredential(rootfs, id, providerId, apiKey, baseUrl, name, defaultModel)
       }
     }
   }
@@ -366,6 +395,8 @@ class LocalHostController private constructor(context: Context) {
       mutableListOf(
         "-b",
         "${runtime.slotDir.absolutePath}:${ProotCommandBuilder.ORCAD_GUEST_DIR}",
+        "-b",
+        "${storage.resolvConfFile.absolutePath}:/etc/resolv.conf",
       )
     return if (pty) {
       val script = "stty rows 24 cols 1000 2>/dev/null; exec /usr/local/bin/agy"
@@ -388,6 +419,7 @@ class LocalHostController private constructor(context: Context) {
   }
 
   private fun agyEnvironment(rootfs: File): Map<String, String> {
+    writeGuestResolvConf(rootfs)
     val runtime =
       knownRuntime
         ?: runtimeSlotManager().activeRuntime()
@@ -403,8 +435,12 @@ class LocalHostController private constructor(context: Context) {
         "TERM" to "xterm-256color",
         "AGY_CLI_DISABLE_AUTO_UPDATE" to "1",
         "AGY_CLI_HIDE_ACCOUNT_INFO" to "1",
+        "AGY_CLI_FORCE_FILE_TOKEN_STORAGE" to "1",
         "SSL_CERT_FILE" to "/etc/ssl/certs/ca-certificates.crt",
         "SSL_CERT_DIR" to "/etc/ssl/certs",
+        "NODE_EXTRA_CA_CERTS" to "/etc/ssl/certs/ca-certificates.crt",
+        "CURL_CA_BUNDLE" to "/etc/ssl/certs/ca-certificates.crt",
+        "REQUESTS_CA_BUNDLE" to "/etc/ssl/certs/ca-certificates.crt",
         "SSH_CONNECTION" to "127.0.0.1 22 127.0.0.1 22",
         "SSH_CLIENT" to "127.0.0.1 22 22",
         "SSH_TTY" to "/dev/pts/0",
@@ -522,6 +558,7 @@ class LocalHostController private constructor(context: Context) {
       }
       try {
         storage.ensureBaseDirectories()
+        writeGuestResolvConf()
         val manifest = loadManifest()
         val proot = prootPaths()
         val rootfsManager = rootfsManager(proot)
@@ -532,6 +569,8 @@ class LocalHostController private constructor(context: Context) {
             }
           }
         knownRootfs = rootfs
+        writeGuestResolvConf(rootfs)
+        rootfsManager.ensureMuslRuntimeLibs(rootfs)
         stateStore.markRootfsReady(true)
         val runtimeSlots = runtimeSlotManager()
         val runtime =
@@ -590,6 +629,8 @@ class LocalHostController private constructor(context: Context) {
       initialRuntime ?: runtimeSlots.activeRuntime()
         ?: throw LocalHostException("runtime_missing", "The orcad runtime is missing")
     try {
+      writeGuestResolvConf(activeRootfs)
+      rootfsManager.ensureMuslRuntimeLibs(activeRootfs)
       prepareLaunchFiles()
       val readiness = startOrcadAndAwaitReadiness(proot, activeRootfs, activeRuntime)
       knownRootfs = activeRootfs
@@ -606,6 +647,8 @@ class LocalHostController private constructor(context: Context) {
       knownRuntime = activeRuntime
       stateStore.markRuntimeVersion(activeRuntime.version)
       try {
+        writeGuestResolvConf(activeRootfs)
+        rootfsManager.ensureMuslRuntimeLibs(activeRootfs)
         prepareLaunchFiles()
         val readiness = startOrcadAndAwaitReadiness(proot, activeRootfs, activeRuntime)
         return StartedOrcad(activeRootfs, activeRuntime, readiness)
@@ -641,6 +684,7 @@ class LocalHostController private constructor(context: Context) {
             dataDirectory = storage.orcadDataDir,
             syntheticProcStat = storage.syntheticProcStatFile,
             externalStorageRoot = externalStorageRoot(),
+            resolvConfFile = storage.resolvConfFile,
           ),
         environment =
           ProotCommandBuilder.orcadEnvironment(
@@ -777,6 +821,7 @@ class LocalHostController private constructor(context: Context) {
       textFetcher = textFetcher,
       offlineAssets = offlineAssets,
       runner = runner,
+      resolvConfFile = storage.resolvConfFile,
     )
 
   private fun runtimeSlotManager(): OrcadRuntimeSlotManager =
