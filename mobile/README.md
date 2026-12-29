@@ -29,12 +29,12 @@ node scripts/orcam-packaging/build-offline-debian-bundle.mjs --abi arm64-v8a
 
 在 `.local/keys/release-signing.properties` 填写以下四项。可用 `ORCA_ANDROID_SIGNING_PROPERTIES` 指向其他文件。环境变量逐项优先，密钥库相对路径以 properties 所在目录为基准。Windows 路径建议使用正斜线。
 
-| 属性 | 环境变量 |
-| --- | --- |
-| storeFile | ORCA_ANDROID_KEYSTORE_PATH |
+| 属性          | 环境变量                       |
+| ------------- | ------------------------------ |
+| storeFile     | ORCA_ANDROID_KEYSTORE_PATH     |
 | storePassword | ORCA_ANDROID_KEYSTORE_PASSWORD |
-| keyAlias | ORCA_ANDROID_KEY_ALIAS |
-| keyPassword | ORCA_ANDROID_KEY_PASSWORD |
+| keyAlias      | ORCA_ANDROID_KEY_ALIAS         |
+| keyPassword   | ORCA_ANDROID_KEY_PASSWORD      |
 
 属性名也可直接使用右侧环境变量名。请将密钥和密码安全备份到仓库之外。仅本机开发且完全未配置时可以带警告使用调试签名。正式构建始终传入强制签名参数。
 

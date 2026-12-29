@@ -4,17 +4,17 @@
 
 ## 目录说明
 
-| 路径 | 作用 |
-| --- | --- |
-| `scripts/orcam-packaging/build-orcad-packages.mjs` | 调用上游构建链路打包单目标 Orca-M orcad 包；默认输出 `.local/artifacts/`，支持 `--release-base-url` 生成 `downloadUrl` |
-| `scripts/orcam-packaging/verify-elf-glibc.mjs` | 纯 Node、零外部依赖的 ELF64 解析器；校验包内全部原生二进制架构与 GLIBC 版本符号 ≤ 2.28（Windows/Linux 通用） |
-| `scripts/orcam-packaging/build-manifest.mjs` | 校验包内 `orcaCommit`、`nodeVersion`、目标与 `.runtime-node`，计算 `sha256`/`sizeBytes`/`unpackedBytes` 并生成 `orcad-artifact-manifest.json` |
-| `scripts/orcam-packaging/arm64-device-smoke.mjs` | 一键真机 ARM64 冒烟验收脚本（自动检查设备 ABI，跑三大宿主适配 + 六项核心门禁，输出 Markdown 验收单） |
-| `scripts/orcam-packaging/arm64-device-smoke-guest.sh` | 真机 PRoot 客体内运行的探针（由宿主脚本自动上传，不建议单独手跑） |
-| `scripts/orcam-packaging/lib/tar-gz.mjs` | 零依赖确定性 tar.gz 读写（固定 mtime/uid/gid、支持 ustar prefix） |
-| `scripts/orcam-packaging/tests/*.test.mjs` | `node --test` 自动化单元测试 |
-| `.github/workflows/orcam-orcad-artifacts.yml` | 原生双架构（`ubuntu-24.04-arm` / `ubuntu-24.04`）制品工作流：`workflow_dispatch` + `orcam-orcad-v*` tag 触发，不干扰上游 CI |
-| `docs/orcam-packaging.md` | 本文档 |
+| 路径                                                  | 作用                                                                                                                                          |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/orcam-packaging/build-orcad-packages.mjs`    | 调用上游构建链路打包单目标 Orca-M orcad 包；默认输出 `.local/artifacts/`，支持 `--release-base-url` 生成 `downloadUrl`                        |
+| `scripts/orcam-packaging/verify-elf-glibc.mjs`        | 纯 Node、零外部依赖的 ELF64 解析器；校验包内全部原生二进制架构与 GLIBC 版本符号 ≤ 2.28（Windows/Linux 通用）                                  |
+| `scripts/orcam-packaging/build-manifest.mjs`          | 校验包内 `orcaCommit`、`nodeVersion`、目标与 `.runtime-node`，计算 `sha256`/`sizeBytes`/`unpackedBytes` 并生成 `orcad-artifact-manifest.json` |
+| `scripts/orcam-packaging/arm64-device-smoke.mjs`      | 一键真机 ARM64 冒烟验收脚本（自动检查设备 ABI，跑三大宿主适配 + 六项核心门禁，输出 Markdown 验收单）                                          |
+| `scripts/orcam-packaging/arm64-device-smoke-guest.sh` | 真机 PRoot 客体内运行的探针（由宿主脚本自动上传，不建议单独手跑）                                                                             |
+| `scripts/orcam-packaging/lib/tar-gz.mjs`              | 零依赖确定性 tar.gz 读写（固定 mtime/uid/gid、支持 ustar prefix）                                                                             |
+| `scripts/orcam-packaging/tests/*.test.mjs`            | `node --test` 自动化单元测试                                                                                                                  |
+| `.github/workflows/orcam-orcad-artifacts.yml`         | 原生双架构（`ubuntu-24.04-arm` / `ubuntu-24.04`）制品工作流：`workflow_dispatch` + `orcam-orcad-v*` tag 触发，不干扰上游 CI                   |
+| `docs/orcam-packaging.md`                             | 本文档                                                                                                                                        |
 
 所有本地临时文件、缓存、下载、产物均落在工作区 `.local/`（已由 `.gitignore` 排除）；执行 Node/pnpm 时可通过进程级环境变量重定向 `TEMP`/`TMP`/`XDG_CACHE_HOME`/`ORCA_NODE_RUNTIME_CACHE_DIR` 到 `.local/`，不修改系统或用户全局环境变量。
 

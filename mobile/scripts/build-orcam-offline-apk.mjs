@@ -250,20 +250,26 @@ allprojects { project ->
 
 export function verifyApk(apk) {
   const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT
-  if (!sdk) throw new Error('Set ANDROID_HOME to an Android SDK with Build Tools')
+  if (!sdk) {
+    throw new Error('Set ANDROID_HOME to an Android SDK with Build Tools')
+  }
   const tools = join(sdk, 'build-tools')
   const jar = readdirSync(tools)
     .filter((version) => /^\d+\.\d+\.\d+$/.test(version))
     .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
     .map((version) => join(tools, version, 'lib', 'apksigner.jar'))
     .find((path) => existsSync(path))
-  if (!jar) throw new Error('Android Build Tools apksigner.jar missing')
+  if (!jar) {
+    throw new Error('Android Build Tools apksigner.jar missing')
+  }
   const java = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', 'java') : 'java'
   const result = spawnSync(java, ['-jar', jar, 'verify', '--verbose', '--print-certs', apk], {
     encoding: 'utf8',
     windowsHide: true
   })
-  if (result.error) throw result.error
+  if (result.error) {
+    throw result.error
+  }
   console.log(result.stdout)
   if (
     result.status !== 0 ||
@@ -316,7 +322,7 @@ async function main() {
     const gradleFile = readFileSync(join(androidRoot, 'app', 'build.gradle'), 'utf8')
     if (
       !gradleFile.includes('ORCA_ANDROID_SIGNING_PROPERTIES') ||
-        !gradleFile.includes('signingConfig orcaReleaseSigningConfig(signingConfigs)')
+      !gradleFile.includes('signingConfig orcaReleaseSigningConfig(signingConfigs)')
     ) {
       throw new Error('Run Expo prebuild --clean for Android to apply the release signing plugin')
     }

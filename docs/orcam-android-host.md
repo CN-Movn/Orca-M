@@ -17,21 +17,21 @@ Android 宿主负责 Debian 12 Bookworm PRoot 环境、orcad 生命周期、智�
 
 ## 主要方法
 
-| 方法 | 说明 |
-| --- | --- |
-| `getState()` | 返回状态快照（见下表） |
-| `ensureRuntimeAndStart()` | 安装/校验 PRoot rootfs 与 orcad runtime 槽位并启动 `orcad` |
-| `stopOrcad()` | 停止 `orcad` 与前台服务 |
-| `restartOrcad()` | 停止后重新启动 |
-| `getLogs()` | 返回 `orcad.log` 尾部、日志路径与日志目录 |
-| `getStoragePaths()` | 返回 `defaultProjectsRoot` 等路径，全部为字符串 |
-| `getInstalledBinaries()` | 只读列出宿主放在 Debian `/usr/local/bin` 的二进制：`[ { id, installed, path, version } ]` |
-| `installAgentBinary(agentId)` | `opencode` / `codex` / `antigravity` 二进制安装到 Debian PRoot PATH |
-| `uninstallAgentBinary(agentId)` | 删除对应二进制与本地安装标记 |
-| `enqueueAgentInstall` / `cancelAgentInstall` / `getAgentInstallQueue` | 串行安装、取消下载与读取队列快照 |
-| `readAgentAuth` / `saveAgentCredential` / `clearAgentCredential` | 读取账号状态、保存和移除凭据 |
-| `refreshAgents()` | R1 兼容别名：重新读取本地二进制存在性并返回状态快照 |
-| `installOrUpdateAgent(agentId)` | R1 兼容别名：等同 `installAgentBinary` |
+| 方法                                                                  | 说明                                                                                      |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `getState()`                                                          | 返回状态快照（见下表）                                                                    |
+| `ensureRuntimeAndStart()`                                             | 安装/校验 PRoot rootfs 与 orcad runtime 槽位并启动 `orcad`                                |
+| `stopOrcad()`                                                         | 停止 `orcad` 与前台服务                                                                   |
+| `restartOrcad()`                                                      | 停止后重新启动                                                                            |
+| `getLogs()`                                                           | 返回 `orcad.log` 尾部、日志路径与日志目录                                                 |
+| `getStoragePaths()`                                                   | 返回 `defaultProjectsRoot` 等路径，全部为字符串                                           |
+| `getInstalledBinaries()`                                              | 只读列出宿主放在 Debian `/usr/local/bin` 的二进制：`[ { id, installed, path, version } ]` |
+| `installAgentBinary(agentId)`                                         | `opencode` / `codex` / `antigravity` 二进制安装到 Debian PRoot PATH                       |
+| `uninstallAgentBinary(agentId)`                                       | 删除对应二进制与本地安装标记                                                              |
+| `enqueueAgentInstall` / `cancelAgentInstall` / `getAgentInstallQueue` | 串行安装、取消下载与读取队列快照                                                          |
+| `readAgentAuth` / `saveAgentCredential` / `clearAgentCredential`      | 读取账号状态、保存和移除凭据                                                              |
+| `refreshAgents()`                                                     | R1 兼容别名：重新读取本地二进制存在性并返回状态快照                                       |
+| `installOrUpdateAgent(agentId)`                                       | R1 兼容别名：等同 `installAgentBinary`                                                    |
 
 状态快照字段：`phase`、`progress`、`message`、`errorCode`、`errorMessage`、`pairing`、
 `runtimeVersion`、`rootfsReady`、`orcadReady`、`orcadPid`、`agents`（兼容字段）、
