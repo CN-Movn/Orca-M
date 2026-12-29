@@ -25,14 +25,10 @@ const androidRoot = join(repoRoot, 'mobile', 'android')
 
 const ABI_CONFIG = Object.freeze({
   'arm64-v8a': Object.freeze({
-    label: 'arm64',
-    target: 'linux-arm64-glibc',
-    orcadFilename: 'orcam-orcad-linux-arm64-glibc.tar.gz'
+    target: 'linux-arm64-glibc'
   }),
   x86_64: Object.freeze({
-    label: 'x64',
-    target: 'linux-x64-glibc',
-    orcadFilename: 'orcam-orcad-linux-x64-glibc.tar.gz'
+    target: 'linux-x64-glibc'
   })
 })
 
@@ -100,7 +96,7 @@ function usage() {
     '  --bundle-dir <dir>      offline Debian bundle (default .local/artifacts/offline-debian/<abi>)',
     '  --orcad-archive <file>  orcad tarball for the ABI (default .local/artifacts/orcam-orcad-linux-<target>-glibc.tar.gz)',
     '  --orcad-manifest <file> manifest source (default .local/artifacts/orcad-artifact-manifest.json)',
-    '  --out <file>            output APK (default .local/artifacts/Orca-M-Alpha-Offline-<label>.apk)'
+    '  --out <file>            output APK (default .local/artifacts/Orca-M-v<version>-<abi>.apk)'
   ].join('\n')
 }
 
@@ -235,7 +231,8 @@ async function main() {
   const bundleDir = options.bundleDir ?? join(artifactsRoot, 'offline-debian', options.abi)
   const orcadManifestPath =
     options.orcadManifest ?? join(artifactsRoot, 'orcad-artifact-manifest.json')
-  const outPath = options.out ?? join(artifactsRoot, `Orca-M-Alpha-Offline-${config.label}.apk`)
+  const { version } = JSON.parse(readFileSync(join(repoRoot, 'mobile/app.json'), 'utf8')).expo
+  const outPath = options.out ?? join(artifactsRoot, `Orca-M-v${version}-${options.abi}.apk`)
 
   const buildRoot = join(tempRoot, `orcam-offline-build-${options.abi}-${process.pid}`)
   const assetsDir = join(buildRoot, 'assets')
