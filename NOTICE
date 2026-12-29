@@ -1,0 +1,12 @@
+Orca-M
+Copyright (c) 2026 CN-Movn (Orca-M modifications)
+
+Orca-M is an independently maintained fork of Orca.
+Upstream: https://github.com/stablyai/orca
+Copyright (c) 2026 Lovecast Inc.
+The original MIT license and copyright notice are retained in LICENSE.
+
+Orca-M adds an Android local host, offline packaging, agent installation
+and mobile workflows. Third-party components, including Debian packages,
+PRoot, Node.js and separately installed agents, retain their own licenses.
+The repository license does not replace those terms.

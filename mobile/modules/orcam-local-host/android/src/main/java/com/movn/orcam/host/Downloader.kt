@@ -107,6 +107,9 @@ class HttpArtifactDownloader(
         partial.delete()
       }
       onProgress(1f)
+    } catch (error: java.util.concurrent.CancellationException) {
+      partial.delete()
+      throw error
     } catch (error: LocalHostException) {
       partial.delete()
       throw error
@@ -156,6 +159,45 @@ class HttpTextFetcherImpl(
       throw LocalHostException("network_error", "Request failed for $url: ${error.message}", error)
     } finally {
       connection.disconnect()
+    }
+  }
+}
+
+fun interface ReleaseRedirectResolver {
+  fun latestTag(): String
+}
+
+class HttpReleaseRedirectResolver : ReleaseRedirectResolver {
+  override fun latestTag(): String {
+    for (method in listOf("HEAD", "GET")) {
+      val connection = URL("$RELEASES/latest").openConnection() as HttpURLConnection
+      try {
+        connection.instanceFollowRedirects = false
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 15_000
+        connection.requestMethod = method
+        connection.setRequestProperty("User-Agent", HttpArtifactDownloader.USER_AGENT)
+        if (method == "GET") connection.setRequestProperty("Range", "bytes=0-0")
+        val status = connection.responseCode
+        if (method == "HEAD" && status in listOf(403, 405)) continue
+        return parseRedirect(status, connection.getHeaderField("Location"))
+      } finally {
+        connection.disconnect()
+      }
+    }
+    error("Missing OpenCode release redirect")
+  }
+
+  companion object {
+    internal const val RELEASES = "https://github.com/anomalyco/opencode/releases"
+
+    internal fun parseRedirect(status: Int, location: String?): String {
+      val target = location?.let { URL(URL("$RELEASES/latest"), it).toExternalForm() }.orEmpty()
+      val tag = target.removePrefix("$RELEASES/tag/")
+      if (status !in listOf(301, 302, 303, 307, 308) || !Regex("v?[0-9]+[.][0-9]+[.][0-9]+").matches(tag)) {
+        throw LocalHostException("agent_release_failed", "Invalid OpenCode redirect (HTTP $status)")
+      }
+      return tag
     }
   }
 }

@@ -114,6 +114,7 @@ class OpenCodeInstaller(
   private val cacheDir: File,
   private val downloader: ArtifactDownloader,
   private val textFetcher: HttpTextFetcher,
+  private val redirects: ReleaseRedirectResolver = HttpReleaseRedirectResolver(),
 ) : AgentInstaller {
   override fun installOrUpdate(
     rootfs: File,
@@ -123,31 +124,10 @@ class OpenCodeInstaller(
     val release = resolveRelease(abi)
     cacheDir.mkdirs()
     val archive = File(cacheDir, "opencode-${release.version}-${release.filename}")
-    val cached =
-      archive.isFile &&
-        when {
-          release.sha256 != null -> Hashing.sha256Hex(archive) == release.sha256
-          release.integritySha512 != null ->
-            runCatching { verifySha512Integrity(archive, release.integritySha512) }.isSuccess
-          else -> false
-        }
-    if (!cached) {
+    val digest = requireNotNull(release.sha256)
+    if (!archive.isFile || Hashing.sha256Hex(archive) != digest) {
       archive.delete()
-      if (release.sha256 != null) {
-        downloader.download(
-          url = release.url,
-          destination = archive,
-          expectedSha256 = release.sha256,
-          expectedSizeBytes = release.sizeBytes,
-          onProgress = { progress -> onProgress(progress * 0.7f) },
-        )
-      } else {
-        downloadAgentArchive(release.url, archive, "OpenCode") { progress ->
-          onProgress(progress * 0.7f)
-        }
-        InstallProgress.phase("verifying")
-        verifySha512Integrity(archive, requireNotNull(release.integritySha512))
-      }
+      downloader.download(release.url, archive, digest, release.sizeBytes) { onProgress(it * 0.7f) }
     }
     val extraction = File(cacheDir, "opencode-extract-${System.nanoTime()}").apply { mkdirs() }
     try {
@@ -163,22 +143,28 @@ class OpenCodeInstaller(
     }
   }
 
-  private fun resolveRelease(abi: String): AgentReleaseAsset {
-    val githubError: Throwable =
-      try {
-        return fetchGithubLatest(abi)
-      } catch (error: Throwable) {
-        error
+  internal fun resolveRelease(abi: String): AgentReleaseAsset {
+    val asset = assetNameForAbi(abi)
+    val tag = try {
+      redirects.latestTag()
+    } catch (redirectError: Exception) {
+      return try {
+        fetchGithubLatest(abi)
+      } catch (apiError: Exception) {
+        apiError.addSuppressed(redirectError)
+        throw LocalHostException("agent_release_failed", "Cannot resolve OpenCode release: ${apiError.message}", apiError)
       }
-    return try {
-      fetchNpmLatest(abi)
-    } catch (fallbackError: Throwable) {
-      throw LocalHostException(
-        "agent_release_failed",
-        "Unable to resolve OpenCode release: ${githubError.message}",
-        fallbackError,
-      )
     }
+    return fetchGithubViaRedirect(tag, asset)
+  }
+
+  private fun fetchGithubViaRedirect(tag: String, asset: String): AgentReleaseAsset {
+    val base = "${HttpReleaseRedirectResolver.RELEASES}/download/$tag"
+    val sums = textFetcher.get("$base/SHA256SUMS", mapOf("User-Agent" to HttpArtifactDownloader.USER_AGENT))
+    val pattern = Regex("([0-9a-fA-F]{64})[ \t]+[*]?${Regex.escape(asset)}")
+    val digest = sums.lineSequence().mapNotNull { pattern.matchEntire(it)?.groupValues?.get(1) }.singleOrNull()
+      ?: throw LocalHostException("agent_release_failed", "Missing or ambiguous SHA256SUMS entry for $asset")
+    return AgentReleaseAsset(tag.removePrefix("v"), asset, "$base/$asset", digest.lowercase())
   }
 
   private fun fetchGithubLatest(abi: String): AgentReleaseAsset {
@@ -194,47 +180,11 @@ class OpenCodeInstaller(
     return parseReleaseJson(body, abi, assetName)
   }
 
-  private fun fetchNpmLatest(abi: String): AgentReleaseAsset {
-    val packageName = npmPackageForAbi(abi)
-    val mainBody =
-      textFetcher.get(
-        "https://registry.npmjs.org/opencode-ai/latest",
-        mapOf(
-          "Accept" to "application/json",
-          "User-Agent" to HttpArtifactDownloader.USER_AGENT,
-        ),
-      )
-    val main = JSONObject(mainBody)
-    val version = main.optString("version", "").trim()
-    if (version.isEmpty()) {
-      throw LocalHostException("agent_release_failed", "OpenCode npm metadata has no version")
-    }
-    val optional = main.optJSONObject("optionalDependencies")
-    val platformVersion =
-      optional?.optString(packageName, "").orEmpty().trim().ifEmpty { version }
-    val platformBody =
-      textFetcher.get(
-        "https://registry.npmjs.org/$packageName/$platformVersion",
-        mapOf(
-          "Accept" to "application/json",
-          "User-Agent" to HttpArtifactDownloader.USER_AGENT,
-        ),
-      )
-    return parseNpmReleaseJson(platformBody, version, packageName, platformVersion)
-  }
-
   companion object {
     fun assetNameForAbi(abi: String): String =
       when (abi) {
         "arm64-v8a" -> "opencode-linux-arm64-musl.tar.gz"
         "x86_64" -> "opencode-linux-x64-musl.tar.gz"
-        else -> throw LocalHostException("unsupported_abi", "Unsupported Android ABI for OpenCode: $abi")
-      }
-
-    fun npmPackageForAbi(abi: String): String =
-      when (abi) {
-        "arm64-v8a" -> "opencode-linux-arm64-musl"
-        "x86_64" -> "opencode-linux-x64-musl"
         else -> throw LocalHostException("unsupported_abi", "Unsupported Android ABI for OpenCode: $abi")
       }
 
@@ -255,38 +205,6 @@ class OpenCodeInstaller(
           .firstOrNull { it.optString("name") == assetName }
           ?: throw LocalHostException("agent_release_failed", "OpenCode release $version has no $assetName")
       return githubAsset(version, asset, assetName)
-    }
-
-    internal fun parseNpmReleaseJson(
-      platformBody: String,
-      mainVersion: String,
-      packageName: String,
-      platformVersion: String,
-    ): AgentReleaseAsset {
-      val root = JSONObject(platformBody)
-      val version = root.optString("version", platformVersion).trim().ifEmpty { platformVersion }
-      val dist = root.optJSONObject("dist")
-      val tarball = dist?.optString("tarball", "").orEmpty().trim()
-      val integrity = dist?.optString("integrity", "").orEmpty().trim()
-      if (!tarball.startsWith("https://") || !integrity.startsWith("sha512-")) {
-        throw LocalHostException(
-          "agent_release_failed",
-          "OpenCode npm package $packageName@$version is missing a verified tarball",
-        )
-      }
-      val reportedMain = mainVersion.trim()
-      if (reportedMain.isNotEmpty() && !version.startsWith(reportedMain)) {
-        throw LocalHostException(
-          "agent_release_failed",
-          "OpenCode npm platform version $version does not match $reportedMain",
-        )
-      }
-      return AgentReleaseAsset(
-        version = reportedMain.ifEmpty { version.substringBeforeLast('-') },
-        filename = "$packageName-$version.tgz",
-        url = tarball,
-        integritySha512 = integrity,
-      )
     }
 
     internal fun extractBinary(archive: File, extraction: File): File {

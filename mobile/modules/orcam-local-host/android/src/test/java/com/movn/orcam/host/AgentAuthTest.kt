@@ -46,6 +46,16 @@ class AgentAuthTest {
       val customProvider = config.getJSONObject("provider").getJSONObject("custom")
       assertEquals("@ai-sdk/openai-compatible", customProvider.getString("npm"))
       assertEquals("Custom Provider", customProvider.getString("name"))
+      val models = customProvider.getJSONObject("models")
+      val variants = models.getJSONObject("model-1").getJSONObject("variants")
+      assertEquals(3, variants.length())
+      for (level in listOf("low", "medium", "high")) {
+        assertEquals(level, variants.getJSONObject(level).getString("reasoningEffort"))
+      }
+      variants.put("high", JSONObject().put("reasoningEffort", "max"))
+      customProvider.put("npm", "custom-sdk")
+      models.put("model-2", JSONObject("""{"capabilities":{"reasoning":{"effort":true}}}"""))
+      File(rootfs, AgentAuthStore.OPENCODE_CONFIG).writeText(config.toString())
       val customOptions = customProvider.getJSONObject("options")
       assertEquals("https://gateway.example/v1", customOptions.getString("baseURL"))
       assertEquals("sk-custom-9999", customOptions.getString("apiKey"))
@@ -75,6 +85,10 @@ class AgentAuthTest {
       assertEquals("sk-custom-9999", updatedProvider.getJSONObject("options").getString("apiKey"))
       assertTrue(updatedProvider.getJSONObject("models").has("model-1"))
       assertTrue(updatedProvider.getJSONObject("models").has("model-2"))
+      assertEquals("custom-sdk", updatedProvider.getString("npm"))
+      val saved = updatedProvider.getJSONObject("models")
+      assertFalse(saved.getJSONObject("model-2").has("variants"))
+      assertEquals("max", saved.getJSONObject("model-1").getJSONObject("variants").getJSONObject("high").getString("reasoningEffort"))
       val opencodeAfterUpdate =
         (AgentAuthStore.readState(rootfs)["agents"] as Map<*, *>)["opencode"] as Map<*, *>
       val customCredential =

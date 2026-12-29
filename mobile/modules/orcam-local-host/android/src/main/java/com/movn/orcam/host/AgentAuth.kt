@@ -320,21 +320,32 @@ object AgentAuthStore {
     configFile.parentFile?.mkdirs()
     val config = readJson(configFile) ?: JSONObject()
     val providers = config.optJSONObject("provider") ?: JSONObject().also { config.put("provider", it) }
-    val previous = providers.optJSONObject(providerId) ?: JSONObject()
-    val entry = JSONObject()
-    entry.put("npm", "@ai-sdk/openai-compatible")
+    val entry = providers.optJSONObject(providerId) ?: JSONObject()
+    if (entry.optString("npm", "").isBlank()) entry.put("npm", "@ai-sdk/openai-compatible")
     val displayName =
       name?.trim()?.takeIf { it.isNotEmpty() }
-        ?: previous.optString("name", providerId).trim().ifEmpty { providerId }
+        ?: entry.optString("name", providerId).trim().ifEmpty { providerId }
     entry.put("name", displayName)
-    val options = previous.optJSONObject("options")?.let { JSONObject(it.toString()) } ?: JSONObject()
+    val options = entry.optJSONObject("options") ?: JSONObject()
     if (baseUrl.isNotEmpty()) options.put("baseURL", baseUrl)
     options.put("apiKey", apiKey)
     entry.put("options", options)
-    val models = previous.optJSONObject("models")?.let { JSONObject(it.toString()) } ?: JSONObject()
+    val models = entry.optJSONObject("models") ?: JSONObject()
     val model = defaultModel?.trim().orEmpty()
     if (model.isNotEmpty()) {
-      models.put(model, JSONObject().put("name", model))
+      val spec = models.optJSONObject(model) ?: JSONObject().put("name", model)
+      models.put(model, spec)
+    }
+    for (id in models.keys()) {
+      val spec = models.optJSONObject(id) ?: continue
+      val reasoning = spec.optJSONObject("capabilities")?.optJSONObject("reasoning")
+      if (!spec.has("variants") && reasoning?.has("effort") != true) {
+        val variants = JSONObject()
+        for (level in listOf("low", "medium", "high")) {
+          variants.put(level, JSONObject().put("reasoningEffort", level))
+        }
+        spec.put("variants", variants)
+      }
     }
     if (models.length() > 0) entry.put("models", models)
     providers.put(providerId, entry)

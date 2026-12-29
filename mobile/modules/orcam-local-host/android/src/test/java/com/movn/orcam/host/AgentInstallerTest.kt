@@ -13,6 +13,35 @@ import java.io.File
 import java.nio.file.Files
 
 class AgentInstallerTest {
+  @Test fun openCodeRedirectAvoidsRateLimitedApiAndRequiresExactChecksums() {
+    val tag = HttpReleaseRedirectResolver.parseRedirect(302, "/anomalyco/opencode/releases/tag/v2.6.7")
+    assertEquals("v2.6.7", tag)
+    assertThrows(LocalHostException::class.java) {
+      HttpReleaseRedirectResolver.parseRedirect(302, "https://example.org/releases/tag/v2.6.7")
+    }
+    val hash = "ab".repeat(32)
+    val asset = "opencode-linux-arm64-musl.tar.gz"
+    var sums = "$hash  $asset.sig"
+    val fetcher = HttpTextFetcher { url, _ ->
+      when (url) {
+        "https://github.com/anomalyco/opencode/releases/download/v2.6.7/SHA256SUMS" -> sums
+        "https://api.github.com/repos/anomalyco/opencode/releases/latest" -> error("HTTP 403")
+        else -> throw AssertionError(url)
+      }
+    }
+    val installer = OpenCodeInstaller(File("."), HttpArtifactDownloader(), fetcher) { tag }
+    assertThrows(LocalHostException::class.java) { installer.resolveRelease("arm64-v8a") }
+    sums += "\n$hash  $asset"
+    val release = installer.resolveRelease("arm64-v8a")
+    assertEquals("2.6.7", release.version)
+    assertEquals(hash, release.sha256)
+    assertEquals("https://github.com/anomalyco/opencode/releases/download/v2.6.7/$asset", release.url)
+    val unavailable = OpenCodeInstaller(File("."), HttpArtifactDownloader(), fetcher) { error("HTTP 429") }
+    assertEquals("agent_release_failed", assertThrows(LocalHostException::class.java) {
+      unavailable.resolveRelease("x86_64")
+    }.code)
+  }
+
   private fun tarball(files: Map<String, String>): ByteArray {
     val output = ByteArrayOutputStream()
     GzipCompressorOutputStream(output).use { gzip ->
@@ -38,8 +67,6 @@ class AgentInstallerTest {
   fun `agent installer assets cover both supported android abis`() {
     assertEquals("opencode-linux-arm64-musl.tar.gz", OpenCodeInstaller.assetNameForAbi("arm64-v8a"))
     assertEquals("opencode-linux-x64-musl.tar.gz", OpenCodeInstaller.assetNameForAbi("x86_64"))
-    assertEquals("opencode-linux-arm64-musl", OpenCodeInstaller.npmPackageForAbi("arm64-v8a"))
-    assertEquals("opencode-linux-x64-musl", OpenCodeInstaller.npmPackageForAbi("x86_64"))
     assertEquals("aarch64-unknown-linux-musl", CodexInstaller.targetTripleForAbi("arm64-v8a"))
     assertEquals("x86_64-unknown-linux-musl", CodexInstaller.targetTripleForAbi("x86_64"))
     assertEquals("agy_cli_linux_arm64.tar.gz", AntigravityInstaller.assetNameForAbi("arm64-v8a"))
@@ -220,7 +247,7 @@ class AgentInstallerTest {
   }
 
   @Test
-  fun `opencode parses github and npm releases and extracts its binary`() {
+  fun `opencode parses github releases and extracts its binary`() {
     val githubBody =
       """
       {
@@ -251,31 +278,6 @@ class AgentInstallerTest {
     val x64 = OpenCodeInstaller.parseReleaseJson(githubBody, "x86_64")
     assertEquals("opencode-linux-x64-musl.tar.gz", x64.filename)
     assertEquals("18c3cc58bf2b81da9722d435e7af45609d194b3a504dc2cbf5806785176451a6", x64.sha256)
-
-    val npmArm =
-      """
-      {
-        "name": "opencode-linux-arm64-musl",
-        "version": "1.19.6",
-        "dist": {
-          "tarball": "https://registry.npmjs.org/opencode-linux-arm64-musl/-/opencode-linux-arm64-musl-1.19.6.tgz",
-          "integrity": "sha512-mEKapEaz3mYXj27b2qXQT0da7whVAMr0hojM1EO7O4wo63XiJnTUVnMj6C3B6vh8yo5Y7ONFwpFq/264+4FCyQ=="
-        }
-      }
-      """.trimIndent()
-    val npmRelease =
-      OpenCodeInstaller.parseNpmReleaseJson(
-        npmArm,
-        "1.19.6",
-        "opencode-linux-arm64-musl",
-        "1.19.6",
-      )
-    assertEquals("1.19.6", npmRelease.version)
-    assertEquals(
-      "https://registry.npmjs.org/opencode-linux-arm64-musl/-/opencode-linux-arm64-musl-1.19.6.tgz",
-      npmRelease.url,
-    )
-    assertTrue((npmRelease.integritySha512 ?: "").startsWith("sha512-"))
 
     val temp = tempDir("orcam-opencode-")
     try {

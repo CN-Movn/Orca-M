@@ -1,6 +1,11 @@
 {
   "name": "orca",
   "version": "1.4.214",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CN-Movn/Orca-M.git"
+  },
   "description": "Next-gen IDE for parallel agentic development",
   "homepage": "https://github.com/stablyai/orca",
   "author": "stablyai",

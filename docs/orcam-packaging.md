@@ -16,7 +16,7 @@
 | `.github/workflows/orcam-orcad-artifacts.yml` | 原生双架构（`ubuntu-24.04-arm` / `ubuntu-24.04`）制品工作流：`workflow_dispatch` + `orcam-orcad-v*` tag 触发，不干扰上游 CI |
 | `docs/orcam-packaging.md` | 本文档 |
 
-所有本地临时文件、缓存、下载、产物均落在工作区 `.local/`（已由 `.git/info/exclude` 排除）；执行 Node/pnpm 时可通过进程级环境变量重定向 `TEMP`/`TMP`/`XDG_CACHE_HOME`/`ORCA_NODE_RUNTIME_CACHE_DIR` 到 `.local/`，不修改系统或用户全局环境变量。
+所有本地临时文件、缓存、下载、产物均落在工作区 `.local/`（已由 `.gitignore` 排除）；执行 Node/pnpm 时可通过进程级环境变量重定向 `TEMP`/`TMP`/`XDG_CACHE_HOME`/`ORCA_NODE_RUNTIME_CACHE_DIR` 到 `.local/`，不修改系统或用户全局环境变量。
 
 ## 统一 Manifest 契约（schemaVersion 1）
 
@@ -83,29 +83,6 @@ node scripts/orcam-packaging/build-manifest.mjs \
 - `verify-elf-glibc.mjs`：`--arm64 <tar.gz> --x64 <tar.gz>`、`--package <tar.gz> --target <target>`、`--dir <dir> --target <target>`、`--max-glibc 2.28`、`--json`；不带参数时默认校验 `.local/artifacts/orcam-orcad-linux-{arm64,x64}-glibc.tar.gz`。必查 8 个原生二进制：`node`、`pty.node`、`journal-file-lock`、`watcher.node`、`orca-provider-exec`、`orca-terminal-host`、`orca-worktree-cow-clone`、`rg`；同时扫描包内其他所有 ELF，忽略 weak GLIBC 需求（与上游 `verify-linux-glibc-floor.cjs` 一致），拒绝非数字 `GLIBC_*` 标记。
 - `build-manifest.mjs`：`--arm64`、`--x64`、`--out`、`--out-dir`、`--release-base-url`、`--orca-commit`、`--node-version`、`--json`；默认输入/输出均位于 `.local/artifacts/`。
 
-### 本机 Spike 预构建包实测
-
-对 Spike 参考包 `pkg-arm64-exact.tar.gz`（71,120,485 B）与 `pkg-x64-exact.tar.gz`（71,745,532 B）复制为契约文件名后实跑：
-
-```bash
-cp D:/Workspace/MCode/.local/artifacts/orcad-prebuilds/pkg-arm64-exact.tar.gz \
-  .local/artifacts/orcam-orcad-linux-arm64-glibc.tar.gz
-cp D:/Workspace/MCode/.local/artifacts/orcad-prebuilds/pkg-x64-exact.tar.gz \
-  .local/artifacts/orcam-orcad-linux-x64-glibc.tar.gz
-
-node scripts/orcam-packaging/verify-elf-glibc.mjs \
-  --arm64 .local/artifacts/orcam-orcad-linux-arm64-glibc.tar.gz \
-  --x64 .local/artifacts/orcam-orcad-linux-x64-glibc.tar.gz
-
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \
-  scripts/orcam-packaging/build-manifest.mjs \
-  --orca-commit 353909ba240f1d9787fc42dd5991bceb8b4c4024
-```
-
-> `build-manifest.mjs` 默认用当前 `git rev-parse HEAD` 校验包内 `orcad/out/package.json` 的 `commit`；Spike 参考包由上游锁定提交 `353909ba...` 构建，因此在本分支提交历史上校验参考包时需显式传 `--orca-commit 353909ba...`。正式 CI 在锁定提交上构建时无需覆盖。
-
-实测结果：两包 8/8 原生二进制架构正确、最高 GLIBC 均为 `2.28`；`build-manifest.mjs` 校验 `orcaCommit=353909ba240f1d9787fc42dd5991bceb8b4c4024`、`nodeVersion=24.22.3` 通过并输出 `.local/artifacts/orcad-artifact-manifest.json`（目标文件名已是 `orcam-orcad-linux-{arm64,x64}-glibc.tar.gz`）。注意：Spike 包的原生槽位来自官方 `v1.4.324` server artifact（见 Spike 报告 §1.2），正式发布必须由本仓库双架构工作流在锁定提交上原生重编全部槽位。
-
 ### 自动化单元测试
 
 ```bash
@@ -164,4 +141,4 @@ node scripts/orcam-packaging/arm64-device-smoke.mjs \
 - **宿主适配保留**：每次启动前（包括升级后首次）确保数据目录存在普通文件 `agent-session-domain.db`（`chmod 600`，不要重建/覆盖已有内容），并重新生成绑定用的合成 `/proc/stat`（`btime` 稳定）；PRoot 参数保持 `--kill-on-exit --link2symlink -0 ...` 与 app-uid 启动。升级不得删除/替换已有 `agent-session-domain.db`。
 - **升级前备份**：对 `agent-session-domain.db`、`orchestration.db`（连同 `-wal`/`-shm` 一致快照）与 `profiles/local-default/profile-state.db*` 做一致性备份，保留上一版本备份一份；备份失败则中止升级。
 - **回滚触发与流程**：新槽首次启动失败、门禁/真机冒烟失败、冷启/内存超预算、SQLite 完整性异常或用户回退时，原子切回 `previous` 槽并重启；回滚前同样确认旧进程已退出并清理新槽 staging；回滚后验证 `orca status --json` reachable、数据完整可读。数据文件只由旧版/新版兼容 schema 正向迁移，回滚前如需恢复旧库应使用升级前备份，不手工删除用户数据。
-- **发布与标签**：推送 `orcam-orcad-v*` tag 或手动 `workflow_dispatch` 触发双架构工作流，产物通过 `verify-elf-glibc.mjs` 与 manifest 校验后在 Actions artifact `orcam-orcad-artifacts` 发布；若需写入下载链接，传入 `release_base_url` 输入（或本地 `build-manifest.mjs --release-base-url`）。本流程仅本地提交，不自动 push/创建 PR。
+- **发布与标签**：推送 `orcam-orcad-v*` tag 或手动 `workflow_dispatch` 触发双架构工作流，产物通过 `verify-elf-glibc.mjs` 与 manifest 校验后在 Actions artifact `orcam-orcad-artifacts` 发布；若需写入下载链接，传入 `release_base_url` 输入（或本地 `build-manifest.mjs --release-base-url`）。Android APK 的构建与发布见[移动端指南](../mobile/README.md)。

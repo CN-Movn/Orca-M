@@ -58,10 +58,10 @@ class LocalHostForegroundService : Service() {
       false
     }
     if (!inForeground) {
+      synchronized(Companion) { starting = false }
       stopSelf()
       return
     }
-    activeService = this
     val listener: (LocalHostState) -> Unit = { state ->
       runCatching {
         getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildNotification(state))
@@ -69,12 +69,7 @@ class LocalHostForegroundService : Service() {
     }
     stateListener = listener
     controller.addStateListener(listener)
-    inForeground = true
-    isForeground = true
-    if (pendingStop) {
-      pendingStop = false
-      stopSelf()
-    }
+    synchronized(Companion) { activeService = this }
   }
 
   override fun onStartCommand(
@@ -82,29 +77,34 @@ class LocalHostForegroundService : Service() {
     flags: Int,
     startId: Int,
   ): Int {
+    synchronized(Companion) {
+      if (intent?.getLongExtra("generation", -1) == generation) {
+        starting = false
+        if (!wanted) stopSelfResult(startId)
+      }
+    }
     if (intent?.action == ACTION_STOP) {
       controller.onForegroundServiceStopRequested()
       stopSelf()
       return START_NOT_STICKY
     }
-    if (inForeground) {
-      controller.onForegroundServiceStarted()
-    }
     return START_NOT_STICKY
   }
 
   override fun onDestroy() {
-    if (activeService === this) {
-      activeService = null
+    val lost = synchronized(Companion) {
+      if (activeService === this) activeService = null
+      val unexpected = wanted && !starting
+      if (unexpected) wanted = false
+      unexpected
     }
     stateListener?.let(controller::removeStateListener)
     stateListener = null
-    isForeground = false
     if (inForeground) {
       runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
       inForeground = false
     }
-    controller.onForegroundServiceDestroyed()
+    if (lost) controller.onForegroundServiceDestroyed()
     super.onDestroy()
   }
 
@@ -175,14 +175,17 @@ class LocalHostForegroundService : Service() {
 
     // stopService() before onCreate calls startForeground triggers an
     // immediate ForegroundServiceDidNotStartInTimeException, so defer stops until then.
-    @Volatile private var isForeground = false
+    private var wanted = false
+    private var starting = false
+    private var generation = 0L
 
-    @Volatile private var pendingStop = false
+    @Synchronized fun requested() = wanted
 
-    fun start(context: Context) {
-      pendingStop = false
-      val intent =
-        Intent(context, LocalHostForegroundService::class.java).setAction(ACTION_START)
+    @Synchronized fun start(context: Context) {
+      wanted = true
+      starting = true
+      val intent = Intent(context, LocalHostForegroundService::class.java)
+        .setAction(ACTION_START).putExtra("generation", ++generation)
       try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
           ContextCompat.startForegroundService(context, intent)
@@ -190,6 +193,8 @@ class LocalHostForegroundService : Service() {
           context.startService(intent)
         }
       } catch (error: Exception) {
+        wanted = false
+        starting = false
         throw LocalHostException(
           "foreground_service_start_failed",
           "Unable to start local host foreground service: ${error.message}",
@@ -198,11 +203,10 @@ class LocalHostForegroundService : Service() {
       }
     }
 
-    fun stop(context: Context) {
-      if (isForeground) {
+    @Synchronized fun stop(context: Context) {
+      wanted = false
+      if (activeService != null && !starting) {
         runCatching { context.stopService(Intent(context, LocalHostForegroundService::class.java)) }
-      } else {
-        pendingStop = true
       }
     }
   }

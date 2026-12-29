@@ -1,9 +1,9 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "Orca'nın QR kodlarını taramak için kamerayı kullanmasına izin verin.",
-    "NSLocalNetworkUsageDescription": "Orca, yerel ağınızdaki masaüstü uygulamasına bağlanır.",
-    "NSMicrophoneUsageDescription": "Orca’nın sesli dikte için mikrofonunuzu kullanmasına izin verin; konuşma bu telefonda veya eşlenmiş bilgisayarınızda yazıya dökülür.",
-    "NSPhotoLibraryAddUsageDescription": "Orca'nın oturumlarınızdaki görselleri Fotoğraflar'a kaydetmesine izin verin.",
-    "NSPhotoLibraryUsageDescription": "Orca'nın arşivinizdeki fotoğrafları eşleştirdiğiniz masaüstü bilgisayardaki bir terminal oturumuna eklemesine izin verin."
+    "NSCameraUsageDescription": "Mesaja eklemek için fotoğraf çekin.",
+    "NSLocalNetworkUsageDescription": "Yerel ağdaki hizmetlere bağlanın.",
+    "NSMicrophoneUsageDescription": "Mikrofonla mesaj dikte edin.",
+    "NSPhotoLibraryAddUsageDescription": "Sohbetteki görselleri Fotoğraflar’a kaydedin.",
+    "NSPhotoLibraryUsageDescription": "Mesaja eklemek için fotoğraf seçin."
   }
 }

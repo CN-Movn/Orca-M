@@ -1,5 +1,6 @@
 ﻿package com.movn.orcam.host
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.launch
@@ -38,61 +39,70 @@ internal class AgentInstallQueue(
     })
   }
 
-  private fun publish() {
-    revision++
-    runCatching { sink?.invoke(snapshot()) }
+  private inline fun update(change: () -> Boolean): Map<String, Any?> {
+    val changed: Boolean
+    val state = synchronized(this) {
+      changed = change()
+      if (changed) revision++
+      snapshot()
+    }
+    if (changed) runCatching { sink?.invoke(state) }
+    return state
   }
 
-  @Synchronized fun enqueue(id: String): Map<String, Any?> {
+  fun enqueue(id: String): Map<String, Any?> {
     require(LocalHostAgentId.parse(id) != null)
-    if (tasks[id]?.status in listOf(null, "installed", "failed", "cancelled")) {
+    var start = false
+    val state = update {
+      if (tasks[id]?.status !in listOf(null, "installed", "failed", "cancelled")) return@update false
       tasks.remove(id)
       tasks[id] = Task(id)
-      publish()
-      if (!running) {
-        running = true
-        scope.launch { drain() }
+      start = !running
+      running = true
+      true
+    }
+    if (start) scope.launch { drain() }
+    return state
+  }
+
+  fun removed(id: String) {
+    update { tasks[id]?.status == "installed" && tasks.remove(id) != null }
+  }
+
+  fun cancel(id: String): Map<String, Any?> = update {
+    val task = tasks[id] ?: return@update false
+    when (task.status) {
+      "queued" -> task.status = "cancelled"
+      "downloading" -> task.cancelled = true
+      else -> return@update false
+    }
+    true
+  }
+
+  private fun next(): Task? {
+    var next: Task? = null
+    update {
+      next = tasks.values.firstOrNull { it.status == "queued" }
+      running = next != null
+      next?.status = "downloading"
+      running
+    }
+    return next
+  }
+
+  private fun report(t: Task, phase: String, done: Long, total: Long) {
+    update {
+      if (t.cancelled) throw CancellationException("agent_install_cancelled")
+      val now = System.nanoTime()
+      if (phase == "downloading") {
+        t.done = done
+        t.total = total
+        if (now - t.last < 200_000_000L && done != total) return
+        t.last = now
       }
+      t.status = phase
+      true
     }
-    return snapshot()
-  }
-
-  @Synchronized fun removed(id: String) {
-    if (tasks[id]?.status == "installed") {
-      tasks.remove(id)
-      publish()
-    }
-  }
-
-  @Synchronized fun cancel(id: String): Map<String, Any?> {
-    tasks[id]?.let {
-      if (it.status == "queued") it.status = "cancelled"
-      if (it.status == "downloading") it.cancelled = true
-      publish()
-    }
-    return snapshot()
-  }
-
-  @Synchronized private fun next(): Task? {
-    val task = tasks.values.firstOrNull { it.status == "queued" }
-    if (task == null) running = false else {
-      task.status = "downloading"
-      publish()
-    }
-    return task
-  }
-
-  @Synchronized private fun report(t: Task, phase: String, done: Long, total: Long) {
-    check(!t.cancelled)
-    val now = System.nanoTime()
-    if (phase == "downloading") {
-      t.done = done
-      t.total = total
-      if (now - t.last < 200_000_000L && done != total) return
-      t.last = now
-    }
-    t.status = phase
-    publish()
   }
 
   private suspend fun drain() {
@@ -102,22 +112,22 @@ internal class AgentInstallQueue(
       val error = runCatching {
         kotlinx.coroutines.withContext(InstallProgress.observer.asContextElement(observer)) { install(task.id) }
       }.exceptionOrNull()
-      synchronized(this) {
+      update {
         task.status = when {
           error == null -> "installed"
-          task.cancelled -> "cancelled"
+          task.cancelled || error is CancellationException -> "cancelled"
           else -> "failed"
         }
         if (task.status == "failed") {
           val details = generateSequence(error) { it.cause }.joinToString()
           task.error = when {
-            "ENOSPC" in details -> "存储空间不足，请清理后重试"
-            details.contains("sha", true) || "integrity" in details -> "文件校验失败，请重新下载"
-            details.contains("timeout", true) -> "下载超时，请重试"
-            else -> "安装失败，请检查网络和可用空间"
+            "ENOSPC" in details -> "insufficient_storage"
+            details.contains("sha", true) || "integrity" in details -> "checksum_failed"
+            details.contains("timeout", true) -> "download_timeout"
+            else -> "agent_install_failed"
           }
         }
-        publish()
+        true
       }
     }
   }
