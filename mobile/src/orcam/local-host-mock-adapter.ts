@@ -1,3 +1,4 @@
+import { createMockAgentAuth } from './local-host-mock-auth'
 import { getLocalBrandConfig } from './local-mode-config'
 import {
   createDefaultLocalAgents,
@@ -70,29 +71,29 @@ const DEV_RUNTIME_ID = 'orcam-local-dev-runtime'
 const AGENT_BINARY_PATHS: Record<LocalAgentId, string> = {
   opencode: '/usr/local/bin/opencode',
   codex: '/usr/local/bin/codex',
-  antigravity: '/usr/local/bin/agy'
+  antigravity: '/usr/local/bin/agy',
+  claude: '/usr/local/bin/claude',
+  gemini: '/usr/local/bin/gemini',
+  copilot: '/usr/local/bin/copilot',
+  cline: '/usr/local/bin/cline'
 }
 
 function defaultAgents(): LocalAgentInfo[] {
-  return [
-    {
-      id: 'opencode',
-      installed: true,
-      version: '0.6.0',
-      signedIn: true,
-      accountSummary: 'Local workspace',
-      updating: false
-    },
-    {
-      id: 'codex',
-      installed: true,
-      version: '0.42.0',
-      signedIn: false,
-      accountSummary: null,
-      updating: false
-    },
-    ...createDefaultLocalAgents().filter((agent) => agent.id === 'antigravity')
-  ]
+  return createDefaultLocalAgents().map((agent) => {
+    if (agent.id === 'opencode') {
+      return {
+        ...agent,
+        installed: true,
+        version: '0.6.0',
+        signedIn: true,
+        accountSummary: 'Local workspace'
+      }
+    }
+    if (agent.id === 'codex') {
+      return { ...agent, installed: true, version: '0.42.0' }
+    }
+    return agent
+  })
 }
 
 export function isDirectLocalDebugConfigured(env?: LocalHostEnv): boolean {
@@ -152,7 +153,7 @@ export function createMockLocalHostAdapter(
   }
   let ensuring: Promise<LocalHostState> | null = null
   let agentUpdate: Promise<LocalHostState> | null = null
-
+  const agentAuth = createMockAgentAuth()
   const snapshot = (): LocalHostState => ({
     ...state,
     pairing: state.pairing ? { ...state.pairing } : null,
@@ -466,6 +467,7 @@ export function createMockLocalHostAdapter(
     },
     createPhoneDirectory: (parentPath: string, name: string) =>
       Promise.resolve({ path: `${parentPath.replace(/\/+$/, '')}/${name}`, name }),
+    ...agentAuth,
     subscribe: (listener) => {
       listeners.add(listener)
       return () => {

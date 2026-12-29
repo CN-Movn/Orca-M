@@ -1,18 +1,33 @@
 import { TUI_AGENT_DISPLAY_NAMES } from '../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import { ORCAM_LOCAL_HOST_ID } from './local-mode-config'
 
-export type OrcamInstallableAgentId = 'opencode' | 'codex' | 'antigravity'
+export type OrcamInstallableAgentId =
+  | 'claude'
+  | 'codex'
+  | 'opencode'
+  | 'antigravity'
+  | 'gemini'
+  | 'copilot'
+  | 'cline'
 
 export const ORCAM_INSTALLABLE_AGENT_IDS: readonly OrcamInstallableAgentId[] = [
-  'opencode',
+  'claude',
   'codex',
-  'antigravity'
+  'opencode',
+  'antigravity',
+  'gemini',
+  'copilot',
+  'cline'
 ]
 
 export const ORCAM_INSTALLABLE_AGENT_NAMES: Record<OrcamInstallableAgentId, string> = {
-  opencode: 'OpenCode',
+  claude: 'Claude',
   codex: 'Codex',
-  antigravity: 'Antigravity'
+  opencode: 'OpenCode',
+  antigravity: 'Antigravity',
+  gemini: 'Gemini',
+  copilot: 'GitHub Copilot',
+  cline: 'Cline'
 }
 
 export type OrcamOrcadUpdate = {
@@ -67,8 +82,9 @@ export function orcamAgentDisplayName(id: string): string {
   return TUI_AGENT_DISPLAY_NAMES[id as keyof typeof TUI_AGENT_DISPLAY_NAMES] ?? id
 }
 
-export function orcamAccountsRoute(): string {
-  return `/orcam-accounts?hostId=${encodeURIComponent(ORCAM_LOCAL_HOST_ID)}`
+export function orcamAccountsRoute(agentId?: string): string {
+  const base = `/orcam-accounts?hostId=${encodeURIComponent(ORCAM_LOCAL_HOST_ID)}`
+  return agentId ? `${base}&agent=${encodeURIComponent(agentId)}` : base
 }
 
 export function isOrcamInstallableAgent(id: string): id is OrcamInstallableAgentId {
@@ -104,7 +120,7 @@ export function mergeOrcamAgents(args: {
       updateRunnable: update?.runnable === true,
       installedVersion: update?.installedVersion ?? null,
       latestVersion: update?.latestVersion ?? null,
-      accountPath: orcamAccountsRoute(),
+      accountPath: orcamAccountsRoute(id),
       source: isInstalled ? 'orcad' : 'installable'
     }
   })

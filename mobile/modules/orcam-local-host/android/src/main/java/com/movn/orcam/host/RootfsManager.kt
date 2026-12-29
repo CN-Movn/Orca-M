@@ -185,9 +185,10 @@ class DebianRootfsManager(
     File(rootfs, "etc/hosts").writeText("127.0.0.1 localhost\n::1 localhost\n")
     listOf(
       "root/.config/antigravity",
-      "root/.gemini",
+      "root/.gemini/antigravity-cli",
       "root/.config/opencode",
       "root/.local/share/opencode",
+      "root/.local/bin",
       "root/.codex",
     ).forEach { File(rootfs, it).mkdirs() }
   }

@@ -34,6 +34,12 @@ class LocalHostController private constructor(context: Context) {
   private val crashCounter = AtomicInteger(0)
   private val updatingAgents: MutableSet<LocalHostAgentId> = Collections.synchronizedSet(mutableSetOf())
   private val abi: String = resolveAbi()
+  private val antigravityLogin =
+    AntigravityLoginCoordinator(
+      commandBuilder = { rootfs, pty, args -> agyCommand(rootfs, pty, args) },
+      environmentBuilder = { rootfs -> agyEnvironment(rootfs) },
+      workingDirectory = { storage.privateDataDir },
+    )
 
   @Volatile private var shouldKeepRunning = false
   @Volatile private var serviceRequested = false
@@ -191,6 +197,173 @@ class LocalHostController private constructor(context: Context) {
       val rootfs = findActiveRootfs()
       AgentBinaryInventory.list(rootfs).map { it.toMap() }
     }
+
+  suspend fun readAgentAuth(): Map<String, Any?> =
+    withContext(Dispatchers.IO) {
+      val rootfs = findActiveRootfs() ?: return@withContext linkedMapOf("agents" to emptyMap<String, Any?>())
+      AgentAuthStore.readState(rootfs)
+    }
+
+  suspend fun saveAgentCredential(
+    agentId: String,
+    providerId: String,
+    apiKey: String,
+    baseUrl: String?,
+  ): Map<String, Any?> {
+    val id =
+      LocalHostAgentId.parse(agentId)
+        ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
+    return withContext(Dispatchers.IO) {
+      agentMutex.withLock {
+        val rootfs =
+          findActiveRootfs()
+            ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
+        AgentAuthStore.saveCredential(rootfs, id, providerId, apiKey, baseUrl)
+      }
+    }
+  }
+
+  suspend fun clearAgentCredential(agentId: String, providerId: String): Map<String, Any?> {
+    val id =
+      LocalHostAgentId.parse(agentId)
+        ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
+    return withContext(Dispatchers.IO) {
+      agentMutex.withLock {
+        val rootfs =
+          findActiveRootfs()
+            ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
+        AgentAuthStore.clearCredential(rootfs, id, providerId)
+      }
+    }
+  }
+
+  suspend fun logoutAgent(agentId: String): Map<String, Any?> {
+    val id =
+      LocalHostAgentId.parse(agentId)
+        ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
+    return withContext(Dispatchers.IO) {
+      val rootfs =
+        findActiveRootfs()
+          ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
+      if (id == LocalHostAgentId.ANTIGRAVITY) {
+        antigravityLogin.cancelCurrent(rootfs)
+      }
+      agentMutex.withLock { AgentAuthStore.logout(rootfs, id) }
+    }
+  }
+
+  suspend fun startAgentLogin(agentId: String): Map<String, Any?> {
+    val id =
+      LocalHostAgentId.parse(agentId)
+        ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
+    if (id != LocalHostAgentId.ANTIGRAVITY) {
+      return linkedMapOf(
+        "flowId" to null,
+        "phase" to "failed",
+        "url" to null,
+        "message" to "${id.wire} uses API key or CLI login",
+        "detail" to null,
+        "diagnostic" to null,
+      )
+    }
+    return withContext(Dispatchers.IO) {
+      val rootfs =
+        findActiveRootfs()
+          ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
+      antigravityLogin.start(rootfs)
+    }
+  }
+
+  suspend fun submitAgentLoginCode(agentId: String, flowId: String, code: String): Map<String, Any?> {
+    val id =
+      LocalHostAgentId.parse(agentId)
+        ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
+    if (id != LocalHostAgentId.ANTIGRAVITY) {
+      return linkedMapOf("flowId" to flowId, "phase" to "failed", "message" to "Unsupported login")
+    }
+    return withContext(Dispatchers.IO) {
+      val rootfs =
+        findActiveRootfs()
+          ?: throw LocalHostException("rootfs_not_ready", "The Debian rootfs is not installed yet")
+      antigravityLogin.submitCode(rootfs, flowId, code)
+    }
+  }
+
+  suspend fun cancelAgentLogin(agentId: String, flowId: String): Map<String, Any?> {
+    val id =
+      LocalHostAgentId.parse(agentId)
+        ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
+    return withContext(Dispatchers.IO) {
+      val rootfs = findActiveRootfs() ?: return@withContext mapOf<String, Any?>()
+      if (id == LocalHostAgentId.ANTIGRAVITY) {
+        antigravityLogin.cancel(rootfs, flowId)
+      } else {
+        mapOf("flowId" to flowId, "phase" to "idle")
+      }
+    }
+  }
+
+  suspend fun getAgentLoginState(agentId: String, flowId: String): Map<String, Any?> {
+    val id =
+      LocalHostAgentId.parse(agentId)
+        ?: throw LocalHostException("agent_unknown", "Unknown local agent: $agentId")
+    if (id != LocalHostAgentId.ANTIGRAVITY) {
+      return mapOf("flowId" to flowId, "phase" to "idle")
+    }
+    return antigravityLogin.snapshot(flowId)
+  }
+
+  private fun agyCommand(rootfs: File, pty: Boolean, args: List<String>): List<String>? {
+    val runtime = knownRuntime ?: runtimeSlotManager().activeRuntime() ?: return null
+    val proot = prootPaths()
+    val extraBinds =
+      mutableListOf(
+        "-b",
+        "${runtime.slotDir.absolutePath}:${ProotCommandBuilder.ORCAD_GUEST_DIR}",
+      )
+    return if (pty) {
+      val script = "stty rows 24 cols 1000 2>/dev/null; exec /usr/local/bin/agy"
+      ProotCommandBuilder.rootfsCommand(
+        proot = proot,
+        rootfs = rootfs,
+        workingDirectory = "/root",
+        command = listOf("/usr/bin/script", "-qefc", script, "/dev/null"),
+        extraArguments = extraBinds,
+      )
+    } else {
+      ProotCommandBuilder.rootfsCommand(
+        proot = proot,
+        rootfs = rootfs,
+        workingDirectory = "/root",
+        command = listOf("/usr/local/bin/agy") + args,
+        extraArguments = extraBinds,
+      )
+    }
+  }
+
+  private fun agyEnvironment(rootfs: File): Map<String, String> {
+    val runtime =
+      knownRuntime
+        ?: runtimeSlotManager().activeRuntime()
+        ?: throw LocalHostException("runtime_missing", "The orcad runtime is missing")
+    val proot = prootPaths()
+    return ProotCommandBuilder.orcadEnvironment(
+      proot = proot,
+      prootTmpDirectory = storage.prootTmpDir,
+      runtime = runtime,
+      defaultProjectsRoot = StoragePaths.DEFAULT_PROJECTS_ROOT,
+    ) +
+      mapOf(
+        "TERM" to "xterm-256color",
+        "AGY_CLI_DISABLE_AUTO_UPDATE" to "1",
+        "AGY_CLI_HIDE_ACCOUNT_INFO" to "1",
+        "SSL_CERT_FILE" to "/etc/ssl/certs/ca-certificates.crt",
+        "SSL_CERT_DIR" to "/etc/ssl/certs",
+        "SSH_CONNECTION" to "127.0.0.1 22 127.0.0.1 22",
+        "SSH_CLIENT" to "127.0.0.1 22 22",
+        "SSH_TTY" to "/dev/pts/0",
+      )
+  }
 
   suspend fun refreshAgents(): Map<String, Any?> =
     withContext(Dispatchers.IO) {

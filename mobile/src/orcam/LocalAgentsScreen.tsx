@@ -35,7 +35,8 @@ import {
 } from './orcam-host-settings'
 import { readOrcamInstalledAgents } from './orcam-rpc'
 import { InstalledAgentCard } from './LocalAgentCard'
-import { OrcaMBrandMark, orcaMIconButton } from './ui/orcam-icon-adapter'
+import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
+import { orcaMIconButton } from './ui/orcam-icon-adapter'
 
 const RefreshIcon = orcaMIconButton('refresh')
 
@@ -244,7 +245,7 @@ export function LocalAgentsScreen() {
             title={t('orcam.agents.noneInstalled', '尚未安装智能体')}
             subtitle={t(
               'orcam.agents.noneInstalledHint',
-              '可在下方一键安装 OpenCode、Codex 或 Antigravity'
+              '可在下方按需安装 Claude、Codex、OpenCode、Antigravity、Gemini 等'
             )}
             subtitleLines={1}
             wrapTitle
@@ -281,16 +282,14 @@ export function LocalAgentsScreen() {
       >
         {installableRows.length === 0 ? (
           <ListRow
-            title={t('orcam.agents.allInstallableReady', 'OpenCode、Codex、Antigravity 均已安装')}
+            title={t('orcam.agents.allInstallableReady', '所有支持一键安装的智能体均已安装')}
           />
         ) : (
           installableRows.map((row) => (
             <ListRow
               key={row.id}
               title={row.name}
-              leading={
-                <OrcaMBrandMark brand={row.id as 'opencode' | 'codex' | 'antigravity'} size={24} />
-              }
+              leading={<MobileAgentIcon agentId={row.id} size={24} />}
               value={
                 pendingInstall === row.id
                   ? t('orcam.agents.installing', '安装中…')
@@ -311,14 +310,12 @@ export function LocalAgentsScreen() {
           host={hostSettings}
           settingKey="codexShareHistoryAcrossAccounts"
           title={t('orcam.agents.shareCodexHistory', '跨 Codex 账号共享历史')}
-          subtitle={t('orcam.agents.shareCodexHistoryHint', '多个账号共用会话历史')}
           fallback
         />
         <HostSwitchRow
           host={hostSettings}
           settingKey="agentStatusHooksEnabled"
           title={t('orcam.agents.statusHooks', '智能体状态钩子')}
-          subtitle={t('orcam.agents.statusHooksHint', '准确显示运行与等待状态')}
           fallback
         />
         <PreferenceSwitchRow
@@ -332,7 +329,6 @@ export function LocalAgentsScreen() {
         <PreferenceSwitchRow
           prefKey="autoTrustFolders"
           title={t('orcam.agents.autoTrust', '自动信任项目文件夹')}
-          subtitle={t('orcam.agents.autoTrustHint', '打开项目时不再询问')}
         />
         <PreferenceSwitchRow
           prefKey="autoGenerateTitles"

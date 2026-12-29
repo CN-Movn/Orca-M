@@ -169,7 +169,7 @@ object ProotCommandBuilder {
       put(
         "PATH",
         buildString {
-          append("/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+          append("/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.local/bin")
           if (nodeBinDirectory != null) append(":$nodeBinDirectory")
         },
       )

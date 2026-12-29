@@ -78,15 +78,7 @@ export function OrcamWorkspaceSettingsScreen() {
         />
       </SettingsSection>
       <SettingsSection title={t('orcam.settings.workspace.protection', '保护')}>
-        <ListRow
-          title={t('orcam.settings.workspace.alwaysKept', '始终保留')}
-          subtitle={t(
-            'orcam.settings.workspace.alwaysKeptList',
-            '已固定、运行中的智能体、未保存的更改与未提交、未推送的提交'
-          )}
-          subtitleLines={2}
-          wrapTitle
-        />
+        <ListRow title={t('orcam.settings.workspace.alwaysKept', '始终保留')} />
         <PreferenceSwitchRow
           prefKey="cleanupKeepIgnoredFiles"
           title={t('orcam.settings.workspace.keepIgnored', '保留含忽略文件的工作区')}
@@ -124,7 +116,6 @@ export function OrcamGitSettingsScreen() {
           host={host}
           settingKey="refreshLocalBaseRefOnWorktreeCreate"
           title={t('orcam.settings.git.keepMainUpToDate', '保持本地 main 最新')}
-          subtitle={t('orcam.settings.git.keepMainUpToDateHint', '创建工作区时更新主线')}
           fallback={false}
         />
         <HostSwitchRow
@@ -232,7 +223,6 @@ export function OrcamPrivacySettingsScreen() {
         />
         <ListRow
           title={t('orcam.settings.privacy.policy', '隐私政策（orca.dev/privacy）')}
-          subtitle={t('orcam.settings.privacy.policyHint', '在系统浏览器中打开')}
           navigates
           onPress={() => void Linking.openURL('https://orca.dev/privacy').catch(() => undefined)}
         />
@@ -250,7 +240,6 @@ export function OrcamExperimentalSettingsScreen() {
         <PreferenceSwitchRow
           prefKey="experimentIdleSleepEnabled"
           title={t('orcam.settings.experimental.idleSleep', '空闲智能体休眠')}
-          subtitle={t('orcam.settings.experimental.idleSleepHint', '后台空闲时释放内存与电量')}
         />
         <PreferenceChoiceRow
           prefKey="experimentIdleSleepMinutes"

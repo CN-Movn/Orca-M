@@ -78,6 +78,25 @@ describe('agents single source of truth merge', () => {
     })
     expect(planAgentPrimaryAction(opencode)).toEqual({ kind: 'update', agent: 'opencode' })
     expect(planAgentPrimaryAction(claude)).toEqual({ kind: 'none' })
-    expect(claude.accountPath).toContain('/orcam-accounts?hostId=orcam-local-host')
+    expect(claude.accountPath).toContain('/orcam-accounts?hostId=orcam-local-host&agent=claude')
+  })
+
+  it('exposes the expanded installable catalog for both agent families', () => {
+    const rows = mergeOrcamAgents({ orcad: { installed: [], defaultAgent: null, updates: [] } })
+    expect(rows.map((row) => row.id)).toEqual([
+      'claude',
+      'codex',
+      'opencode',
+      'antigravity',
+      'gemini',
+      'copilot',
+      'cline'
+    ])
+    const gemini = rows.find((row) => row.id === 'gemini')!
+    const antigravity = rows.find((row) => row.id === 'antigravity')!
+    expect(planAgentPrimaryAction(gemini)).toEqual({ kind: 'install', agent: 'gemini' })
+    expect(planAgentPrimaryAction(antigravity)).toEqual({ kind: 'install', agent: 'antigravity' })
+    expect(gemini.accountPath).toContain('agent=gemini')
+    expect(antigravity.accountPath).toContain('agent=antigravity')
   })
 })

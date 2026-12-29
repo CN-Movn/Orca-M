@@ -6,6 +6,7 @@ import { feedback, radii, spacing, type, typography, pressedStyle } from '../../
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { describeLoadError } from './load-error-description'
+import { MOBILE_STATE_ACTION_METRICS } from './mobile-state-action-metrics'
 import { isRemoteOnlyFeatureHidden } from '../../orcam/local-mode-config'
 import { useMotionState } from '../motion/page-motion'
 import { MotionView } from '../motion/css-transition'
@@ -13,8 +14,6 @@ import { EASE_OUT } from '../motion/sheet-motion-values'
 import { MOTION_ROLES } from '../motion/motion-roles'
 
 const { contentSwap } = MOTION_ROLES
-// (44 - 32) / 2: the button's real touch target reaches 44 pt.
-const ACTION_TARGET_PADDING = 6
 
 export type MobileStateAction = { label: string; onPress: () => void }
 
@@ -84,7 +83,11 @@ export function MobileStateView({
       {details ? <MobileStateDetails details={details} /> : null}
       {action && secondaryAction ? (
         <View style={styles.actions}>
-          <MobileStateButton label={secondaryAction.label} onPress={secondaryAction.onPress} />
+          <MobileStateButton
+            label={secondaryAction.label}
+            onPress={secondaryAction.onPress}
+            variant="secondary"
+          />
           <MobileStateButton label={action.label} onPress={action.onPress} />
         </View>
       ) : action ? (
@@ -101,8 +104,14 @@ export function MobileStateButton({
   onPress,
   disabled,
   inRow = false,
+  variant = 'primary',
   accessibilityLabel
-}: MobileStateAction & { disabled?: boolean; inRow?: boolean; accessibilityLabel?: string }) {
+}: MobileStateAction & {
+  disabled?: boolean
+  inRow?: boolean
+  variant?: 'primary' | 'secondary'
+  accessibilityLabel?: string
+}) {
   const styles = useThemedStyles(stylesSheet)
   const a11y = {
     onPress,
@@ -116,31 +125,29 @@ export function MobileStateButton({
       <Pressable
         {...a11y}
         style={({ pressed }) => [
-          styles.action,
-          styles.actionInRow,
+          styles.rowAction,
           pressed && styles.actionPressed,
           disabled && styles.actionDisabled
         ]}
         hitSlop={8}
       >
-        <Text style={styles.actionText}>{label}</Text>
+        <Text style={styles.rowActionText}>{label}</Text>
       </Pressable>
     )
   }
-  // The page ignores hitSlop, so the 44 pt target is real padding around the 32 pt button.
+  const secondary = variant === 'secondary'
   return (
     <Pressable
       {...a11y}
       // Keep opacity on Pressable (collapsable={false}) so pressing never reparents children during Android Fabric screen pops.
       style={({ pressed }) => [
-        styles.actionTarget,
+        styles.action,
+        secondary ? styles.actionSecondary : styles.actionPrimary,
         pressed && styles.actionPressed,
         disabled && styles.actionDisabled
       ]}
     >
-      <View style={[styles.action, styles.actionInTarget]}>
-        <Text style={styles.actionText}>{label}</Text>
-      </View>
+      <Text style={secondary ? styles.actionSecondaryText : styles.actionText}>{label}</Text>
     </Pressable>
   )
 }
@@ -316,26 +323,47 @@ const stylesSheet = themedStyleSheet((colors) => ({
     textAlign: 'center'
   },
   action: {
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
+    minWidth: MOBILE_STATE_ACTION_METRICS.minWidth,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.control
+  },
+  actionPrimary: {
+    minHeight: MOBILE_STATE_ACTION_METRICS.minHeight,
+    backgroundColor: colors.textPrimary
+  },
+  actionSecondary: {
+    minHeight: MOBILE_STATE_ACTION_METRICS.secondaryMinHeight,
+    backgroundColor: 'transparent'
+  },
+  rowAction: {
+    marginTop: 0,
     minHeight: 32,
     justifyContent: 'center',
     paddingHorizontal: 14,
     borderRadius: radii.control,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderSubtle,
+    borderColor: colors.floatingCardBorder,
     backgroundColor: colors.bgRaised
   },
-  actionTarget: {
-    marginTop: spacing.sm - ACTION_TARGET_PADDING,
-    paddingVertical: ACTION_TARGET_PADDING
-  },
-  actionInTarget: { marginTop: 0 },
-  // bgRaised is a dark group's own fill, so the edge alone draws it there, as a line button.
-  actionInRow: { marginTop: 0, borderColor: colors.floatingCardBorder },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   actionPressed: { opacity: feedback.pressedOpacity },
   actionDisabled: { opacity: 0.5 },
   actionText: {
+    color: colors.bgBase,
+    fontSize: MOBILE_STATE_ACTION_METRICS.fontSize,
+    lineHeight: MOBILE_STATE_ACTION_METRICS.lineHeight,
+    fontWeight: MOBILE_STATE_ACTION_METRICS.fontWeight
+  },
+  actionSecondaryText: {
+    color: colors.accentBlue,
+    fontSize: MOBILE_STATE_ACTION_METRICS.fontSize,
+    lineHeight: MOBILE_STATE_ACTION_METRICS.lineHeight,
+    fontWeight: MOBILE_STATE_ACTION_METRICS.fontWeight
+  },
+  rowActionText: {
     color: colors.textPrimary,
     fontSize: 13,
     fontWeight: '600'

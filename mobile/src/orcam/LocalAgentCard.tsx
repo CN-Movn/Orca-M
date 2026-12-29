@@ -4,25 +4,8 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { radii, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import type { OrcamAgentRow } from './orcam-agent-merge'
-import {
-  OrcaMAppLogo,
-  OrcaMBrandMark,
-  OrcaMIcon,
-  ORCAM_BRAND_IDS,
-  type OrcaMBrandId
-} from './ui/orcam-icon-adapter'
-
-const BRAND_IDS = new Set<string>(ORCAM_BRAND_IDS)
-
-function brandForAgent(id: string): OrcaMBrandId | null {
-  if (BRAND_IDS.has(id)) {
-    return id as OrcaMBrandId
-  }
-  if (id === 'gemini') {
-    return 'antigravity'
-  }
-  return null
-}
+import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
+import { OrcaMIcon } from './ui/orcam-icon-adapter'
 
 export function InstalledAgentCard({
   row,
@@ -47,7 +30,6 @@ export function InstalledAgentCard({
     : row.installedVersion
       ? `v${row.installedVersion}`
       : t('orcam.agents.installed', '已安装')
-  const brand = brandForAgent(row.id)
   return (
     <Pressable
       accessibilityRole="button"
@@ -62,7 +44,7 @@ export function InstalledAgentCard({
     >
       <View style={styles.agentHeader}>
         <View style={styles.agentTitleRow}>
-          {brand ? <OrcaMBrandMark brand={brand} size={24} /> : <OrcaMAppLogo size={24} />}
+          <MobileAgentIcon agentId={row.id} size={24} />
           <Text style={styles.agentName}>{row.name}</Text>
           <Text style={styles.agentVersion}>{versionLabel}</Text>
         </View>

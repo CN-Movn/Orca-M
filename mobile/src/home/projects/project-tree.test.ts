@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildProjectTree, toggleCollapsedKey, type ProjectTreeWorktree } from './project-tree'
+import {
+  buildProjectTree,
+  isBotPrivateWorkspace,
+  projectPrimaryWorktree,
+  toggleCollapsedKey,
+  type ProjectTreeWorktree
+} from './project-tree'
 
 const repos = [
   { id: 'repo-a', displayName: 'Alpha', path: '/sdcard/Download/alpha' },
@@ -75,6 +81,67 @@ describe('Home projects tree', () => {
     const child = collapsedBranch.find((row) => row.key === 'worktree:child-a')
     expect(child?.type === 'worktree' && child.collapsed).toBe(true)
     expect(child?.type === 'worktree' && child.childCount).toBe(1)
+  })
+
+  it('filters bot home folder workspaces and bot-owned worker workspaces from Projects', () => {
+    const botWorktrees: ProjectTreeWorktree[] = [
+      ...worktrees,
+      {
+        repoId: 'folder-workspace:bot-home-1',
+        worktreeId: 'folder-workspace:bot-home-1',
+        displayName: '生活助理',
+        path: '/root/orca-data/bots/bot-1',
+        workspaceKind: 'folder-workspace',
+        botHome: true
+      },
+      {
+        repoId: 'repo-a',
+        worktreeId: 'worker-a',
+        displayName: 'bot-worker',
+        branch: 'worker',
+        parentWorktreeId: 'main-a',
+        botOwner: true
+      },
+      {
+        repoId: 'folder-workspace:user-mobile-project',
+        worktreeId: 'folder-workspace:user-mobile-project',
+        displayName: 'mcode',
+        path: '/sdcard/Download/mcode',
+        workspaceKind: 'folder-workspace'
+      }
+    ]
+    const rows = buildProjectTree(
+      [
+        ...repos,
+        {
+          id: 'folder-workspace:bot-home-1',
+          displayName: '生活助理',
+          path: '/root/orca-data/bots/bot-1'
+        },
+        {
+          id: 'folder-workspace:user-mobile-project',
+          displayName: 'mcode',
+          path: '/sdcard/Download/mcode'
+        }
+      ],
+      botWorktrees,
+      new Set()
+    )
+    const keys = rows.map((row) => row.key)
+    expect(keys).not.toContain('repo:folder-workspace:bot-home-1')
+    expect(keys).not.toContain('worktree:folder-workspace:bot-home-1')
+    expect(keys).not.toContain('worktree:worker-a')
+    expect(rows.some((row) => row.type === 'repo' && row.repo.displayName === 'mcode')).toBe(true)
+    expect(isBotPrivateWorkspace({ path: '/root/.orca/bots/abc' })).toBe(true)
+    expect(isBotPrivateWorkspace({ path: 'C:\\Users\\me\\.orca\\bots\\abc' })).toBe(true)
+    expect(isBotPrivateWorkspace({ path: '/sdcard/Download/mcode' })).toBe(false)
+    expect(isBotPrivateWorkspace({ botHome: true })).toBe(true)
+  })
+
+  it('finds the primary worktree for repo-level child branches', () => {
+    const primary = projectPrimaryWorktree(worktrees, 'repo-a')
+    expect(primary?.worktreeId).toBe('main-a')
+    expect(primary?.branch).toBe('main')
   })
 
   it('toggles a collapse key without mutating the previous set', () => {

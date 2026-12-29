@@ -69,19 +69,6 @@ type SheetProps = {
   onClose: () => void
 }
 
-const DESTINATION_DESCRIPTIONS: Partial<Record<HomeBarItemId, string>> = {
-  feed: '聚合当前需要你处理的事项与状态',
-  bots: 'Bot 列表与协作群组',
-  projects: '项目、仓库与工作树',
-  agents: '会话、工作区与智能体',
-  activity: '活动、异常情况与需要处理的事项',
-  usage: '用量与账单、配额概览',
-  automations: '定时任务、触发条件与运行历史',
-  tasks: 'GitHub、GitLab、Linear 与 Jira',
-  artifacts: 'HTML / Markdown 产物与本地导出',
-  skills: '本机技能目录与 MCP 服务器'
-}
-
 /** Every destination in the owner's order: tap one to open it, drag or move it to reorder. */
 export function HomeMoreSheet({
   visible,
@@ -219,7 +206,6 @@ const DestinationList = memo(function DestinationList({
     const badge = badges[id] ?? 0
     const signal: NotificationDotSignal =
       signals?.[id] ?? resolveTabNotificationDot(id, { needsYou: badge })
-    const description = DESTINATION_DESCRIPTIONS[id]
     const listedIndex = id === 'feed' ? -1 : listedDestination.indexOf(id)
     const canMoveUp = !locked && listedIndex > 0
     const canMoveDown = !locked && listedIndex !== -1 && listedIndex < listedDestination.length - 1
@@ -227,7 +213,6 @@ const DestinationList = memo(function DestinationList({
       <ListRow
         key={id}
         title={labels[id]}
-        subtitle={description}
         leading={
           <View style={styles.leadingWrap}>
             <Icon size={22} color={colors.textPrimary} active={id === active} />
@@ -274,9 +259,6 @@ const DestinationList = memo(function DestinationList({
           : runtime.hostState.phase === 'installing_runtime'
             ? t('orcam.more.engineInstalling', '安装运行时')
             : t('orcam.more.engineIdle', '未启动')
-  const engineVersion = runtime.hostState.runtimeVersion
-    ? `本机引擎 ${runtime.hostState.runtimeVersion}`
-    : '本机引擎'
   return (
     <Animated.ScrollView
       ref={scrollRef}
@@ -323,7 +305,7 @@ const DestinationList = memo(function DestinationList({
         <ListGroup>
           <ListRow
             title={t('orcam.more.engineTitle', '本机 Orca 引擎')}
-            subtitle={`${engineVersion} · ${engineStatus}`}
+            value={engineStatus}
             leading={<OrcaMAppLogo size={30} />}
             navigates
             onPress={() => onOpen('engine')}

@@ -13,13 +13,22 @@ object AgentBinaryPaths {
   const val OPENCODE = "$BIN_DIR/opencode"
   const val CODEX = "$BIN_DIR/codex"
   const val ANTIGRAVITY = "$BIN_DIR/agy"
+  const val CLAUDE = "$BIN_DIR/claude"
+  const val GEMINI = "$BIN_DIR/gemini"
+  const val COPILOT = "$BIN_DIR/copilot"
+  const val CLINE = "$BIN_DIR/cline"
   const val VERSION_MARKERS = "usr/local/share/orcam-local-host/agent-versions.json"
+  const val GEMINI_HOME = "opt/orcam-agents/gemini-cli"
 
   fun primaryName(id: LocalHostAgentId): String =
     when (id) {
       LocalHostAgentId.OPENCODE -> "opencode"
       LocalHostAgentId.CODEX -> "codex"
       LocalHostAgentId.ANTIGRAVITY -> "agy"
+      LocalHostAgentId.CLAUDE -> "claude"
+      LocalHostAgentId.GEMINI -> "gemini"
+      LocalHostAgentId.COPILOT -> "copilot"
+      LocalHostAgentId.CLINE -> "cline"
     }
 
   fun binaryNames(id: LocalHostAgentId): List<String> =
@@ -27,6 +36,10 @@ object AgentBinaryPaths {
       LocalHostAgentId.OPENCODE -> listOf("opencode")
       LocalHostAgentId.CODEX -> listOf("codex", "codex-code-mode-host")
       LocalHostAgentId.ANTIGRAVITY -> listOf("agy", "antigravity")
+      LocalHostAgentId.CLAUDE -> listOf("claude")
+      LocalHostAgentId.GEMINI -> listOf("gemini")
+      LocalHostAgentId.COPILOT -> listOf("copilot")
+      LocalHostAgentId.CLINE -> listOf("cline")
     }
 
   fun binary(rootfs: File, id: LocalHostAgentId): File = File(rootfs, "$BIN_DIR/${primaryName(id)}")
@@ -108,6 +121,9 @@ object AgentBinaryUninstaller {
           )
         }
       }
+    }
+    if (id == LocalHostAgentId.GEMINI) {
+      runCatching { File(rootfs, AgentBinaryPaths.GEMINI_HOME).deleteRecursively() }
     }
     AgentVersionMarkers.remove(rootfs, id)
   }

@@ -130,9 +130,6 @@ export function OrcamProjectsScreen() {
           />
           <ListRow
             title={t('orcam.projects.new', '新建项目')}
-            subtitle={t('orcam.projects.newHint', '在 {{dir}} 创建新的 Git 仓库', {
-              dir: defaultProjectsRoot
-            })}
             leading={<OrcaMIcon name="projects" size={18} color={colors.textSecondary} />}
             navigates
             disabled={!connected}
@@ -140,9 +137,6 @@ export function OrcamProjectsScreen() {
           />
           <ListRow
             title={t('orcam.projects.clone', '克隆 GitHub 仓库')}
-            subtitle={t('orcam.projects.cloneHint', '从 URL 克隆到 {{dir}}', {
-              dir: defaultProjectsRoot
-            })}
             leading={<OrcaMIcon name="clone" size={18} color={colors.textSecondary} />}
             navigates
             disabled={!connected}

@@ -41,6 +41,9 @@ import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeade
 import { FeedSkeletonRows } from './FeedSkeletonRows'
 import { useWhileActive } from './use-while-active'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { useOpenMobileSession } from '../../session/use-open-mobile-session'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
+import { botChildSessions, type BotChildSession } from '../bots/bot-child-sessions'
 
 const LOADING_ROWS = Array.from({ length: 7 }, () => 62)
 
@@ -168,6 +171,49 @@ export function MobileHomeBotsTab(props: {
     [listedRows, query, folders]
   )
   const { onOpenBot } = props
+  const openMobileSession = useOpenMobileSession()
+  const [collapsedChildren, setCollapsedChildren] = useState<ReadonlySet<string>>(() => new Set())
+  const toggleChildren = useCallback((rowKey: string) => {
+    setCollapsedChildren((current) => {
+      const next = new Set(current)
+      if (next.has(rowKey)) {
+        next.delete(rowKey)
+      } else {
+        next.add(rowKey)
+      }
+      return next
+    })
+  }, [])
+  const childrenByRowKey = useMemo(() => {
+    const map = new Map<string, readonly BotChildSession[]>()
+    for (const row of listedRows) {
+      if (row.kind !== 'bot' || row.executionHost !== LOCAL_EXECUTION_HOST_ID) {
+        continue
+      }
+      const info = data.worktreeInfo[row.pairedHostId]
+      if (!info) {
+        continue
+      }
+      map.set(row.key, botChildSessions(row, info, activeNow))
+    }
+    return map
+  }, [activeNow, data.worktreeInfo, listedRows])
+  const openChildSession = useCallback(
+    (row: HomeBotRow, child: BotChildSession) => {
+      if (child.inBotHome) {
+        onOpenBot(row, child.paneKey ?? undefined)
+        return
+      }
+      openMobileSession({
+        hostId: row.pairedHostId,
+        worktreeId: child.worktreeId,
+        name: child.title,
+        standalone: true,
+        ...(child.paneKey ? { paneKey: child.paneKey } : {})
+      })
+    },
+    [onOpenBot, openMobileSession]
+  )
   const { askLines, askCount } = useHomeBotAskLines({
     asks: activeAsks,
     rows: listedRows,
@@ -353,6 +399,10 @@ export function MobileHomeBotsTab(props: {
             askCount={askCount}
             askingBotIds={askingBotIds}
             underInvites={requests.length > 0}
+            childrenByRowKey={childrenByRowKey}
+            collapsedChildren={collapsedChildren}
+            onToggleChildren={toggleChildren}
+            onOpenChild={openChildSession}
             onOpen={onOpenBot}
           />
           <View style={styles.content}>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Alert, View } from 'react-native'
+import { useRouter } from 'expo-router'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { BottomDrawerModalHost } from '../../components/bottom-drawer/bottom-drawer-modal-host'
 import { MessageBox } from '../../components/composer-input/MessageBox'
@@ -27,6 +28,7 @@ import {
 import { botTemplate } from '../../../../src/shared/bots/create/bot-templates'
 import { botTemplateWord } from '../../../../src/shared/bots/create/bot-template-text'
 import { MobileBotTemplatesSheet } from './MobileBotTemplatesSheet'
+import { groupNewBotAgents } from './new-bot-agent-groups'
 import { MobileNewBotSources } from './MobileNewBotSources'
 import { MobileBotImportSheet, type BotImportFrom } from './MobileBotImportSheet'
 import { MobileBotShareReceiveSheet } from '../sharing/MobileBotShareReceiveSheet'
@@ -103,6 +105,7 @@ function NewBotForm(props: NewBotSheetProps) {
   const groupFieldStyles = useThemedStyles(groupFieldStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const router = useRouter()
   const { seed } = props
   const [typedName, setTypedName] = useState<string | null>(null)
   const [purpose, setPurpose] = useState('')
@@ -178,12 +181,14 @@ function NewBotForm(props: NewBotSheetProps) {
   const computer = listed ?? (computerId === lastChosen?.id ? lastChosen : undefined)
   const client = listed && listed.refusal === undefined ? props.clientFor(listed.id) : null
   const answer = useNewBotAgentChoices(client)
-  const choices = answer?.agents ?? null
+  const groups = groupNewBotAgents(answer)
+  const choices = answer ? groups.installed : null
   const importRead = useBotImportSources(seed ? null : client)
   // The kept agent moves to the computer's default (else by rank) when it lacks it, as does none
   // kept; until it answers, the kept one shows.
   const kept = keptAgent(picked, seed, answer)
-  const agent = kept ?? answer?.defaultAgent ?? choices?.[0] ?? 'claude'
+  const selectedAgent = kept ?? answer?.defaultAgent ?? choices?.[0] ?? null
+  const agent = selectedAgent ?? 'claude'
   const otherAccount = useOtherOrcaAccount(
     computer?.hostId.startsWith('runtime:') ? client : null,
     computer ? props.pairedClientFor(computer.id) : null
@@ -197,7 +202,8 @@ function NewBotForm(props: NewBotSheetProps) {
   const trimmed = name.trim()
   const template = botTemplate(proposal?.templateId)
   // Until the computer says which agents it has, or when it has none, it makes no bot, as the desktop's New bot.
-  const agentsReady = client !== null && choices !== null && choices.length > 0
+  const agentsReady =
+    client !== null && choices !== null && choices.length > 0 && selectedAgent !== null
   const ready = trimmed.length > 0 && agentsReady
 
   // An import names its bot on its own page.
@@ -308,8 +314,8 @@ function NewBotForm(props: NewBotSheetProps) {
       : []),
     <NewBotAgentRow
       key="agent"
-      agent={agentsReady ? agent : null}
-      loading={client !== null && choices === null}
+      agent={agentsReady ? selectedAgent : null}
+      loading={client !== null && answer === null}
       busy={creating}
       onPick={() => pick('agent')}
     />
@@ -371,9 +377,13 @@ function NewBotForm(props: NewBotSheetProps) {
       <NewBotAgentSheet
         visible={props.visible && picking === 'agent'}
         hostLabel={computer?.label ?? ''}
-        agents={choices?.length ? choices : [agent]}
-        chosen={agent}
+        groups={groups}
+        chosen={selectedAgent}
         onPick={setPicked}
+        onManageAgents={() => {
+          props.onClose()
+          router.push('/orcam-agents')
+        }}
         onClose={() => setPicking(null)}
       />
       <MobileNewBotAvatarSheet

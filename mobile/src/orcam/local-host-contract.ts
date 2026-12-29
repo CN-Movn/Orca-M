@@ -19,7 +19,47 @@ export type LocalHostPhase =
   | 'stopping'
   | 'error'
 
-export type LocalAgentId = 'opencode' | 'codex' | 'antigravity'
+export type LocalAgentId =
+  | 'opencode'
+  | 'codex'
+  | 'antigravity'
+  | 'claude'
+  | 'gemini'
+  | 'copilot'
+  | 'cline'
+
+export type LocalAgentAuthCredential = {
+  providerId: string
+  type: string
+  keyHint: string
+}
+
+export type LocalAgentAuthState = {
+  signedIn: boolean
+  summary: string | null
+  credentials: LocalAgentAuthCredential[]
+}
+
+export type LocalAgentAuthSnapshot = {
+  agents: Record<string, LocalAgentAuthState>
+}
+
+export type LocalAgentLoginPhase =
+  | 'idle'
+  | 'starting'
+  | 'awaiting_browser'
+  | 'verifying'
+  | 'signed_in'
+  | 'failed'
+
+export type LocalAgentLoginState = {
+  flowId: string | null
+  phase: LocalAgentLoginPhase
+  url: string | null
+  message: string | null
+  detail: string | null
+  diagnostic: string | null
+}
 
 export type LocalHostErrorCode =
   | 'agent_unknown'
@@ -170,12 +210,37 @@ export type LocalHostNativeAdapter = {
   openPhoneStorageSettings?(): Promise<unknown> | unknown
   listPhoneDirectories?(path: string): Promise<unknown> | unknown
   createPhoneDirectory?(parentPath: string, name: string): Promise<unknown> | unknown
+  readAgentAuth?(): Promise<unknown> | unknown
+  saveAgentCredential?(
+    agentId: LocalAgentId,
+    providerId: string,
+    apiKey: string,
+    baseUrl?: string | null
+  ): Promise<unknown> | unknown
+  clearAgentCredential?(agentId: LocalAgentId, providerId: string): Promise<unknown> | unknown
+  logoutAgent?(agentId: LocalAgentId): Promise<unknown> | unknown
+  startAgentLogin?(agentId: LocalAgentId): Promise<unknown> | unknown
+  submitAgentLoginCode?(
+    agentId: LocalAgentId,
+    flowId: string,
+    code: string
+  ): Promise<unknown> | unknown
+  cancelAgentLogin?(agentId: LocalAgentId, flowId: string): Promise<unknown> | unknown
+  getAgentLoginState?(agentId: LocalAgentId, flowId: string): Promise<unknown> | unknown
   peekState?(): unknown
   subscribe(listener: (state: unknown) => void): () => void
   subscribeCliInstallProgress?(listener: (progress: unknown) => void): () => void
 }
 
-export const LOCAL_AGENT_IDS: readonly LocalAgentId[] = ['opencode', 'codex', 'antigravity']
+export const LOCAL_AGENT_IDS: readonly LocalAgentId[] = [
+  'opencode',
+  'codex',
+  'antigravity',
+  'claude',
+  'gemini',
+  'copilot',
+  'cline'
+]
 
 export const LOCAL_CLI_INSTALL_PHASES: readonly LocalHostCliInstallPhase[] = [
   'resolving',
@@ -317,6 +382,64 @@ export function normalizeInstalledBinaries(raw: unknown): LocalHostInstalledBina
     })
   }
   return binaries
+}
+
+const LOGIN_PHASES: readonly LocalAgentLoginPhase[] = [
+  'idle',
+  'starting',
+  'awaiting_browser',
+  'verifying',
+  'signed_in',
+  'failed'
+]
+
+export function normalizeLocalAgentAuthSnapshot(raw: unknown): LocalAgentAuthSnapshot {
+  if (!isRecord(raw) || !isRecord(raw.agents)) {
+    return { agents: {} }
+  }
+  const agents: Record<string, LocalAgentAuthState> = {}
+  for (const [agentId, value] of Object.entries(raw.agents)) {
+    if (!isRecord(value)) {
+      continue
+    }
+    const credentials: LocalAgentAuthCredential[] = Array.isArray(value.credentials)
+      ? value.credentials.flatMap((entry) => {
+          if (!isRecord(entry) || typeof entry.providerId !== 'string') {
+            return []
+          }
+          return [
+            {
+              providerId: entry.providerId,
+              type: typeof entry.type === 'string' ? entry.type : 'api',
+              keyHint: typeof entry.keyHint === 'string' ? entry.keyHint : ''
+            }
+          ]
+        })
+      : []
+    agents[agentId] = {
+      signedIn: value.signedIn === true,
+      summary: typeof value.summary === 'string' ? value.summary : null,
+      credentials
+    }
+  }
+  return { agents }
+}
+
+export function normalizeLocalAgentLoginState(raw: unknown): LocalAgentLoginState {
+  const record = isRecord(raw) ? raw : {}
+  const phase = LOGIN_PHASES.includes(record.phase as LocalAgentLoginPhase)
+    ? (record.phase as LocalAgentLoginPhase)
+    : 'failed'
+  const text = (value: unknown): string | null =>
+    typeof value === 'string' && value.length > 0 ? value : null
+  return {
+    flowId: text(record.flowId),
+    phase,
+    url: text(record.url),
+    message: text(record.message),
+    detail: text(record.detail),
+    diagnostic: text(record.diagnostic)
+  }
 }
 
 export function normalizeLocalHostLogs(raw: unknown): LocalHostLogs {

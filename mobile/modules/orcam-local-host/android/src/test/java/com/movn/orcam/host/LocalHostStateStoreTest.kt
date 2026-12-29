@@ -49,8 +49,11 @@ class LocalHostStateStoreTest {
     assertNull(map["cliInstall"])
     assertEquals(1000L, map["updatedAtMs"])
     val agents = map["agents"] as List<*>
-    assertEquals(3, agents.size)
-    assertEquals(listOf("opencode", "codex", "antigravity"), agents.map { (it as Map<*, *>)["id"] })
+    assertEquals(7, agents.size)
+    assertEquals(
+      listOf("opencode", "codex", "antigravity", "claude", "gemini", "copilot", "cline"),
+      agents.map { (it as Map<*, *>)["id"] },
+    )
   }
 
   @Test

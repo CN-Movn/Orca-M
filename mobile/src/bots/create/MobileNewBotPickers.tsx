@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Shuffle } from 'lucide-react-native'
 import type { BotAgent } from '../../../../src/shared/bot-types'
+import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { ActionSheetModal } from '../../components/sheets/ActionSheetModal'
 import { HostKindIcon } from '../../components/icons/HostKindIcon'
-import { ListGroup, ListRow } from '../../components/list/ListGroup'
+import { ListGroup, ListRow, SectionHeader } from '../../components/list/ListGroup'
+import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
 import { SettingsNote } from '../../settings/settings-screen-frame'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
+import type { NewBotAgentGroups } from './new-bot-agent-groups'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { radii, spacing } from '../../theme/mobile-theme'
+import { radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
@@ -155,15 +158,19 @@ export function NewBotAgentRow(props: {
     <ListRow
       title={t('bots.new.agent', 'Agent')}
       value={
-        props.loading ? undefined : agent ? botAgentLabel(agent) : t('bots.new.noAgent', 'None')
+        props.loading
+          ? undefined
+          : agent
+            ? botAgentLabel(agent)
+            : t('bots.new.noneInstalled', '未安装')
       }
       {...(agent ? { valueIcon: <MobileAgentIcon agentId={agent} size={14} /> } : {})}
       accessory={
         props.loading ? <ActivityIndicator size="small" color={colors.textMuted} /> : undefined
       }
-      picker={agent !== null}
+      picker={!props.loading}
       busy={props.loading || props.busy}
-      {...(agent ? { onPress: props.onPick } : {})}
+      {...(!props.loading ? { onPress: props.onPick } : {})}
     />
   )
 }
@@ -236,30 +243,94 @@ export function NewBotComputerSheet(props: {
 export function NewBotAgentSheet(props: {
   visible: boolean
   hostLabel: string
-  agents: readonly BotAgent[]
-  chosen: BotAgent
+  groups: NewBotAgentGroups
+  chosen: BotAgent | null
   onPick: (agent: BotAgent) => void
+  onManageAgents: () => void
   onClose: () => void
 }) {
   const t = useMobileTranslation()
+  const styles = useThemedStyles(stylesSheet)
+  const { installed, uninstalled } = props.groups
   return (
-    <ActionSheetModal
-      visible={props.visible}
-      title={t('bots.new.agent', 'Agent')}
-      message={t('bots.new.agentOn', 'On {{host}}.', { host: props.hostLabel })}
-      onClose={props.onClose}
-      actions={props.agents.map((agent) => ({
-        id: agent,
-        label: botAgentLabel(agent),
-        renderIcon: () => <MobileAgentIcon agentId={agent} size={16} />,
-        checked: agent === props.chosen,
-        onPress: () => props.onPick(agent)
-      }))}
-    />
+    <BottomDrawer visible={props.visible} onClose={props.onClose}>
+      <SheetHeader title={t('bots.new.agent', 'Agent')} onClose={props.onClose} />
+      <View style={styles.agentSheetBody}>
+        {installed.length > 0 ? (
+          <>
+            <SectionHeader title={t('bots.new.installedAgents', '已安装')} first />
+            <ListGroup>
+              {installed.map((agent) => (
+                <ListRow
+                  key={agent}
+                  title={botAgentLabel(agent)}
+                  leading={<MobileAgentIcon agentId={agent} size={18} />}
+                  selected={agent === props.chosen}
+                  accessory={
+                    agent === props.chosen ? (
+                      <Text style={styles.agentChosen}>{t('common.selected', '已选择')}</Text>
+                    ) : undefined
+                  }
+                  onPress={() => {
+                    props.onPick(agent)
+                    props.onClose()
+                  }}
+                />
+              ))}
+            </ListGroup>
+          </>
+        ) : (
+          <SettingsNote>
+            {t(
+              'bots.new.noInstalledAgentsHint',
+              '还没有已安装的智能体，请先前往「设置 → 智能体」一键安装。'
+            )}
+          </SettingsNote>
+        )}
+        {uninstalled.length > 0 ? (
+          <>
+            <SectionHeader
+              title={t('bots.new.uninstalledAgents', '未安装')}
+              first={installed.length === 0}
+            />
+            <ListGroup>
+              {uninstalled.map((agent) => (
+                <ListRow
+                  key={agent}
+                  title={botAgentLabel(agent)}
+                  leading={<MobileAgentIcon agentId={agent} size={18} />}
+                  value={t('bots.new.notInstalled', '未安装')}
+                  valueColor={undefined}
+                  navigates
+                  onPress={() => {
+                    props.onClose()
+                    props.onManageAgents()
+                  }}
+                />
+              ))}
+            </ListGroup>
+          </>
+        ) : null}
+        <ListGroup style={styles.agentSettingsGroup}>
+          <ListRow
+            title={t('orcam.agents.title', '智能体')}
+            value={t('bots.new.manageAgents', '前往安装')}
+            navigates
+            onPress={() => {
+              props.onClose()
+              props.onManageAgents()
+            }}
+          />
+        </ListGroup>
+      </View>
+    </BottomDrawer>
   )
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
+  agentSheetBody: { gap: spacing.sm, paddingBottom: spacing.xl },
+  agentSettingsGroup: { marginTop: spacing.sm },
+  agentChosen: { ...type.meta, color: colors.accentBlue },
   pictureWrap: { position: 'relative' },
   shuffle: {
     position: 'absolute',

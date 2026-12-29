@@ -7,6 +7,8 @@ import {
   normalizeCliInstallProgress,
   normalizeInstalledBinaries,
   normalizeLocalAgent,
+  normalizeLocalAgentAuthSnapshot,
+  normalizeLocalAgentLoginState,
   normalizeLocalAgents,
   normalizeLocalHostLogs,
   normalizeLocalHostState,
@@ -14,7 +16,9 @@ import {
   ORCAM_LOCAL_HOST_DEFAULT_PROJECTS_ROOT,
   ORCAM_LOCAL_HOST_MODULE_NAME,
   ORCAM_LOCAL_HOST_STATE_EVENT,
+  type LocalAgentAuthSnapshot,
   type LocalAgentId,
+  type LocalAgentLoginState,
   type LocalHostCliInstallProgress,
   type LocalHostEnv,
   type LocalHostInstalledBinary,
@@ -92,6 +96,17 @@ export function createNativeLocalHostAdapter(module: NativeModuleLike): LocalHos
     openPhoneStorageSettings: () => call('openPhoneStorageSettings'),
     listPhoneDirectories: (path) => call('listPhoneDirectories', path),
     createPhoneDirectory: (parentPath, name) => call('createPhoneDirectory', parentPath, name),
+    readAgentAuth: () => call('readAgentAuth'),
+    saveAgentCredential: (agentId, providerId, apiKey, baseUrl) =>
+      call('saveAgentCredential', agentId, providerId, apiKey, baseUrl ?? ''),
+    clearAgentCredential: (agentId, providerId) =>
+      call('clearAgentCredential', agentId, providerId),
+    logoutAgent: (agentId) => call('logoutAgent', agentId),
+    startAgentLogin: (agentId) => call('startAgentLogin', agentId),
+    submitAgentLoginCode: (agentId, flowId, code) =>
+      call('submitAgentLoginCode', agentId, flowId, code),
+    cancelAgentLogin: (agentId, flowId) => call('cancelAgentLogin', agentId, flowId),
+    getAgentLoginState: (agentId, flowId) => call('getAgentLoginState', agentId, flowId),
     subscribe: (listener) => subscribeModuleEvent(module, ORCAM_LOCAL_HOST_STATE_EVENT, listener),
     subscribeCliInstallProgress: (listener) =>
       subscribeModuleEvent(module, ORCAM_LOCAL_HOST_CLI_INSTALL_PROGRESS_EVENT, listener)
@@ -285,6 +300,80 @@ export class LocalHostBridge {
 
   async getInstalledBinaries(): Promise<LocalHostInstalledBinary[]> {
     return normalizeInstalledBinaries(await this.adapter.getInstalledBinaries())
+  }
+
+  async readAgentAuth(): Promise<LocalAgentAuthSnapshot> {
+    if (!this.adapter.readAgentAuth) {
+      return { agents: {} }
+    }
+    return normalizeLocalAgentAuthSnapshot(await this.adapter.readAgentAuth())
+  }
+
+  async saveAgentCredential(
+    agentId: LocalAgentId,
+    providerId: string,
+    apiKey: string,
+    baseUrl?: string | null
+  ): Promise<LocalAgentAuthSnapshot> {
+    if (!this.adapter.saveAgentCredential) {
+      throw new Error('Agent credential storage is unavailable')
+    }
+    return normalizeLocalAgentAuthSnapshot(
+      await this.adapter.saveAgentCredential(agentId, providerId, apiKey, baseUrl ?? null)
+    )
+  }
+
+  async clearAgentCredential(
+    agentId: LocalAgentId,
+    providerId: string
+  ): Promise<LocalAgentAuthSnapshot> {
+    if (!this.adapter.clearAgentCredential) {
+      throw new Error('Agent credential storage is unavailable')
+    }
+    return normalizeLocalAgentAuthSnapshot(
+      await this.adapter.clearAgentCredential(agentId, providerId)
+    )
+  }
+
+  async logoutAgent(agentId: LocalAgentId): Promise<LocalAgentAuthSnapshot> {
+    if (!this.adapter.logoutAgent) {
+      throw new Error('Agent sign-out is unavailable')
+    }
+    return normalizeLocalAgentAuthSnapshot(await this.adapter.logoutAgent(agentId))
+  }
+
+  async startAgentLogin(agentId: LocalAgentId): Promise<LocalAgentLoginState> {
+    if (!this.adapter.startAgentLogin) {
+      throw new Error('Agent sign-in is unavailable')
+    }
+    return normalizeLocalAgentLoginState(await this.adapter.startAgentLogin(agentId))
+  }
+
+  async submitAgentLoginCode(
+    agentId: LocalAgentId,
+    flowId: string,
+    code: string
+  ): Promise<LocalAgentLoginState> {
+    if (!this.adapter.submitAgentLoginCode) {
+      throw new Error('Agent sign-in is unavailable')
+    }
+    return normalizeLocalAgentLoginState(
+      await this.adapter.submitAgentLoginCode(agentId, flowId, code)
+    )
+  }
+
+  async cancelAgentLogin(agentId: LocalAgentId, flowId: string): Promise<LocalAgentLoginState> {
+    if (!this.adapter.cancelAgentLogin) {
+      return { flowId, phase: 'idle', url: null, message: null, detail: null, diagnostic: null }
+    }
+    return normalizeLocalAgentLoginState(await this.adapter.cancelAgentLogin(agentId, flowId))
+  }
+
+  async getAgentLoginState(agentId: LocalAgentId, flowId: string): Promise<LocalAgentLoginState> {
+    if (!this.adapter.getAgentLoginState) {
+      return { flowId, phase: 'idle', url: null, message: null, detail: null, diagnostic: null }
+    }
+    return normalizeLocalAgentLoginState(await this.adapter.getAgentLoginState(agentId, flowId))
   }
 
   async getStoragePaths(): Promise<LocalHostStoragePaths> {

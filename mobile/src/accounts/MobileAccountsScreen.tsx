@@ -1,5 +1,11 @@
-import { useEffect, useState, useCallback } from 'react'
-import { View, ScrollView, ActivityIndicator } from 'react-native'
+import { useEffect, useRef, useState, useCallback } from 'react'
+import {
+  View,
+  ScrollView,
+  ActivityIndicator,
+  type LayoutChangeEvent,
+  type ScrollViewInstance
+} from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { ChevronLeft, RefreshCw } from 'lucide-react-native'
@@ -57,6 +63,13 @@ import { errorMessage } from '../../../src/shared/errors/error-message'
 import { useThemedStyles } from '../theme/themed-styles'
 import { ManageOnDesktopHint, useAccountsScreenSignIn } from './sign-in/use-accounts-screen-sign-in'
 import { triggerError } from '../platform/haptics/haptics'
+import { ORCAM_LOCAL_HOST_ID } from '../orcam/local-mode-config'
+import {
+  LocalAntigravityAuthPanel,
+  LocalCliLoginPanel,
+  LocalGeminiAuthPanel,
+  LocalOpenCodeAuthPanel
+} from './local-agent-auth-panels'
 
 type AccountsNotice = { title: string; message: string }
 
@@ -67,7 +80,45 @@ export function MobileAccountsScreen() {
   const t = useMobileTranslation()
   const router = useRouteHandoff()
   const insets = useSafeAreaInsets()
-  const { hostId } = useLocalSearchParams<{ hostId: string }>()
+  const { hostId, agent: agentParam } = useLocalSearchParams<{ hostId: string; agent?: string }>()
+  const focusedAgent = typeof agentParam === 'string' ? agentParam : undefined
+  const isLocalHost = hostId === ORCAM_LOCAL_HOST_ID
+  const scrollRef = useRef<ScrollViewInstance>(null)
+  const sectionY = useRef<number | null>(null)
+  const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    sectionY.current = null
+    if (scrollTimer.current) {
+      clearTimeout(scrollTimer.current)
+      scrollTimer.current = null
+    }
+  }, [focusedAgent])
+  useEffect(
+    () => () => {
+      if (scrollTimer.current) {
+        clearTimeout(scrollTimer.current)
+      }
+    },
+    []
+  )
+  const registerSection = useCallback(
+    (id: string) => (event: LayoutChangeEvent) => {
+      if (focusedAgent !== id) {
+        return
+      }
+      sectionY.current = event.nativeEvent.layout.y
+      if (scrollTimer.current) {
+        clearTimeout(scrollTimer.current)
+      }
+      scrollTimer.current = setTimeout(() => {
+        const y = sectionY.current
+        if (y !== null) {
+          scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: false })
+        }
+      }, 450)
+    },
+    [focusedAgent]
+  )
 
   // Why: shared client per host.
   const { client, state: connState } = useHostClient(hostId)
@@ -213,11 +264,18 @@ export function MobileAccountsScreen() {
     const switchBlocked = busyAccountId !== null || resettingCodex || !live
     const spinner = <ActivityIndicator size="small" color={colors.textSecondary} />
     return (
-      <View>
+      <View
+        onLayout={registerSection(provider)}
+        style={
+          focusedAgent === provider
+            ? { borderRadius: 28, borderWidth: 1, borderColor: colors.accentBlue }
+            : undefined
+        }
+      >
         <SectionHeader
           title={getProviderDisplayName(provider)}
           icon={<Icon size={14} />}
-          first={provider === 'claude'}
+          first={provider === 'claude' && focusedAgent !== 'claude'}
         />
         <ListGroup>
           {/* A blocked row drops its press instead of dimming, so the picked one keeps full contrast. */}
@@ -340,6 +398,7 @@ export function MobileAccountsScreen() {
       </NavBarButtonOnSheetContext.Provider>
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[
           styles.scroll,
           !showsAccounts && { flexGrow: 1 },
@@ -367,6 +426,39 @@ export function MobileAccountsScreen() {
             ) : null}
             {renderProviderSection('claude')}
             {renderProviderSection('codex')}
+            {isLocalHost ? (
+              <>
+                <LocalOpenCodeAuthPanel
+                  reloadKey={providerAccountsReload}
+                  highlighted={focusedAgent === 'opencode'}
+                  onLayout={registerSection('opencode')}
+                />
+                <LocalAntigravityAuthPanel
+                  reloadKey={providerAccountsReload}
+                  highlighted={focusedAgent === 'antigravity'}
+                  onLayout={registerSection('antigravity')}
+                />
+                <LocalGeminiAuthPanel
+                  reloadKey={providerAccountsReload}
+                  highlighted={focusedAgent === 'gemini'}
+                  onLayout={registerSection('gemini')}
+                />
+                <LocalCliLoginPanel
+                  agentId="copilot"
+                  title="GitHub Copilot"
+                  command="copilot login"
+                  highlighted={focusedAgent === 'copilot'}
+                  onLayout={registerSection('copilot')}
+                />
+                <LocalCliLoginPanel
+                  agentId="cline"
+                  title="Cline"
+                  command="cline auth"
+                  highlighted={focusedAgent === 'cline'}
+                  onLayout={registerSection('cline')}
+                />
+              </>
+            ) : null}
             <ProviderAccountSections
               client={client}
               live={live}

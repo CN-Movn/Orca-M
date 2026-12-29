@@ -15,7 +15,14 @@ export type OrcaMLocalHostPhase =
   | 'stopping'
   | 'error'
 
-export type OrcaMLocalHostAgentId = 'opencode' | 'codex' | 'antigravity'
+export type OrcaMLocalHostAgentId =
+  | 'opencode'
+  | 'codex'
+  | 'antigravity'
+  | 'claude'
+  | 'gemini'
+  | 'copilot'
+  | 'cline'
 
 export type OrcaMLocalHostPairing = {
   endpoint: string
@@ -148,6 +155,27 @@ export type OrcaMLocalHostEventSubscription = {
   remove(): void
 }
 
+export type OrcaMLocalHostAuthCredential = {
+  providerId: string
+  type: string
+  keyHint: string
+}
+
+export type OrcaMLocalHostAuthState = {
+  signedIn: boolean
+  summary: string | null
+  credentials: OrcaMLocalHostAuthCredential[]
+}
+
+export type OrcaMLocalHostLoginState = {
+  flowId: string | null
+  phase: 'idle' | 'starting' | 'awaiting_browser' | 'verifying' | 'signed_in' | 'failed'
+  url: string | null
+  message: string | null
+  detail: string | null
+  diagnostic: string | null
+}
+
 export type OrcaMLocalHostModule = {
   getState(): Promise<OrcaMLocalHostState>
   ensureRuntimeAndStart(): Promise<OrcaMLocalHostState>
@@ -165,6 +193,34 @@ export type OrcaMLocalHostModule = {
   openPhoneStorageSettings(): Promise<void>
   listPhoneDirectories(path: string): Promise<OrcaMLocalHostPhoneDirectory>
   createPhoneDirectory(parentPath: string, name: string): Promise<{ path: string; name: string }>
+  readAgentAuth(): Promise<{ agents: Record<string, OrcaMLocalHostAuthState> }>
+  saveAgentCredential(
+    agentId: OrcaMLocalHostAgentId,
+    providerId: string,
+    apiKey: string,
+    baseUrl?: string | null
+  ): Promise<{ agents: Record<string, OrcaMLocalHostAuthState> }>
+  clearAgentCredential(
+    agentId: OrcaMLocalHostAgentId,
+    providerId: string
+  ): Promise<{ agents: Record<string, OrcaMLocalHostAuthState> }>
+  logoutAgent(
+    agentId: OrcaMLocalHostAgentId
+  ): Promise<{ agents: Record<string, OrcaMLocalHostAuthState> }>
+  startAgentLogin(agentId: OrcaMLocalHostAgentId): Promise<OrcaMLocalHostLoginState>
+  submitAgentLoginCode(
+    agentId: OrcaMLocalHostAgentId,
+    flowId: string,
+    code: string
+  ): Promise<OrcaMLocalHostLoginState>
+  cancelAgentLogin(
+    agentId: OrcaMLocalHostAgentId,
+    flowId: string
+  ): Promise<OrcaMLocalHostLoginState>
+  getAgentLoginState(
+    agentId: OrcaMLocalHostAgentId,
+    flowId: string
+  ): Promise<OrcaMLocalHostLoginState>
   addListener(
     eventName: string,
     listener: (event: unknown) => void
@@ -174,7 +230,11 @@ export type OrcaMLocalHostModule = {
 export const ORCAM_LOCAL_HOST_AGENT_IDS: readonly OrcaMLocalHostAgentId[] = [
   'opencode',
   'codex',
-  'antigravity'
+  'antigravity',
+  'claude',
+  'gemini',
+  'copilot',
+  'cline'
 ]
 
 /** Null on non-Android platforms or in a binary built before the module existed. */

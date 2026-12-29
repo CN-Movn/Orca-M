@@ -1,13 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react'
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
-import {
-  ChevronDown,
-  ChevronRight,
-  Ellipsis,
-  FolderGit2,
-  GitBranch,
-  Plus
-} from 'lucide-react-native'
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Plus } from 'lucide-react-native'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
@@ -34,21 +27,31 @@ import type { ProjectAdmissionHost } from '../../project-admission/use-project-a
 import { getLocalBrandConfig, ORCAM_LOCAL_HOST_ID } from '../../orcam/local-mode-config'
 import { DEFAULT_PROJECTS_ROOT } from '../../orcam/orcam-project-path'
 import { OrcaMEmptyIllustration } from '../../orcam/ui/orcam-icon-adapter'
+import { worktreeCreateRun } from '../../new-workspace/creation/mobile-workspace-create-operations'
 import type { MobileHomeData } from '../use-mobile-home-data'
 import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
+import { ProjectTreeRows } from './ProjectTreeRows'
 import { projectsStylesSheet } from './mobile-home-projects-styles'
 import { useWhileActive } from './use-while-active'
 import {
   buildProjectTree,
+  isBotPrivateWorkspace,
+  projectPrimaryWorktree,
   toggleCollapsedKey,
   type ProjectTreeRepo,
   type ProjectTreeRow,
   type ProjectTreeWorktree
 } from '../projects/project-tree'
+import { projectWorktreeActivities } from '../projects/project-activity'
+import {
+  buildChildBranchCreateParams,
+  suggestChildBranchName
+} from '../projects/child-branch-create'
+import { ChildBranchDrawer, type ChildBranchDraft } from '../projects/ChildBranchDrawer'
 
 type WorktreeTarget = Extract<ProjectTreeRow, { type: 'worktree' }>
 
-/** The Projects tab: every local project and its worktree tree, with project creation and import. */
+/** The Projects tab: user projects and their worktree tree, live activity and child branches. */
 export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boolean }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -63,6 +66,9 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
   const [chooserOpen, setChooserOpen] = useState(false)
   const pendingWay = useRef<AddProjectWay | null>(null)
   const [menuTarget, setMenuTarget] = useState<WorktreeTarget | null>(null)
+  const [menuRepo, setMenuRepo] = useState<ProjectTreeRepo | null>(null)
+  const [branchDraft, setBranchDraft] = useState<ChildBranchDraft | null>(null)
+  const [creatingBranch, setCreatingBranch] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
   const repoQuery = useHostQuery(
@@ -99,31 +105,48 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
   useAddProjectBackClaim(flow)
 
   const liveInfo = useWhileActive(data.worktreeInfo, active)
-  const worktreeRows = liveInfo[ORCAM_LOCAL_HOST_ID]?.rows ?? []
+  const hostInfo = liveInfo[ORCAM_LOCAL_HOST_ID]
+  const worktreeRows = hostInfo?.rows ?? []
+  const botHomeIds = useMemo(
+    () => new Set(hostInfo?.botHomeWorktreeIds ?? []),
+    [hostInfo?.botHomeWorktreeIds]
+  )
 
   const repos = useMemo<ProjectTreeRepo[]>(
     () =>
-      (repoQuery.data?.catalog ?? []).map((repo) => ({
-        id: repo.id,
-        displayName: repo.displayName,
-        ...(repo.path ? { path: repo.path } : {})
-      })),
+      (repoQuery.data?.catalog ?? [])
+        .filter((repo) => !isBotPrivateWorkspace({ path: repo.path }))
+        .map((repo) => ({
+          id: repo.id,
+          displayName: repo.displayName,
+          ...(repo.path ? { path: repo.path } : {})
+        })),
     [repoQuery.data]
   )
   const worktrees = useMemo<ProjectTreeWorktree[]>(
     () =>
-      worktreeRows.map((row) => ({
-        worktreeId: row.worktreeId,
-        displayName: row.displayName || row.branch || row.path,
-        branch: row.branch,
-        parentWorktreeId: row.parentWorktreeId ?? null,
-        repoId: row.repoId
-      })),
-    [worktreeRows]
+      worktreeRows
+        .map((row) => ({
+          worktreeId: row.worktreeId,
+          displayName: row.displayName || row.branch || row.path,
+          branch: row.branch,
+          parentWorktreeId: row.parentWorktreeId ?? null,
+          repoId: row.repoId,
+          path: row.path,
+          ...(row.workspaceKind ? { workspaceKind: row.workspaceKind } : {}),
+          botHome: row.botHome === true || botHomeIds.has(row.worktreeId),
+          botOwner: row.botOwner != null
+        }))
+        .filter((row) => !isBotPrivateWorkspace(row)),
+    [botHomeIds, worktreeRows]
   )
   const shownTree = useMemo(
     () => buildProjectTree(repos, worktrees, collapsed),
     [collapsed, repos, worktrees]
+  )
+  const activities = useMemo(
+    () => projectWorktreeActivities(hostInfo, data.agentList.now),
+    [data.agentList.now, hostInfo]
   )
 
   const toggle = useCallback((key: string) => {
@@ -162,6 +185,55 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
     [openMobileSession, router]
   )
 
+  const startChildBranch = useCallback(
+    (repo: ProjectTreeRepo, parent: ProjectTreeWorktree | null) => {
+      setMenuTarget(null)
+      setMenuRepo(null)
+      setBranchDraft({
+        repo,
+        parent,
+        name: suggestChildBranchName(parent?.branch)
+      })
+    },
+    []
+  )
+
+  const startChildBranchFromRepo = useCallback(
+    (repo: ProjectTreeRepo) => {
+      const main = projectPrimaryWorktree(worktrees, repo.id)
+      startChildBranch(repo, main)
+    },
+    [startChildBranch, worktrees]
+  )
+
+  const submitChildBranch = async () => {
+    if (!branchDraft || !host.client || creatingBranch) {
+      return
+    }
+    setCreatingBranch(true)
+    try {
+      const params = buildChildBranchCreateParams(branchDraft.repo, branchDraft.parent, {
+        name: branchDraft.name
+      })
+      const created = worktreeCreateRun.interpret(
+        await worktreeCreateRun.request(host.client, params)
+      )
+      const createdId = created.worktree.id
+      if (!createdId) {
+        throw new Error(t('orcam.projects.createBranchFailed', '新建子分支失败'))
+      }
+      setBranchDraft(null)
+      await Promise.all([repoQuery.refetch(), data.refreshFeed()])
+    } catch (reason) {
+      Alert.alert(
+        t('orcam.projects.createBranchFailed', '新建子分支失败'),
+        reason instanceof Error ? reason.message : String(reason)
+      )
+    } finally {
+      setCreatingBranch(false)
+    }
+  }
+
   const tabTitle = useMobileHomeTabTitle()
   const plus = (
     <NavBarButton
@@ -181,7 +253,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
         ? String(repoQuery.error)
         : null
   const isEmpty =
-    connected && !loading && !loadError && repos.length === 0 && worktreeRows.length === 0
+    connected && !loading && !loadError && repos.length === 0 && worktrees.length === 0
 
   let body: ReactElement
   if (!connected && data.hostCatalogLoaded) {
@@ -263,108 +335,17 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
           />
         }
       >
-        <View style={styles.treeGroup}>
-          {shownTree.map((row, index) => {
-            if (row.type === 'repo') {
-              const repoIcon = row.repo.displayName
-              return (
-                <View key={row.key}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: !row.collapsed }}
-                    onPress={() => toggle(row.key)}
-                    style={({ pressed }) => [styles.repoRow, pressed && styles.pressed]}
-                  >
-                    {row.collapsed ? (
-                      <ChevronRight size={16} color={colors.textMuted} />
-                    ) : (
-                      <ChevronDown size={16} color={colors.textMuted} />
-                    )}
-                    <FolderGit2 size={18} color={colors.textSecondary} />
-                    <View style={styles.rowText}>
-                      <Text style={styles.repoTitle} numberOfLines={1}>
-                        {repoIcon}
-                      </Text>
-                      {row.repo.path ? (
-                        <Text style={styles.repoPath} numberOfLines={1}>
-                          {row.repo.path}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {row.childCount > 0 ? <Text style={styles.count}>{row.childCount}</Text> : null}
-                  </Pressable>
-                  {index < shownTree.length - 1 ? <View style={styles.separator} /> : null}
-                </View>
-              )
-            }
-            if (row.type === 'empty') {
-              return (
-                <View key={row.key} style={styles.emptyProjectRow}>
-                  <Text style={styles.emptyProjectText}>
-                    {t('orcam.projects.noWorktrees', '暂无工作区')}
-                  </Text>
-                </View>
-              )
-            }
-            const hasChildren = row.childCount > 0
-            const branch = row.worktree.branch?.trim().replace(/^refs\/heads\//, '')
-            return (
-              <View key={row.key}>
-                <View style={[styles.worktreeRow, { paddingLeft: 12 + (row.depth - 1) * 18 }]}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={row.worktree.displayName}
-                    onPress={() => openWorktree(row, 'session')}
-                    onLongPress={() => setMenuTarget(row)}
-                    delayLongPress={350}
-                    style={({ pressed }) => [styles.worktreeMain, pressed && styles.pressed]}
-                  >
-                    {hasChildren ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          row.collapsed
-                            ? t('orcam.projects.expandBranch', '展开子工作区')
-                            : t('orcam.projects.collapseBranch', '折叠子工作区')
-                        }
-                        hitSlop={8}
-                        onPress={() => toggle(row.key)}
-                      >
-                        {row.collapsed ? (
-                          <ChevronRight size={14} color={colors.textMuted} />
-                        ) : (
-                          <ChevronDown size={14} color={colors.textMuted} />
-                        )}
-                      </Pressable>
-                    ) : (
-                      <GitBranch size={14} color={colors.textMuted} />
-                    )}
-                    <View style={styles.rowText}>
-                      <Text style={styles.worktreeTitle} numberOfLines={1}>
-                        {row.worktree.displayName}
-                      </Text>
-                      {branch && branch !== row.worktree.displayName ? (
-                        <Text style={styles.worktreeBranch} numberOfLines={1}>
-                          {branch}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('orcam.projects.worktreeActions', '工作区操作')}
-                    hitSlop={8}
-                    onPress={() => setMenuTarget(row)}
-                    style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
-                  >
-                    <Ellipsis size={18} color={colors.textMuted} />
-                  </Pressable>
-                </View>
-                {index < shownTree.length - 1 ? <View style={styles.separator} /> : null}
-              </View>
-            )
-          })}
-        </View>
+        <ProjectTreeRows
+          shownTree={shownTree}
+          worktrees={worktrees}
+          activities={activities}
+          onToggle={toggle}
+          onOpenWorktree={(target) => openWorktree(target, 'session')}
+          onOpenWorktreeMenu={setMenuTarget}
+          onOpenRepoMenu={setMenuRepo}
+          onNewRepoBranch={startChildBranchFromRepo}
+          onNewBranch={startChildBranch}
+        />
       </ScrollView>
     )
   }
@@ -414,6 +395,15 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
         onClose={() => setMenuTarget(null)}
         actions={[
           {
+            id: 'new-child-branch',
+            label: t('orcam.projects.newChildBranch', '新建子分支'),
+            onPress: () => {
+              if (menuTarget) {
+                startChildBranch(menuTarget.repo, menuTarget.worktree)
+              }
+            }
+          },
+          {
             id: 'session',
             label: t('orcam.projects.openSession', '打开会话'),
             onPress: () => menuTarget && openWorktree(menuTarget, 'session')
@@ -429,6 +419,31 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
             onPress: () => menuTarget && openWorktree(menuTarget, 'diff')
           }
         ]}
+      />
+      <ActionSheetModal
+        visible={menuRepo !== null}
+        title={menuRepo?.displayName}
+        onClose={() => setMenuRepo(null)}
+        actions={[
+          {
+            id: 'new-child-branch',
+            label: t('orcam.projects.newChildBranch', '新建子分支'),
+            onPress: () => {
+              if (menuRepo) {
+                startChildBranchFromRepo(menuRepo)
+              }
+            }
+          }
+        ]}
+      />
+      <ChildBranchDrawer
+        draft={branchDraft}
+        creating={creatingBranch}
+        onChangeName={(name) =>
+          setBranchDraft((current) => (current ? { ...current, name } : current))
+        }
+        onClose={() => setBranchDraft(null)}
+        onSubmit={() => void submitChildBranch()}
       />
     </>
   )

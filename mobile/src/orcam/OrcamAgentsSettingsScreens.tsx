@@ -56,7 +56,6 @@ export function OrcamBotsSettingsScreen() {
         <PreferenceSwitchRow
           prefKey="botDeleteFinishedWorkspaces"
           title={t('orcam.settings.bots.cleanupFinished', '自动删除已完成的 Bot 工作区')}
-          subtitle={t('orcam.settings.bots.cleanupFinishedHint', '保留未提交更改与未合并分支')}
         />
       </SettingsSection>
     </Page>
@@ -104,7 +103,6 @@ export function OrcamChatVoiceSettingsScreen() {
           host={host}
           settingKey="nativeChatIdleStopMinutes"
           title={t('orcam.settings.chatVoice.idleStop', '空闲自动停止（分钟）')}
-          subtitle={t('orcam.settings.chatVoice.idleStopHint', '0 表示不自动停止')}
           fallback={30}
         />
         <HostSwitchRow
@@ -153,7 +151,6 @@ export function OrcamOrchestrationSettingsScreen() {
           host={host}
           settingKey="nestedWorkerMaxDepth"
           title={t('orcam.settings.orchestration.maxDepth', 'Worker 最大嵌套深度')}
-          subtitle={t('orcam.settings.orchestration.maxDepthHint', '1 表示禁止子 Worker')}
           fallback={4}
         />
         <HostSwitchRow

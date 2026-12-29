@@ -125,6 +125,44 @@ describe('local host state normalization', () => {
   })
 })
 
+describe('LocalHostBridge agent auth', () => {
+  it('saves, reads and clears OpenCode/Gemini credentials and completes Antigravity login on the mock host', async () => {
+    const bridge = new LocalHostBridge(createMockLocalHostAdapter({ instant: true }))
+    await bridge.saveAgentCredential('opencode', 'anthropic', 'sk-ant-test-1234')
+    await bridge.saveAgentCredential(
+      'gemini',
+      'gemini-api-key',
+      'AIza-test-5678',
+      'https://ignored'
+    )
+    let auth = await bridge.readAgentAuth()
+    expect(auth.agents.opencode?.signedIn).toBe(true)
+    expect(auth.agents.opencode?.credentials).toContainEqual({
+      providerId: 'anthropic',
+      type: 'api',
+      keyHint: '••••1234'
+    })
+    expect(auth.agents.gemini?.signedIn).toBe(true)
+    expect(auth.agents.gemini?.credentials[0]?.keyHint).toBe('••••5678')
+
+    const started = await bridge.startAgentLogin('antigravity')
+    expect(started.phase).toBe('awaiting_browser')
+    expect(started.url).toContain('accounts.google.com')
+    const verifying = await bridge.submitAgentLoginCode('antigravity', started.flowId!, 'code-1')
+    expect(verifying.phase).toBe('signed_in')
+    auth = await bridge.readAgentAuth()
+    expect(auth.agents.antigravity?.signedIn).toBe(true)
+    expect(auth.agents.antigravity?.summary).toBe('Google')
+
+    const cleared = await bridge.clearAgentCredential('opencode', 'anthropic')
+    expect(cleared.agents.opencode?.credentials.some((c) => c.providerId === 'anthropic')).toBe(
+      false
+    )
+    const loggedOut = await bridge.logoutAgent('antigravity')
+    expect(loggedOut.agents.antigravity?.signedIn).toBe(false)
+  })
+})
+
 describe('LocalHostBridge with the native OrcaMLocalHost adapter', () => {
   it('forwards the exact contract methods and subscribes to orcamLocalHostStateChanged', async () => {
     let nativeState: unknown = {
@@ -248,7 +286,15 @@ describe('mock local host adapter for development fallback and direct debug mode
     expect(paired.pairing?.endpoint).toBe('ws://127.0.0.1:6768')
     expect(paired.rootfsReady).toBe(true)
     expect(paired.orcadReady).toBe(true)
-    expect(paired.agents.map((agent) => agent.id)).toEqual(['opencode', 'codex', 'antigravity'])
+    expect(paired.agents.map((agent) => agent.id)).toEqual([
+      'opencode',
+      'codex',
+      'antigravity',
+      'claude',
+      'gemini',
+      'copilot',
+      'cline'
+    ])
     expect(phases).toContain('installing_runtime')
     expect(phases).toContain('starting_orcad')
     expect(phases.at(-1)).toBe('ready')
@@ -265,7 +311,7 @@ describe('mock local host adapter for development fallback and direct debug mode
     const antigravity = updated.agents.find((agent) => agent.id === 'antigravity')
     expect(antigravity).toMatchObject({ installed: true, updating: false })
     expect(antigravity?.version).toBe('1.0.0')
-    expect((await bridge.refreshAgents()).agents).toHaveLength(3)
+    expect((await bridge.refreshAgents()).agents).toHaveLength(7)
 
     const stopped = await bridge.stopOrcad()
     expect(stopped.phase).toBe('uninitialized')
@@ -493,7 +539,15 @@ describe('OrcaMLocalHost thin host contract integration', () => {
         'getPhoneStorageAccess',
         'openPhoneStorageSettings',
         'listPhoneDirectories',
-        'createPhoneDirectory'
+        'createPhoneDirectory',
+        'readAgentAuth',
+        'saveAgentCredential',
+        'clearAgentCredential',
+        'logoutAgent',
+        'startAgentLogin',
+        'submitAgentLoginCode',
+        'cancelAgentLogin',
+        'getAgentLoginState'
       ].sort()
     )
     expect(kotlin).toContain(`EVENT_STATE_CHANGED = "${ORCAM_LOCAL_HOST_STATE_EVENT}"`)

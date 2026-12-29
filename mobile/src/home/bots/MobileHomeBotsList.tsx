@@ -13,6 +13,8 @@ import type { HomeBotRow } from './home-bot-rows'
 import { botFaceState } from './MobileHomeBotFace'
 import { MobileHomeBotFolderRow } from './MobileHomeBotFolderRow'
 import { MobileHomeBotListRow, NESTED_INSET, type HomeBotAskLine } from './MobileHomeBotListRow'
+import { BotChildSessionRow } from './BotChildSessionRow'
+import type { BotChildSession } from './bot-child-sessions'
 import { sameNameKeys } from './MobileHomeBotRow'
 import type { HomeBotPlaces } from './home-bot-pins'
 import type { HomeBotPinHandlers } from './use-home-bot-pins'
@@ -51,6 +53,10 @@ export const MobileHomeBotsList = memo(function MobileHomeBotsList(props: {
   askingBotIds: ReadonlySet<string>
   /** Invites sit above the list. */
   underInvites: boolean
+  childrenByRowKey: ReadonlyMap<string, readonly BotChildSession[]>
+  collapsedChildren: ReadonlySet<string>
+  onToggleChildren: (rowKey: string) => void
+  onOpenChild: (row: HomeBotRow, child: BotChildSession) => void
   onOpen: (row: HomeBotRow, paneKey?: string) => void
 }) {
   const t = useMobileTranslation()
@@ -165,19 +171,41 @@ export const MobileHomeBotsList = memo(function MobileHomeBotsList(props: {
   if (rows.length === 0) {
     return null
   }
-  const botRow = (row: HomeBotRow) => (
-    <MobileHomeBotListRow
-      key={row.key}
-      row={row}
-      state={botFaceState(row, props.askingBotIds)}
-      ask={asks.get(row.key)}
-      nameComputer={named.has(row.key)}
-      place={places.get(row.key)}
-      marksPin={narrowed}
-      onPin={onPin}
-      onOpen={props.onOpen}
-    />
-  )
+  const botRow = (row: HomeBotRow) => {
+    const children = props.childrenByRowKey.get(row.key) ?? []
+    const expanded = children.length > 0 && !props.collapsedChildren.has(row.key)
+    return (
+      <Fragment key={row.key}>
+        <MobileHomeBotListRow
+          row={row}
+          state={botFaceState(row, props.askingBotIds)}
+          ask={asks.get(row.key)}
+          nameComputer={named.has(row.key)}
+          place={places.get(row.key)}
+          marksPin={narrowed}
+          {...(children.length > 0
+            ? {
+                childCount: children.length,
+                childrenExpanded: expanded,
+                onToggleChildren: () => props.onToggleChildren(row.key)
+              }
+            : {})}
+          onPin={onPin}
+          onOpen={props.onOpen}
+        />
+        {expanded
+          ? children.map((child, index) => (
+              <BotChildSessionRow
+                key={child.key}
+                session={child}
+                last={index === children.length - 1}
+                onPress={() => props.onOpenChild(row, child)}
+              />
+            ))
+          : null}
+      </Fragment>
+    )
+  }
   if (narrowed) {
     return rows.map((row) => botRow(row))
   }
@@ -281,7 +309,15 @@ export const MobileHomeBotsList = memo(function MobileHomeBotsList(props: {
               t={t}
               onFoldChange={setFolded}
             />
-            <FolderMembers items={items} onPin={onPin} onOpen={props.onOpen} />
+            <FolderMembers
+              items={items}
+              onPin={onPin}
+              onOpen={props.onOpen}
+              childrenByRowKey={props.childrenByRowKey}
+              collapsedChildren={props.collapsedChildren}
+              onToggleChildren={props.onToggleChildren}
+              onOpenChild={props.onOpenChild}
+            />
             <Presence>
               {items && folder.elsewhere.length > 0 ? (
                 <Text accessibilityLabel={elsewhereLine(folder.elsewhere)} style={styles.elsewhere}>
@@ -302,11 +338,22 @@ type FolderMembersProps = {
   items: readonly Pick<RowProps, 'row' | 'state' | 'nameComputer'>[] | null
   onPin: HomeBotPinHandlers
   onOpen: RowProps['onOpen']
+  childrenByRowKey: ReadonlyMap<string, readonly BotChildSession[]>
+  collapsedChildren: ReadonlySet<string>
+  onToggleChildren: (rowKey: string) => void
+  onOpenChild: (row: HomeBotRow, child: BotChildSession) => void
 }
 
 // Home keeps unchanged rows by reference. Leave deep comparisons to the individual rows.
 function sameFolderMembers(a: FolderMembersProps, b: FolderMembersProps): boolean {
-  if (a.onOpen !== b.onOpen || a.onPin !== b.onPin) {
+  if (
+    a.onOpen !== b.onOpen ||
+    a.onPin !== b.onPin ||
+    a.childrenByRowKey !== b.childrenByRowKey ||
+    a.collapsedChildren !== b.collapsedChildren ||
+    a.onToggleChildren !== b.onToggleChildren ||
+    a.onOpenChild !== b.onOpenChild
+  ) {
     return false
   }
   const next = b.items
@@ -326,20 +373,50 @@ function sameFolderMembers(a: FolderMembersProps, b: FolderMembersProps): boolea
   )
 }
 
-function FolderMembersComponent({ items, onPin, onOpen }: FolderMembersProps) {
+function FolderMembersComponent({
+  items,
+  onPin,
+  onOpen,
+  childrenByRowKey,
+  collapsedChildren,
+  onToggleChildren,
+  onOpenChild
+}: FolderMembersProps) {
   return (
     <Presence>
-      {items?.map(({ row, state, nameComputer }, at) => (
-        <MobileHomeBotListRow
-          key={row.key}
-          row={row}
-          state={state}
-          nameComputer={nameComputer}
-          nested={at === items.length - 1 ? 'last' : 'middle'}
-          onPin={onPin}
-          onOpen={onOpen}
-        />
-      )) ?? null}
+      {items?.map(({ row, state, nameComputer }, at) => {
+        const children = childrenByRowKey.get(row.key) ?? []
+        const expanded = children.length > 0 && !collapsedChildren.has(row.key)
+        return (
+          <Fragment key={row.key}>
+            <MobileHomeBotListRow
+              row={row}
+              state={state}
+              nameComputer={nameComputer}
+              nested={at === items.length - 1 ? 'last' : 'middle'}
+              {...(children.length > 0
+                ? {
+                    childCount: children.length,
+                    childrenExpanded: expanded,
+                    onToggleChildren: () => onToggleChildren(row.key)
+                  }
+                : {})}
+              onPin={onPin}
+              onOpen={onOpen}
+            />
+            {expanded
+              ? children.map((child, index) => (
+                  <BotChildSessionRow
+                    key={child.key}
+                    session={child}
+                    last={index === children.length - 1}
+                    onPress={() => onOpenChild(row, child)}
+                  />
+                ))
+              : null}
+          </Fragment>
+        )
+      }) ?? null}
     </Presence>
   )
 }

@@ -1,9 +1,9 @@
-import { Pin, Users } from 'lucide-react-native'
+import { ChevronDown, ChevronRight, Pin, Users } from 'lucide-react-native'
 import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { markdownPreviewLine } from '../../components/markdown/parsing/markdown-preview-line'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { spacing, type } from '../../theme/mobile-theme'
+import { radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { areStructurallyEqual } from '../../worktree/catalog/structural-equality'
@@ -42,6 +42,10 @@ function HomeBotListRowComponent(props: {
   nested?: 'middle' | 'last'
   place?: PinnableProps['place']
   marksPin?: boolean
+  /** Main chat + sub-chat/worker conversations under the bot. */
+  childCount?: number
+  childrenExpanded?: boolean
+  onToggleChildren?: () => void
   onPin: PinnableProps['onPin']
   onOpen: (row: HomeBotRow, paneKey?: string) => void
 }) {
@@ -107,6 +111,30 @@ function HomeBotListRowComponent(props: {
               <Users size={14} color={colors.textMuted} accessibilityLabel={row.preview} />
             ) : null}
             {props.marksPin && props.place ? <Pin size={14} color={colors.textMuted} /> : null}
+            {props.childCount && props.onToggleChildren ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  props.childrenExpanded
+                    ? t('bots.botsTab.collapseChildren', '收起会话')
+                    : t('bots.botsTab.expandChildren', '展开会话')
+                }
+                accessibilityState={{ expanded: props.childrenExpanded === true }}
+                hitSlop={10}
+                onPress={(event) => {
+                  event.stopPropagation()
+                  props.onToggleChildren?.()
+                }}
+                style={[styles.childToggle, props.childrenExpanded && styles.childToggleOpen]}
+              >
+                {props.childrenExpanded ? (
+                  <ChevronDown size={13} color={colors.textSecondary} />
+                ) : (
+                  <ChevronRight size={13} color={colors.textSecondary} />
+                )}
+                <Text style={styles.childCount}>{props.childCount}</Text>
+              </Pressable>
+            ) : null}
           </View>
           <View style={styles.subLine}>
             <Text numberOfLines={1} style={styles.sub}>
@@ -152,5 +180,16 @@ const stylesSheet = themedStyleSheet((colors) => ({
   sub: { ...type.rowSubtitle, flexShrink: 1, maxWidth: '80%', color: colors.textMuted },
   more: { ...type.rowSubtitle, flexShrink: 0, color: colors.textMuted },
   fill: { flex: 1 },
-  age: { ...type.meta, flexShrink: 0, color: colors.textMuted, fontVariant: ['tabular-nums'] }
+  age: { ...type.meta, flexShrink: 0, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  childToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: radii.pill,
+    backgroundColor: colors.bgRaised
+  },
+  childToggleOpen: { backgroundColor: colors.translucentFill },
+  childCount: { ...type.badge, color: colors.textSecondary, fontVariant: ['tabular-nums'] }
 }))

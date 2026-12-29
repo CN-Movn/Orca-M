@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native'
+import { MOBILE_STATE_ACTION_METRICS } from '../../components/feedback/mobile-state-action-metrics'
 import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet } from '../../theme/themed-styles'
 
@@ -20,12 +21,60 @@ export const projectsStylesSheet = themedStyleSheet((colors) => ({
   repoTitle: { ...type.rowTitle, color: colors.textPrimary, fontWeight: '600' },
   repoPath: { ...type.meta, color: colors.textMuted },
   count: { ...type.meta, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  countPill: {
+    minWidth: 26,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.bgRaised
+  },
+  countPillText: { ...type.badge, color: colors.textSecondary, fontVariant: ['tabular-nums'] },
+  activity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 0,
+    maxWidth: 118
+  },
+  activityLabel: { ...type.meta, color: colors.textSecondary, flexShrink: 1 },
+  rowQuickAction: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill
+  },
+  railVertical: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderSubtle
+  },
+  railElbow: {
+    position: 'absolute',
+    top: '50%',
+    width: 9,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderSubtle
+  },
   worktreeRow: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 52,
-    paddingRight: spacing.sm
+    paddingRight: spacing.xs
   },
+  branchGroup: { marginTop: spacing.md, marginHorizontal: spacing.lg },
+  branchParent: {
+    ...type.footnote,
+    color: colors.textSecondary,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.sm
+  },
+  branchActions: { paddingHorizontal: spacing.lg, marginTop: spacing.lg },
   worktreeMain: {
     flex: 1,
     minWidth: 0,
@@ -67,8 +116,8 @@ export const projectsStylesSheet = themedStyleSheet((colors) => ({
   emptyBody: { ...type.footnote, color: colors.textSecondary, textAlign: 'center' },
   emptyActions: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg },
   primaryButton: {
-    minWidth: 180,
-    minHeight: 46,
+    minWidth: MOBILE_STATE_ACTION_METRICS.minWidth,
+    minHeight: MOBILE_STATE_ACTION_METRICS.minHeight,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.control,
     backgroundColor: colors.textPrimary,
@@ -77,8 +126,8 @@ export const projectsStylesSheet = themedStyleSheet((colors) => ({
   },
   primaryButtonText: { ...type.button, color: colors.bgBase },
   secondaryButton: {
-    minWidth: 180,
-    minHeight: 44,
+    minWidth: MOBILE_STATE_ACTION_METRICS.minWidth,
+    minHeight: MOBILE_STATE_ACTION_METRICS.secondaryMinHeight,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.control,
     alignItems: 'center',

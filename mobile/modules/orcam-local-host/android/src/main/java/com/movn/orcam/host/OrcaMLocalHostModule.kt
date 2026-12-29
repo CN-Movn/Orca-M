@@ -101,6 +101,45 @@ class OrcaMLocalHostModule : Module() {
     AsyncFunction("createPhoneDirectory") Coroutine { parentPath: String, name: String ->
       controller().createPhoneDirectory(parentPath, name)
     }
+
+    AsyncFunction("readAgentAuth") Coroutine { ->
+      controller().readAgentAuth()
+    }
+
+    AsyncFunction("saveAgentCredential") Coroutine {
+      agentId: String,
+      providerId: String,
+      apiKey: String,
+      baseUrl: String ->
+      controller().saveAgentCredential(agentId, providerId, apiKey, baseUrl.ifEmpty { null })
+    }
+
+    AsyncFunction("clearAgentCredential") Coroutine { agentId: String, providerId: String ->
+      controller().clearAgentCredential(agentId, providerId)
+    }
+
+    AsyncFunction("logoutAgent") Coroutine { agentId: String ->
+      controller().logoutAgent(agentId)
+    }
+
+    AsyncFunction("startAgentLogin") Coroutine { agentId: String ->
+      controller().startAgentLogin(agentId)
+    }
+
+    AsyncFunction("submitAgentLoginCode") Coroutine {
+      agentId: String,
+      flowId: String,
+      code: String ->
+      controller().submitAgentLoginCode(agentId, flowId, code)
+    }
+
+    AsyncFunction("cancelAgentLogin") Coroutine { agentId: String, flowId: String ->
+      controller().cancelAgentLogin(agentId, flowId)
+    }
+
+    AsyncFunction("getAgentLoginState") Coroutine { agentId: String, flowId: String ->
+      controller().getAgentLoginState(agentId, flowId)
+    }
   }
 
   companion object {
