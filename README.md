@@ -12,16 +12,17 @@
 <h2>把完整的 Orca，装进 Android 手机</h2>
 
 <p>零服务器 · 零配对 · 本机离线运行<br/>
-内置 Debian 12 PRoot 底座与原版 <code>orcad</code> 引擎，断网也能启动你的 AI 智能体工作台。</p>
+内置 Debian 12 PRoot 底座与原版 <code>orcad</code> 引擎，断网也能启动你的 AI 智能体工作台。<br/>
+内核同步升级至上游 <code>stablyai/orca v1.4.327</code>，采用全新「黑底白 M」掠影品牌图标与开屏视觉。</p>
 
 <p>
-  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.1.1"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.1.1"></a>
+  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.2.0"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.2.0"></a>
   <img src="https://img.shields.io/badge/Android-arm64--v8a%20%7C%20x86__64-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android arm64-v8a and x86_64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-0E1116?style=flat" alt="License: MITNC-1.1"></a>
   <img src="https://img.shields.io/badge/GitHub%20Store-verified%20signing-24292F?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub Store · verified signing">
 </p>
 
-<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.1.1/Orca-M-v0.1.1-arm64-v8a.apk"><ins>下载 v0.1.1 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">更新日志</a> &nbsp;·&nbsp; <a href="PRIVACY.md">隐私说明</a> &nbsp;·&nbsp; <a href="README.en.md">English</a></h3>
+<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-arm64-v8a.apk"><ins>下载 v0.2.0 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">更新日志</a> &nbsp;·&nbsp; <a href="PRIVACY.md">隐私说明</a> &nbsp;·&nbsp; <a href="README.en.md">English</a></h3>
 
 </div>
 
@@ -94,7 +95,7 @@ GitHub Store 规范正式签名；基于 302 跳转检查新版本，不消耗 G
 
 ## 安装
 
-**1. 下载 APK** — 推荐 [`Orca-M-v0.1.1-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.1/Orca-M-v0.1.1-arm64-v8a.apk)（185.7 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.1/Orca-M-v0.1.1-x86_64.apk)。
+**1. 下载 APK** — 推荐 [`Orca-M-v0.2.0-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-arm64-v8a.apk)（186.76 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-x86_64.apk)（190.90 MiB）。
 
 **2. 首次启动** — 按系统提示允许当前来源安装应用，打开后等待本机运行时解压完成。离线底座无需联网即可初始化。
 
@@ -107,20 +108,20 @@ GitHub Store 规范正式签名；基于 302 跳转检查新版本，不消耗 G
 
 <br>
 
-**SHA-256**（亦见 [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.1/SHA256SUMS.txt)）
+**SHA-256**（亦见 [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/SHA256SUMS.txt)）
 
 ```text
-6f25b80c1463f382ac32ed238ff86fd6380ca5af06ec2da6ae836006a707c1c1  Orca-M-v0.1.1-arm64-v8a.apk
-0d7183fd3cbce7ad18ff8b507c117e9f9cc903692f52bb4463717b63e28f8aba  Orca-M-v0.1.1-x86_64.apk
+ae177da3e5c89566cf2d64fa64f35d6a131a0312d90e7fddde4b28d1bd95c025  Orca-M-v0.2.0-arm64-v8a.apk
+3239c0e12ef2e726ff4ed9fa69bc387c6dc3d5d20253cbbe94ba94e2b3e65bf3  Orca-M-v0.2.0-x86_64.apk
 ```
 
-在下载目录执行 `sha256sum Orca-M-v0.1.1-arm64-v8a.apk`，与上方数值或 `SHA256SUMS.txt` 逐字比对；若不一致请重新下载。
+在下载目录执行 `sha256sum Orca-M-v0.2.0-arm64-v8a.apk`，与上方数值或 `SHA256SUMS.txt` 逐字比对；若不一致请重新下载。
 
 **正式签名证书**（永久固定）
 
 - SHA-256：`B43B673ECE2DD178F7216075F578D20F813192C59CE059F001AD1F24D20CA858`
 - DN：`CN=Orca-M, O=CN-Movn`
-- 曾安装过其他签名测试版的设备，请先导出项目与重要数据，卸载旧版后再安装 `v0.1.1`。
+- 支持从 `v0.1.0` / `v0.1.1` 无缝原地覆盖升级；曾安装过其他签名测试版的设备，请先导出项目与重要数据，卸载旧版后再安装 `v0.2.0`。
 
 </details>
 
@@ -159,7 +160,7 @@ node mobile/scripts/build-orcam-offline-apk.mjs --abi arm64-v8a --require-releas
 ## 开源协议
 
 - **Orca-M 原创及修改部分**：采用 [MITNC-1.1](LICENSE)（MIT + No Capture License，SPDX：`LicenseRef-MITNC-1.1`）。
-- **上游 `stablyai/orca` 原始代码**：继续遵循 [MIT 许可证](LICENSE-UPSTREAM-MIT)，完整保留 `Copyright (c) 2026 Lovecast Inc.`。
+- **上游 `stablyai/orca` 原始代码**：继续遵循 [MIT 许可证](LICENSE-UPSTREAM-MIT)，完整保留 `Copyright (c) 2026 Lovecast Inc.`。本版内核同步至上游 `stablyai/orca v1.4.327`，双层协议归属保持不变。
 - 第三方组件（Debian 软件包、PRoot、Node.js 及单独安装的智能体等）保留各自许可，详见 [NOTICE](NOTICE)。
 
 ---

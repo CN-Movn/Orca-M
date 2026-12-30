@@ -12,16 +12,17 @@
 <h2>The full Orca, right in your Android phone</h2>
 
 <p>No server · No pairing · Fully on-device<br/>
-A bundled Debian 12 PRoot base and the original <code>orcad</code> engine start your AI agent workspace even offline.</p>
+A bundled Debian 12 PRoot base and the original <code>orcad</code> engine start your AI agent workspace even offline.<br/>
+Powered by upstream <code>stablyai/orca v1.4.327</code>, with a new black-background white-M brand icon and splash screen.</p>
 
 <p>
-  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.1.1"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.1.1"></a>
+  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.2.0"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.2.0"></a>
   <img src="https://img.shields.io/badge/Android-arm64--v8a%20%7C%20x86__64-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android arm64-v8a and x86_64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-0E1116?style=flat" alt="License: MITNC-1.1"></a>
   <img src="https://img.shields.io/badge/GitHub%20Store-verified%20signing-24292F?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub Store · verified signing">
 </p>
 
-<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.1.1/Orca-M-v0.1.1-arm64-v8a.apk"><ins>Download v0.1.1 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">Changelog</a> &nbsp;·&nbsp; <a href="PRIVACY.md">Privacy</a> &nbsp;·&nbsp; <a href="README.md">简体中文</a></h3>
+<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-arm64-v8a.apk"><ins>Download v0.2.0 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">Changelog</a> &nbsp;·&nbsp; <a href="PRIVACY.md">Privacy</a> &nbsp;·&nbsp; <a href="README.md">简体中文</a></h3>
 
 </div>
 
@@ -94,33 +95,33 @@ Permanent release signing that follows GitHub Store conventions, with 302-based 
 
 ## Install
 
-**1. Download the APK** — grab [`Orca-M-v0.1.1-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.1/Orca-M-v0.1.1-arm64-v8a.apk) (185.7 MiB) for modern ARM64 phones. Emulators and x86_64 devices can use the [`x86_64` build](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.1/Orca-M-v0.1.1-x86_64.apk).
+**1. Download the APK** — grab [`Orca-M-v0.2.0-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-arm64-v8a.apk) (186.76 MiB) for modern ARM64 phones. Emulators and x86_64 devices can use the [`x86_64` build](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-x86_64.apk) (190.90 MiB).
 
 **2. First launch** — allow installs from the download source, then wait for the local runtime to finish extracting. The offline base needs no network to initialize.
 
 **3. Pick your agents** — install OpenCode, Codex, or Antigravity under Settings → Agents and sign in with your own accounts or model providers. Agent downloads, hosted models, and update checks need a network connection.
 
-You can also find `CN-Movn/Orca-M` in [GitHub Store](https://github.com/komi-store/komi-store) to follow releases. The release key is permanent, so future versions install straight over v0.1.0.
+You can also find `CN-Movn/Orca-M` in [GitHub Store](https://github.com/komi-store/komi-store) to follow releases. The release key is permanent, so future versions install straight over v0.1.0 / v0.1.1.
 
 <details>
 <summary>Checksums and release signing fingerprint</summary>
 
 <br>
 
-**SHA-256** (also in [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.1/SHA256SUMS.txt))
+**SHA-256** (also in [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/SHA256SUMS.txt))
 
 ```text
-6f25b80c1463f382ac32ed238ff86fd6380ca5af06ec2da6ae836006a707c1c1  Orca-M-v0.1.1-arm64-v8a.apk
-0d7183fd3cbce7ad18ff8b507c117e9f9cc903692f52bb4463717b63e28f8aba  Orca-M-v0.1.1-x86_64.apk
+ae177da3e5c89566cf2d64fa64f35d6a131a0312d90e7fddde4b28d1bd95c025  Orca-M-v0.2.0-arm64-v8a.apk
+3239c0e12ef2e726ff4ed9fa69bc387c6dc3d5d20253cbbe94ba94e2b3e65bf3  Orca-M-v0.2.0-x86_64.apk
 ```
 
-Run `sha256sum Orca-M-v0.1.1-arm64-v8a.apk` in your download folder and compare it with the value above or `SHA256SUMS.txt`. If it differs, download the APK again.
+Run `sha256sum Orca-M-v0.2.0-arm64-v8a.apk` in your download folder and compare it with the value above or `SHA256SUMS.txt`. If it differs, download the APK again.
 
 **Release signing certificate** (permanent)
 
 - SHA-256: `B43B673ECE2DD178F7216075F578D20F813192C59CE059F001AD1F24D20CA858`
 - DN: `CN=Orca-M, O=CN-Movn`
-- Coming from an earlier test build with a different signature? Export your projects and important data first, uninstall the old build, then install `v0.1.1`.
+- Upgrades in place from `v0.1.0` / `v0.1.1`. Coming from an earlier test build with a different signature? Export your projects and important data first, uninstall the old build, then install `v0.2.0`.
 
 </details>
 
@@ -159,7 +160,7 @@ node mobile/scripts/build-orcam-offline-apk.mjs --abi arm64-v8a --require-releas
 ## License
 
 - **Orca-M original material and modifications**: licensed under [MITNC-1.1](LICENSE) (MIT + No Capture License, SPDX: `LicenseRef-MITNC-1.1`).
-- **Original `stablyai/orca` code**: remains under the [MIT License](LICENSE-UPSTREAM-MIT), with `Copyright (c) 2026 Lovecast Inc.` fully preserved.
+- **Original `stablyai/orca` code**: remains under the [MIT License](LICENSE-UPSTREAM-MIT), with `Copyright (c) 2026 Lovecast Inc.` fully preserved. This release syncs the engine to upstream `stablyai/orca v1.4.327`; the dual license attribution is unchanged.
 - Third-party components (Debian packages, PRoot, Node.js, and separately installed agents) keep their own licenses — see [NOTICE](NOTICE).
 
 ---
