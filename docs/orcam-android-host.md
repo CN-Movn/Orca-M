@@ -96,7 +96,7 @@ OpenCode 优先从 GitHub 最新发布重定向获取版本，严格匹配对应
   为 32 位辅助 loader（arm64 的 ELF machine 40 / x86_64 的 3），主 proot 为 183 / 62。
 - `mobile/assets/orcam-launcher/` 包含掠影方案的全部 22 个图标资源；`app.json` 配置
   `name = Orca-M`、`android.package = com.movn.orcam`、Android `icon` 与 `adaptiveIcon`
-  （前景、`#FFFFFF` 背景、monochrome）。配置插件在 prebuild 时再次把原始 mipmap/drawable/adaptive
+  （白色前景、`#000000` 纯黑背景、monochrome）。配置插件在 prebuild 时再次把原始 mipmap/drawable/adaptive
   XML 写入 `android/app/src/main/res/`，保留 v33 `<monochrome>` 矢量。
 
 ## 内置离线资产（`orcam-offline/`）

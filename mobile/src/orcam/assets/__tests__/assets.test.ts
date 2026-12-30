@@ -338,15 +338,15 @@ describe('Orca-M logo', () => {
       'M6 81V29C6 19 17 15 24 22L48 46C58 30 70 19 93 19H96C93 25 86 31 78 35C66 41 60 53 55 64Q50 74 42 67L26 51V81A10 10 0 0 1 6 81ZM74 81V62Q74 48 94 38V81A10 10 0 0 1 74 81Z'
     )
     expectInside(ORCAM_LOGO.path, 0, 100)
-    expect(ORCAM_LOGO.background).toBe('#FFFFFF')
-    expect(ORCAM_LOGO.fill).toBe('#111317')
-    expect(ORCAM_LOGO_DARK).toEqual({ background: '#111317', fill: '#F4F5F7' })
+    expect(ORCAM_LOGO.background).toBe('#000000')
+    expect(ORCAM_LOGO.fill).toBe('#FFFFFF')
+    expect(ORCAM_LOGO_DARK).toEqual({ background: '#000000', fill: '#FFFFFF' })
   })
 
   it('shares one silhouette across solid and transparent variants', () => {
     for (const [variant, color, background, fill] of [
-      ['square', undefined, '#FFFFFF', '#111317'],
-      ['dark', undefined, '#111317', '#F4F5F7'],
+      ['square', undefined, '#000000', '#FFFFFF'],
+      ['dark', undefined, '#000000', '#FFFFFF'],
       ['monochrome', undefined, undefined, '#111317'],
       ['monochrome', '#68717E', undefined, '#68717E']
     ] as const) {

@@ -15,6 +15,7 @@ export function OrcaMAppLogo({
       ? ORCAM_LOGO_DARK
       : ORCAM_LOGO
   const monochrome = variant === 'monochrome'
+  const ink = ORCAM_ASSET_SPEC.colors.light.primary
 
   return (
     <Svg
@@ -25,7 +26,7 @@ export function OrcaMAppLogo({
       importantForAccessibility="no-hide-descendants"
     >
       {!monochrome && <Rect width="100%" height="100%" fill={palette.background} />}
-      <Path d={ORCAM_LOGO.path} fill={monochrome ? (color ?? palette.fill) : palette.fill} />
+      <Path d={ORCAM_LOGO.path} fill={monochrome ? (color ?? ink) : palette.fill} />
     </Svg>
   )
 }

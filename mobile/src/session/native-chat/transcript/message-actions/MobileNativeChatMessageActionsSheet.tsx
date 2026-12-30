@@ -330,7 +330,7 @@ function SelectTextScreen({
             </Pressable>
           </View>
         </View>
-<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
           <Text ref={bodyRef} selectable style={styles.text}>
             {text}
           </Text>

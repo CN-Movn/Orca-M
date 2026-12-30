@@ -190,7 +190,10 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
         />
       }
     >
-      <SettingsSection first footer={!localMode && 'detail' in verdict ? verdict.detail : undefined}>
+      <SettingsSection
+        first
+        footer={!localMode && 'detail' in verdict ? verdict.detail : undefined}
+      >
         <ListRow
           title={
             display.machineLine ?? display.descriptorLine ?? hostEndpointLabel(host.endpoint, t)

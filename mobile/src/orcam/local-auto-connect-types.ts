@@ -1,5 +1,5 @@
 import type { HostCatalogEntry, HostProfile } from '../host-catalog/host-profile'
-import { isMigratedDeviceToken } from '../host-credentials/mobile-device-key'
+import { isMigratedDeviceToken } from '../host-credentials/mobile-device-token'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import type { LocalHostBridge, LocalHostPairingInfo, LocalHostState } from './local-host-bridge'
 import { ORCAM_LOCAL_HOST_ID, getLocalHostTitle } from './local-mode-config'

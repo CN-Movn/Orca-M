@@ -221,6 +221,17 @@ allprojects { project ->
                     if (pluginId == 'com.android.application' || dsl.externalNativeBuild.cmake.path) {
                         def dir = pluginId == 'com.android.application' ? 'a' : Integer.toHexString(project.path.hashCode())
                         dsl.externalNativeBuild.cmake.buildStagingDirectory = new File(System.getenv('ORCAM_CMAKE_ROOT'), dir)
+                        // CMake parses backslash escapes in unquoted paths such as the pnpm virtual store.
+                        def normalizeCmakePaths = { args ->
+                            if (args != null) {
+                                for (int i = 0; i < args.size(); i++) {
+                                    if (args[i] instanceof String) {
+                                        args[i] = args[i].replace('\\\\', '/')
+                                    }
+                                }
+                            }
+                        }
+                        normalizeCmakePaths(dsl.defaultConfig.externalNativeBuild.cmake.arguments)
                         dsl.defaultConfig.externalNativeBuild.cmake.arguments.addAll([
                             '-DCMAKE_OBJECT_PATH_MAX=240', '-DCMAKE_JOB_POOLS=limited=2',
                             '-DCMAKE_JOB_POOL_COMPILE=limited', '-DCMAKE_JOB_POOL_LINK=limited'
@@ -254,9 +265,10 @@ export function verifyApk(apk) {
     throw new Error('Set ANDROID_HOME to an Android SDK with Build Tools')
   }
   const tools = join(sdk, 'build-tools')
+  const versionCollator = new Intl.Collator('en', { numeric: true })
   const jar = readdirSync(tools)
     .filter((version) => /^\d+\.\d+\.\d+$/.test(version))
-    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+    .sort((a, b) => versionCollator.compare(b, a))
     .map((version) => join(tools, version, 'lib', 'apksigner.jar'))
     .find((path) => existsSync(path))
   if (!jar) {

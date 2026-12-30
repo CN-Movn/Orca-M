@@ -16,9 +16,7 @@ type SheetPrimaryButtonProps = {
   size?: 'default' | 'compact'
   /** Shares a row with a control attached at its end, so that side is square. */
   attachedEnd?: boolean
-  icon?:
-    | LucideIcon
-    | ComponentType<{ size?: number; color?: string; strokeWidth?: number }>
+  icon?: LucideIcon | ComponentType<{ size?: number; color?: string; strokeWidth?: number }>
   accessibilityLabel?: string
   accessibilityHint?: string
 }

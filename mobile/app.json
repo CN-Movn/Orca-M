@@ -27,7 +27,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#111111"
+      "backgroundColor": "#000000"
     },
     "ios": {
       "icon": "../resources/icon-source/icon.icon",
@@ -82,7 +82,7 @@
       "icon": "./assets/orcam-launcher/mipmap-xxxhdpi__ic_launcher.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/orcam-launcher/drawable-xxxhdpi__mcode_icon_fg.png",
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#000000",
         "monochromeImage": "./assets/orcam-launcher/drawable-xxxhdpi__mcode_icon_fg.png"
       },
       "usesCleartextTraffic": true,
@@ -130,7 +130,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "backgroundColor": "#111111"
+          "backgroundColor": "#000000"
         }
       ],
       [
