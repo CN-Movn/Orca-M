@@ -1,5 +1,5 @@
 import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
-import Svg, { Path, Rect } from 'react-native-svg'
+import Svg, { G, Path, Rect } from 'react-native-svg'
 import { ORCAM_ASSET_SPEC } from '../spec'
 import { ORCAM_LOGO, ORCAM_LOGO_DARK, type OrcaMAppLogoProps } from './logo'
 
@@ -16,6 +16,10 @@ export function OrcaMAppLogo({
       : ORCAM_LOGO
   const monochrome = variant === 'monochrome'
   const ink = ORCAM_ASSET_SPEC.colors.light.primary
+  const viewBoxSize = ORCAM_ASSET_SPEC.logo.viewBox
+  const outlined = !monochrome && scheme === 'dark'
+  const strokeWidth = outlined ? viewBoxSize / size : 0
+  const inset = strokeWidth / 2
 
   return (
     <Svg
@@ -25,8 +29,24 @@ export function OrcaMAppLogo({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {!monochrome && <Rect width="100%" height="100%" fill={palette.background} />}
-      <Path d={ORCAM_LOGO.path} fill={monochrome ? (color ?? ink) : palette.fill} />
+      {!monochrome && (
+        <Rect
+          x={inset}
+          y={inset}
+          width={viewBoxSize - strokeWidth}
+          height={viewBoxSize - strokeWidth}
+          rx={ORCAM_LOGO.cornerRadius}
+          fill={palette.background}
+          {...(outlined && {
+            stroke: ORCAM_LOGO_DARK.stroke,
+            strokeOpacity: ORCAM_LOGO_DARK.strokeOpacity,
+            strokeWidth
+          })}
+        />
+      )}
+      <G transform={ORCAM_LOGO.transform}>
+        <Path d={ORCAM_LOGO.path} fill={monochrome ? (color ?? ink) : palette.fill} />
+      </G>
     </Svg>
   )
 }

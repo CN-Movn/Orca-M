@@ -340,7 +340,16 @@ describe('Orca-M logo', () => {
     expectInside(ORCAM_LOGO.path, 0, 100)
     expect(ORCAM_LOGO.background).toBe('#000000')
     expect(ORCAM_LOGO.fill).toBe('#FFFFFF')
-    expect(ORCAM_LOGO_DARK).toEqual({ background: '#000000', fill: '#FFFFFF' })
+    expect(ORCAM_LOGO.cornerRadius).toBe(23)
+    expect(ORCAM_LOGO.transform).toBe(
+      'translate(18.266666666666666 15.940333333333328) scale(0.6222222222222222)'
+    )
+    expect(ORCAM_LOGO_DARK).toEqual({
+      background: '#000000',
+      fill: '#FFFFFF',
+      stroke: '#FFFFFF',
+      strokeOpacity: 0.12
+    })
   })
 
   it('shares one silhouette across solid and transparent variants', () => {
@@ -353,9 +362,14 @@ describe('Orca-M logo', () => {
       const tree = render(createElement(OrcaMAppLogo, { variant, color }))
       const paths = tree.root.findAll((node) => typeOf(node) === 'Path')
       const rects = tree.root.findAll((node) => typeOf(node) === 'Rect')
+      const groups = tree.root.findAll((node) => typeOf(node) === 'G')
       expect(paths).toHaveLength(1)
       expect(paths[0].props).toMatchObject({ d: ORCAM_LOGO.path, fill })
+      expect(groups[0].props.transform).toBe(ORCAM_LOGO.transform)
       expect(rects.map((rect) => rect.props.fill)).toEqual(background ? [background] : [])
+      if (background) {
+        expect(rects[0].props.rx).toBe(23)
+      }
     }
   })
 })

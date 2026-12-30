@@ -111,9 +111,7 @@ function SampleBanner({
   const styles = useThemedStyles(stylesSheet)
   return (
     <View style={styles.card}>
-      <View style={styles.appIcon}>
-        <OrcaMAppLogo size={18} />
-      </View>
+      <OrcaMAppLogo size={28} />
       <View style={styles.cardCopy}>
         <View style={styles.cardMeta}>
           <Text style={styles.appName}>Orca-M</Text>
@@ -161,14 +159,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderRadius: radii.surface,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md
-  },
-  appIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.tile,
-    backgroundColor: colors.bgRaised,
-    alignItems: 'center',
-    justifyContent: 'center'
   },
   cardCopy: {
     flex: 1,

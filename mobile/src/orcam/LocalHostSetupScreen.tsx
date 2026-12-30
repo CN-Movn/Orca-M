@@ -105,9 +105,7 @@ export function LocalHostSetupScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.brand}>
-          <View style={styles.brandTile}>
-            <OrcaMAppLogo size={44} />
-          </View>
+          <OrcaMAppLogo size={48} />
           <Text style={styles.brandName}>{brand.appName}</Text>
           <Text style={styles.hostName}>{t('orcam.localDevice', 'This device')}</Text>
         </View>
@@ -223,16 +221,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingBottom: spacing.lg
   },
   brand: { alignItems: 'center', gap: spacing.xxs },
-  brandTile: {
-    width: 52,
-    height: 52,
-    borderRadius: radii.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.sheetGroup,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle
-  },
   brandName: { ...type.sectionHeaderProminent, color: colors.textPrimary, marginTop: spacing.sm },
   hostName: { ...type.meta, color: colors.textMuted },
   center: {

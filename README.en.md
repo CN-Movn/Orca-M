@@ -95,7 +95,7 @@ Permanent release signing that follows GitHub Store conventions, with 302-based 
 
 ## Install
 
-**1. Download the APK** — grab [`Orca-M-v0.2.0-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-arm64-v8a.apk) (186.76 MiB) for modern ARM64 phones. Emulators and x86_64 devices can use the [`x86_64` build](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-x86_64.apk) (190.90 MiB).
+**1. Download the APK** — grab [`Orca-M-v0.2.0-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-arm64-v8a.apk) (186.73 MiB) for modern ARM64 phones. Emulators and x86_64 devices can use the [`x86_64` build](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-x86_64.apk) (190.87 MiB).
 
 **2. First launch** — allow installs from the download source, then wait for the local runtime to finish extracting. The offline base needs no network to initialize.
 
@@ -111,8 +111,8 @@ You can also find `CN-Movn/Orca-M` in [GitHub Store](https://github.com/komi-sto
 **SHA-256** (also in [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/SHA256SUMS.txt))
 
 ```text
-ae177da3e5c89566cf2d64fa64f35d6a131a0312d90e7fddde4b28d1bd95c025  Orca-M-v0.2.0-arm64-v8a.apk
-3239c0e12ef2e726ff4ed9fa69bc387c6dc3d5d20253cbbe94ba94e2b3e65bf3  Orca-M-v0.2.0-x86_64.apk
+d41127dba36edfd4dff8c90f159ba79e5ddded7e96f510d85cc26611743babfa  Orca-M-v0.2.0-arm64-v8a.apk
+d3d5d57abe2d49c49c2e6674756b11da7bf049cac1a9bcaf696fdacb59b25295  Orca-M-v0.2.0-x86_64.apk
 ```
 
 Run `sha256sum Orca-M-v0.2.0-arm64-v8a.apk` in your download folder and compare it with the value above or `SHA256SUMS.txt`. If it differs, download the APK again.

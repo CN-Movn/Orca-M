@@ -95,7 +95,7 @@ GitHub Store 规范正式签名；基于 302 跳转检查新版本，不消耗 G
 
 ## 安装
 
-**1. 下载 APK** — 推荐 [`Orca-M-v0.2.0-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-arm64-v8a.apk)（186.76 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-x86_64.apk)（190.90 MiB）。
+**1. 下载 APK** — 推荐 [`Orca-M-v0.2.0-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-arm64-v8a.apk)（186.73 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-x86_64.apk)（190.87 MiB）。
 
 **2. 首次启动** — 按系统提示允许当前来源安装应用，打开后等待本机运行时解压完成。离线底座无需联网即可初始化。
 
@@ -111,8 +111,8 @@ GitHub Store 规范正式签名；基于 302 跳转检查新版本，不消耗 G
 **SHA-256**（亦见 [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/SHA256SUMS.txt)）
 
 ```text
-ae177da3e5c89566cf2d64fa64f35d6a131a0312d90e7fddde4b28d1bd95c025  Orca-M-v0.2.0-arm64-v8a.apk
-3239c0e12ef2e726ff4ed9fa69bc387c6dc3d5d20253cbbe94ba94e2b3e65bf3  Orca-M-v0.2.0-x86_64.apk
+d41127dba36edfd4dff8c90f159ba79e5ddded7e96f510d85cc26611743babfa  Orca-M-v0.2.0-arm64-v8a.apk
+d3d5d57abe2d49c49c2e6674756b11da7bf049cac1a9bcaf696fdacb59b25295  Orca-M-v0.2.0-x86_64.apk
 ```
 
 在下载目录执行 `sha256sum Orca-M-v0.2.0-arm64-v8a.apk`，与上方数值或 `SHA256SUMS.txt` 逐字比对；若不一致请重新下载。

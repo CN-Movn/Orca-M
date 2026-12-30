@@ -27,9 +27,7 @@ export function MobileHomeAppMoveBanner() {
       style={({ pressed }) => [styles.banner, pressed && styles.bannerPressed]}
       onPress={openAppMoveScreen}
     >
-      <View style={styles.tile}>
-        <OrcaMAppLogo size={18} />
-      </View>
+      <OrcaMAppLogo size={30} />
       <View style={styles.text}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.link}>{link}</Text>
@@ -53,14 +51,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     backgroundColor: colors.sheetGroup
   },
   bannerPressed: { backgroundColor: colors.translucentFill },
-  tile: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.tile,
-    backgroundColor: colors.translucentFill,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
   text: { flex: 1, minWidth: 0 },
   title: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.textPrimary },
   link: { fontSize: 14, lineHeight: 19, fontWeight: '500', color: colors.accentBlue, marginTop: 1 }
