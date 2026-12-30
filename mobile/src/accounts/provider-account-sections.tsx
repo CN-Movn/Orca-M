@@ -28,6 +28,8 @@ import {
   requestAntigravitySelect
 } from './antigravity-account-switch'
 import { triggerError } from '../platform/haptics/haptics'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
+import { isOrcamAllowedProvider } from '../orcam/orcam-agent-merge'
 
 /** The sections after Claude and Codex: OpenCode and Devin profiles, saved Antigravity accounts, and every other provider's usage. */
 export function ProviderAccountSections({
@@ -84,7 +86,7 @@ export function ProviderAccountSections({
       lastMissingReloadId.current = null
       return
     }
-    if (lastMissingReloadId.current !== missingActiveAccountId) {
+    if (reloadAntigravity && lastMissingReloadId.current !== missingActiveAccountId) {
       lastMissingReloadId.current = missingActiveAccountId
       reloadAntigravity()
     }
@@ -130,12 +132,17 @@ export function ProviderAccountSections({
 
   // Keep Antigravity in Other agents whenever the saved-account section does not render the live reading.
   const others = getOtherUsageProviders(snapshot).filter(
-    (limits) => !(antigravityView.showsLiveInSection && limits.provider === 'antigravity')
+    (limits) =>
+      !(antigravityView.showsLiveInSection && limits.provider === 'antigravity') &&
+      (!isLocalOnlyMode() || isOrcamAllowedProvider(limits.provider))
+  )
+  const managedProviders = (['opencode', 'devin', 'muse'] as const).filter(
+    (provider) => !isLocalOnlyMode() || isOrcamAllowedProvider(provider)
   )
   return (
     <>
       {accountSwitch.supported
-        ? (['opencode', 'devin'] as const).map((provider) => (
+        ? managedProviders.map((provider) => (
             <ManagedDataAccountSection
               key={provider}
               provider={provider}

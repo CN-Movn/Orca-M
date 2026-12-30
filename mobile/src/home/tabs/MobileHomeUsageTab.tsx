@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { Gauge, RefreshCw } from 'lucide-react-native'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Animated as ScrollAnimated, Pressable, Text, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { ProviderBalanceRows } from '../../accounts/usage/ProviderBalanceRows'
@@ -12,6 +12,7 @@ import { pressFeedbackStyle } from '../../components/controls/press-feedback'
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner'
 import { MobileStateView, type MobileStateAction } from '../../components/feedback/MobileStateView'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
+import { useShownAfter } from '../../components/motion/use-shown-after'
 import { MOTION_ROLES } from '../../components/motion/motion-roles'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { hostPickerOptions } from '../../host-catalog/selection/use-connected-host-picker'
@@ -194,20 +195,6 @@ export function MobileHomeUsageTab(props: {
 function RefreshSpinner({ size, color }: { size?: number; color?: string }) {
   const colors = useMobileColors()
   return <LoadingSpinner size={size ?? 18} color={color ?? colors.textPrimary} />
-}
-
-/** `active`, once it has stayed true for `delayMs`. */
-function useShownAfter(active: boolean, delayMs: number): boolean {
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    if (!active) {
-      setShown(false)
-      return undefined
-    }
-    const timer = setTimeout(() => setShown(true), delayMs)
-    return () => clearTimeout(timer)
-  }, [active, delayMs])
-  return active && shown
 }
 
 function HostUsage(props: {

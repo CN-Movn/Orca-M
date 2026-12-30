@@ -12,6 +12,8 @@ import type { AccountsSnapshot, ProviderRateLimits } from '../../accounts/accoun
 import { getActiveCodexAccountIdForRateLimitTarget } from '../../accounts/usage/codex-reset-credit'
 import { getCodexAccountDisplayDetail } from '../../../../src/shared/agent-accounts/codex-account-display-label'
 import { hasWindowsOrPrepaidBalance } from '../../../../src/shared/agent-usage/display/usage-provider-windows'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
+import { isOrcamAllowedProvider } from '../../orcam/orcam-agent-merge'
 
 export type HomeUsageCard = {
   /** Usage provider id rendered by this card (e.g. 'claude', 'codex', 'grok', 'cursor'). */
@@ -121,8 +123,10 @@ export function selectHomeUsageCards(
 
 /** Every provider with usage to show on one desktop: Claude, Codex, and every other reported provider. */
 export function selectHomeUsageSections(snapshot: AccountsSnapshot): HomeUsageSection[] {
-  const sections: HomeUsageSection[] = PROVIDERS.filter((provider) =>
-    hasRenderableUsage(snapshot, provider)
+  const localOnly = isLocalOnlyMode()
+  const sections: HomeUsageSection[] = PROVIDERS.filter(
+    (provider) =>
+      (!localOnly || isOrcamAllowedProvider(provider)) && hasRenderableUsage(snapshot, provider)
   ).map((provider) => {
     const updatedAt = getActiveProviderRateLimits(snapshot, provider)?.updatedAt ?? 0
     return {
@@ -132,7 +136,9 @@ export function selectHomeUsageSections(snapshot: AccountsSnapshot): HomeUsageSe
     }
   })
 
-  const otherProviders = getOtherUsageProviders(snapshot)
+  const otherProviders = getOtherUsageProviders(snapshot).filter(
+    (limits) => !localOnly || isOrcamAllowedProvider(limits.provider)
+  )
   if (otherProviders.length > 0) {
     sections.push({
       id: 'other',

@@ -1,6 +1,6 @@
 {
   "name": "orca-mobile",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "license": "LicenseRef-MITNC-1.1",
   "repository": {
@@ -11,6 +11,7 @@
   "scripts": {
     "start": "node scripts/start-expo.mjs",
     "android": "expo run:android",
+    "android:check": "node --import tsx --conditions=orca-source scripts/android-check.mjs",
     "ios": "expo run:ios",
     "native": "node scripts/native-client.mjs",
     "postinstall": "node scripts/build-terminal-webview-engine.mjs && node scripts/build-katex-page-style.mjs && node scripts/build-terminal-document-script.mjs && node scripts/build-compressed-locale-catalogs.mjs",

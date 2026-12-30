@@ -62,7 +62,7 @@ const botAgentChoicesRead = bindDeferredRpcOperation(
             agents: known,
             defaultAgent: picked,
             unavailable: Object.fromEntries(
-              BOT_AGENTS.flatMap((agent) =>
+              BOT_AGENTS.filter(isOrcamInstallableAgent).flatMap((agent) =>
                 unavailable?.[agent] === undefined ? [] : [[agent, unavailable[agent]]]
               )
             ),

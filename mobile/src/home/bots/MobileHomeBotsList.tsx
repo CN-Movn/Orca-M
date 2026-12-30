@@ -1,6 +1,9 @@
-import { type ComponentProps, Fragment, memo, useCallback, useMemo, useState } from 'react'
-import { Text, View } from 'react-native'
+import { Fragment, memo, useCallback, useMemo, useState } from 'react'
+import type { ComponentProps, Ref } from 'react'
+import { Text, View, type HostInstance } from 'react-native'
 import { arrangeByFolders } from '../../../../src/shared/bots/folders/bot-folder-mirror'
+import { botSearchTextMatcher } from '../../../../src/shared/bots/sidebar/bot-sidebar-search'
+import { MobileBotRowView } from '../../bots/MobileBotRowView'
 import { CountBadge } from '../../components/feedback/CountBadge'
 import { SectionHeader } from '../../components/list/ListGroup'
 import { Presence } from '../../components/motion/AutoHeight'
@@ -10,13 +13,15 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { MobileHomeSectionHeading } from '../MobileHomeSectionHeading'
 import { homeBotFolderSummary, type HomeBotFolder } from './home-bot-folders'
 import type { HomeBotRow } from './home-bot-rows'
-import { botFaceState } from './MobileHomeBotFace'
+import { botFaceState, MobileHomeBotFace } from './MobileHomeBotFace'
 import { MobileHomeBotFolderRow } from './MobileHomeBotFolderRow'
 import { MobileHomeBotListRow, NESTED_INSET, type HomeBotAskLine } from './MobileHomeBotListRow'
 import { BotChildSessionRow } from './BotChildSessionRow'
 import type { BotChildSession } from './bot-child-sessions'
 import { sameNameKeys } from './MobileHomeBotRow'
 import type { HomeBotPlaces } from './home-bot-pins'
+import { needsYouCountLabels, needsYouPreviewRows } from './needs-you-preview'
+import { type ListOrderHold, useHeldListOrder } from '../tabs/use-list-order-hold'
 import type { HomeBotPinHandlers } from './use-home-bot-pins'
 
 type Entry =
@@ -28,6 +33,8 @@ type Entry =
     }
 
 const newestFirst = (a: HomeBotRow, b: HomeBotRow) => b.activityAt - a.activityAt
+const botRowKey = (row: HomeBotRow) => row.key
+const botEntryKey = (entry: Entry) => (entry.kind === 'bot' ? entry.row.key : entry.folder.id)
 
 /**
  * The Bots tab's list, as Sessions: pins, then "Needs you", one line per asking bot saying what it
@@ -57,7 +64,13 @@ export const MobileHomeBotsList = memo(function MobileHomeBotsList(props: {
   collapsedChildren: ReadonlySet<string>
   onToggleChildren: (rowKey: string) => void
   onOpenChild: (row: HomeBotRow, child: BotChildSession) => void
+  holdOrder: ListOrderHold
   onOpen: (row: HomeBotRow, paneKey?: string) => void
+  onViewAllNeedsYou?: () => void
+  needsYouCovered?: boolean
+  viewAllRef?: Ref<HostInstance>
+  needsYouHeadingRef?: Ref<HostInstance>
+  allBotsHeadingRef?: Ref<HostInstance>
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
@@ -139,17 +152,22 @@ export const MobileHomeBotsList = memo(function MobileHomeBotsList(props: {
   }, [listedRows, folders, asks, titles, places])
   const named = useMemo(() => {
     const keys = sameNameKeys(narrowed ? rows : listedRows)
-    const words = props.query.trim().toLowerCase()
-    if (narrowed && words) {
+    if (narrowed) {
+      const found = botSearchTextMatcher(props.query, new Map())
       // A row its computer's name found says which computer that is.
       for (const { key, title, hostLabel } of rows) {
-        if (!title.toLowerCase().includes(words) && hostLabel.toLowerCase().includes(words)) {
+        if (!found(title) && found(hostLabel)) {
           keys.add(key)
         }
       }
     }
     return keys
   }, [narrowed, rows, listedRows, props.query])
+  // Hold within each section so a new ask appears even when its folder is collapsed.
+  const { holdOrder } = props
+  const heldNarrowedRows = useHeldListOrder(rows, botRowKey, narrowed ? holdOrder : null)
+  const asking = useHeldListOrder(arranged.asking, botRowKey, narrowed ? null : holdOrder)
+  const entries = useHeldListOrder(arranged.entries, botEntryKey, narrowed ? null : holdOrder)
   const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(() => new Map())
   const setFolded = useCallback((id: string, folded: boolean) => {
     setFolds((prev) => new Map(prev).set(id, folded))
@@ -207,9 +225,9 @@ export const MobileHomeBotsList = memo(function MobileHomeBotsList(props: {
     )
   }
   if (narrowed) {
-    return rows.map((row) => botRow(row))
+    return heldNarrowedRows.map((row) => botRow(row))
   }
-  const { asking, pinned, pinnedAsks, entries } = arranged
+  const { pinned, pinnedAsks } = arranged
   const shownPins = pinsFolded ? [] : pinned
   const askCount = props.askCount - pinnedAsks
   const fresh = (row: HomeBotRow) => row.unread && botFaceState(row, props.askingBotIds) !== 'ask'
@@ -219,25 +237,43 @@ export const MobileHomeBotsList = memo(function MobileHomeBotsList(props: {
   const elsewhereLine = (names: readonly string[]) =>
     t('home.bots.listedElsewhere', 'Listed separately: {{names}}', { names: names.join(', ') })
   const pinnedTitle = t('worktree.workspaceListSections.pinned', 'Pinned')
+  const needsYouPreview = needsYouPreviewRows(asking)
+  const canViewAll = needsYouPreview.hasMore && props.onViewAllNeedsYou !== undefined
+  const needsYouCopy = needsYouCountLabels(askCount, asking.length, t)
   const needsYou = (
     <>
       {asking.length > 0 ? (
         <>
           <MobileHomeSectionHeading
             prominent
-            title={t('agents.sections.needsYou', 'Needs you')}
-            badge={{
-              count: askCount,
-              label:
-                askCount === 1
-                  ? t('agents.sections.needYouCount_one', '{{count}} needs you', { count: 1 })
-                  : t('agents.sections.needYouCount_other', '{{count}} need you', {
-                      count: askCount
-                    })
-            }}
+            title={needsYouCopy.title}
+            badge={{ count: askCount, label: needsYouCopy.summary }}
+            badgeInline={canViewAll}
+            aside={canViewAll ? t('home.bots.viewAll', 'View all') : undefined}
+            onAsidePress={canViewAll ? props.onViewAllNeedsYou : undefined}
+            asideAccessibilityLabel={
+              canViewAll
+                ? t(
+                    'home.bots.viewAllNeedsYou',
+                    'View all {{title}}, {{asks}}, {{bots}}',
+                    needsYouCopy
+                  )
+                : undefined
+            }
+            asideRef={props.viewAllRef}
+            headingRef={props.needsYouHeadingRef}
             first={!props.underInvites && pinned.length === 0}
           />
-          {asking.map((row) => botRow(row))}
+          {props.needsYouCovered ? (
+            <CoveredNeedsYouPreview
+              rows={needsYouPreview.visible}
+              asks={asks}
+              askingBotIds={props.askingBotIds}
+              named={named}
+            />
+          ) : (
+            needsYouPreview.visible.map(botRow)
+          )}
         </>
       ) : null}
       {(asking.length + pinned.length > 0 || props.underInvites) && entries.length > 0 ? (
@@ -245,6 +281,7 @@ export const MobileHomeBotsList = memo(function MobileHomeBotsList(props: {
         <MobileHomeSectionHeading
           prominent
           title={t('home.bots.allBots', 'All bots')}
+          headingRef={props.allBotsHeadingRef}
           first={false}
         />
       ) : null}
@@ -311,6 +348,7 @@ export const MobileHomeBotsList = memo(function MobileHomeBotsList(props: {
             />
             <FolderMembers
               items={items}
+              holdOrder={holdOrder}
               onPin={onPin}
               onOpen={props.onOpen}
               childrenByRowKey={props.childrenByRowKey}
@@ -334,8 +372,13 @@ export const MobileHomeBotsList = memo(function MobileHomeBotsList(props: {
 })
 
 type RowProps = ComponentProps<typeof MobileHomeBotListRow>
+type FolderMemberItem = Pick<RowProps, 'row' | 'state' | 'nameComputer'>
+const EMPTY_FOLDER_ITEMS: readonly FolderMemberItem[] = []
+const folderMemberKey = (item: FolderMemberItem) => item.row.key
+
 type FolderMembersProps = {
-  items: readonly Pick<RowProps, 'row' | 'state' | 'nameComputer'>[] | null
+  items: readonly FolderMemberItem[] | null
+  holdOrder: ListOrderHold
   onPin: HomeBotPinHandlers
   onOpen: RowProps['onOpen']
   childrenByRowKey: ReadonlyMap<string, readonly BotChildSession[]>
@@ -347,6 +390,7 @@ type FolderMembersProps = {
 // Home keeps unchanged rows by reference. Leave deep comparisons to the individual rows.
 function sameFolderMembers(a: FolderMembersProps, b: FolderMembersProps): boolean {
   if (
+    a.holdOrder !== b.holdOrder ||
     a.onOpen !== b.onOpen ||
     a.onPin !== b.onPin ||
     a.childrenByRowKey !== b.childrenByRowKey ||
@@ -375,6 +419,7 @@ function sameFolderMembers(a: FolderMembersProps, b: FolderMembersProps): boolea
 
 function FolderMembersComponent({
   items,
+  holdOrder,
   onPin,
   onOpen,
   childrenByRowKey,
@@ -382,9 +427,15 @@ function FolderMembersComponent({
   onToggleChildren,
   onOpenChild
 }: FolderMembersProps) {
+  const heldItems = useHeldListOrder(
+    items ?? EMPTY_FOLDER_ITEMS,
+    folderMemberKey,
+    items ? holdOrder : null
+  )
+  const visible = items === null ? null : heldItems
   return (
     <Presence>
-      {items?.map(({ row, state, nameComputer }, at) => {
+      {visible?.map(({ row, state, nameComputer }, at) => {
         const children = childrenByRowKey.get(row.key) ?? []
         const expanded = children.length > 0 && !collapsedChildren.has(row.key)
         return (
@@ -393,7 +444,7 @@ function FolderMembersComponent({
               row={row}
               state={state}
               nameComputer={nameComputer}
-              nested={at === items.length - 1 ? 'last' : 'middle'}
+              nested={at === visible.length - 1 ? 'last' : 'middle'}
               {...(children.length > 0
                 ? {
                     childCount: children.length,
@@ -422,6 +473,40 @@ function FolderMembersComponent({
 }
 
 const FolderMembers = memo(FolderMembersComponent, sameFolderMembers)
+
+const NOOP = () => {}
+
+function CoveredNeedsYouPreview(props: {
+  rows: readonly HomeBotRow[]
+  asks: ReadonlyMap<string, HomeBotAskLine>
+  askingBotIds: ReadonlySet<string>
+  named: ReadonlySet<string>
+}) {
+  return props.rows.map((row) => {
+    const ask = props.asks.get(row.key)
+    const state = botFaceState(row, props.askingBotIds)
+    const said = ask?.text ?? row.preview
+    const line =
+      (props.named.has(row.key) || row.offline) && row.kind !== 'shared'
+        ? [row.hostLabel, said].filter(Boolean).join(' · ')
+        : said
+    return (
+      <MobileBotRowView
+        key={row.key}
+        avatar={<MobileHomeBotFace row={row} state={state} size="row" />}
+        title={row.title}
+        unread={row.unread}
+        strong={state === 'ask' || state === 'new'}
+        preview={line}
+        more={ask && ask.more > 0 ? `+${ask.more}` : null}
+        age={ask?.age ?? row.age}
+        dimmed={state === 'asleep'}
+        disabled
+        onPress={NOOP}
+      />
+    )
+  })
+}
 
 const stylesSheet = themedStyleSheet((colors) => ({
   unread: { width: 9, height: 9, borderRadius: radii.pill, backgroundColor: colors.agentDone },

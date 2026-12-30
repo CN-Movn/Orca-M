@@ -76,6 +76,11 @@ export function isOrcamInstallableAgent(id: string): id is OrcamInstallableAgent
   return (ORCAM_INSTALLABLE_AGENT_IDS as readonly string[]).includes(id)
 }
 
+/** Usage/account provider ids limited to the three agents Orca-M ships. */
+export function isOrcamAllowedProvider(provider: string): boolean {
+  return provider === 'codex' || provider === 'opencode' || provider === 'antigravity'
+}
+
 /**
  * Merges orcad's installed/default/update state with the thin PRoot installer catalog.
  * Installed agents always come from orcad; local host only adds in-flight install state.

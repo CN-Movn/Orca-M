@@ -15,10 +15,11 @@ export function getHostListActionSheetActions(args: {
   onDisconnect: (hostId: string) => void
   onDiagnostics: (hostId: string) => void
   onEdit: (hostId: string) => void
-  onRemove: (host: HostProfile) => void
+  /** None for a computer that is on the account. */
+  onRemove: ((host: HostProfile) => void) | undefined
   t: Translate
 }): ActionSheetAction[] {
-  const { host, t } = args
+  const { host, onRemove, t } = args
   if (!host) {
     return []
   }
@@ -36,6 +37,8 @@ export function getHostListActionSheetActions(args: {
           ? t('hostScreen.hostListActionSheetActions.reconnect', 'Reconnect')
           : t('hostScreen.hostListActionSheetActions.connect', 'Connect'),
       icon: RefreshCw,
+      // One from the sign-in may have to be paired anew, on a page of its own.
+      closeBeforePress: host.openedBy !== undefined,
       onPress: () => {
         args.onDismiss()
         args.onReconnect(host.id)
@@ -62,15 +65,17 @@ export function getHostListActionSheetActions(args: {
             args.onDismiss()
             args.onEdit(host.id)
           }, t),
-          {
-            id: 'remove',
-            label: t('common.remove', 'Remove'),
-            destructive: true as const,
-            closeBeforePress: true,
-            onPress: () => {
-              args.onRemove(host)
-            }
-          }
+          ...(onRemove
+            ? [
+                {
+                  id: 'remove',
+                  label: t('common.remove', 'Remove'),
+                  destructive: true,
+                  closeBeforePress: true,
+                  onPress: () => onRemove(host)
+                }
+              ]
+            : [])
         ])
   ]
 }

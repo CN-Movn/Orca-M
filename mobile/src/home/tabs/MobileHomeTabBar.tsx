@@ -190,12 +190,16 @@ function TabBadge({ signal }: { signal: NotificationDotSignal }) {
       })
     )
   }, [progress, shown])
-  const style = useAnimatedStyle(() => ({
-    opacity: progress.get(),
-    transform: [
-      { scale: reduceMotion ? 1 : BADGE_FROM_SCALE + (1 - BADGE_FROM_SCALE) * progress.get() }
-    ]
-  }))
+  // The page has no worklets transform, so it follows only the inputs named here.
+  const style = useAnimatedStyle(
+    () => ({
+      opacity: progress.get(),
+      transform: [
+        { scale: reduceMotion ? 1 : BADGE_FROM_SCALE + (1 - BADGE_FROM_SCALE) * progress.get() }
+      ]
+    }),
+    [progress, reduceMotion]
+  )
   return (
     <Animated.View style={[styles.badgeAnchor, style]} pointerEvents="none">
       <NotificationDot signal={shown ? signal : lastSignal} ringColor={colors.bgBase} />

@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { LucideIcon } from 'lucide-react-native'
 import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
 import { MobilePendingButton } from '../controls/MobilePendingButton'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -13,7 +14,11 @@ type SheetPrimaryButtonProps = {
   /** Merge keeps desktop's merge green for the one action that lands a pull request. */
   tone?: 'default' | 'merge'
   size?: 'default' | 'compact'
-  icon?: ComponentType<{ size?: number; color?: string; strokeWidth?: number }>
+  /** Shares a row with a control attached at its end, so that side is square. */
+  attachedEnd?: boolean
+  icon?:
+    | LucideIcon
+    | ComponentType<{ size?: number; color?: string; strokeWidth?: number }>
   accessibilityLabel?: string
   accessibilityHint?: string
 }

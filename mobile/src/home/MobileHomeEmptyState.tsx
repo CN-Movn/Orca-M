@@ -2,6 +2,10 @@ import { Clipboard, Laptop, ScanQrCode } from 'lucide-react-native'
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { usePhoneAccountOn } from '../account/phone-account'
+import { phoneComputers } from '../account/computers/phone-computers'
+import { usePhoneComputersState } from '../account/computers/use-account-computers'
+import { AccountUnreachable } from '../account/screens/AccountUnreachable'
+import { MobileStateView } from '../components/feedback/MobileStateView'
 import { AccountNoComputer } from '../account/screens/AccountNoComputer'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
 import { SheetSecondaryButton } from '../components/sheets/SheetSecondaryButton'
@@ -26,6 +30,7 @@ export function MobileHomeEmptyState(props: {
   const t = useMobileTranslation()
   const [pasting, setPasting] = useState(false)
   const account = usePhoneAccountOn()?.account
+  const { list, problem } = usePhoneComputersState()
   const wide = props.isWideLayout && {
     maxWidth: props.contentMaxWidth,
     width: '100%' as const,
@@ -47,7 +52,19 @@ export function MobileHomeEmptyState(props: {
     )
   }
   if (account && props.hostsRead) {
-    return <AccountNoComputer email={account.email} onScanCode={props.onScanCode} />
+    if (!list && !problem) {
+      return <MobileStateView loading title={t('common.loading', 'Loading…')} />
+    }
+    if (problem === 'unreachable' && !list?.complete) {
+      return <AccountUnreachable onRetry={() => void phoneComputers.refresh()} />
+    }
+    return (
+      <AccountNoComputer
+        email={account.email}
+        unreachable={problem === 'unreachable'}
+        onScanCode={props.onScanCode}
+      />
+    )
   }
   return (
     <>
