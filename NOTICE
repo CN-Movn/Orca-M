@@ -8,7 +8,8 @@ Copyright (c) 2026 Lovecast Inc.
 Dual-layer licensing:
 
 - Orca-M original material and modifications are licensed under the
-  MIT + NO CLAUDE License (MITNC-1.0). See LICENSE.
+  MIT + No Capture License (MITNC-1.1), SPDX: LicenseRef-MITNC-1.1.
+  See LICENSE.
 - Original code and documentation inherited from stablyai/orca remain
   licensed under the MIT License. The complete upstream MIT license text
   is preserved in LICENSE-UPSTREAM-MIT.

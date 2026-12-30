@@ -52,4 +52,4 @@ sha256sum -c Orca-M-v0.1.0-arm64-v8a.apk.sha256
 
 ## 许可
 
-Orca-M 原创及修改部分采用 [MITNC-1.0](../LICENSE)；上游 stablyai/orca 原始代码继续遵循 [MIT 许可证](../LICENSE-UPSTREAM-MIT)（`Copyright (c) 2026 Lovecast Inc.`）。第三方组件保留各自许可，详见 [NOTICE](../NOTICE)。
+Orca-M 原创及修改部分采用 [MITNC-1.1](../LICENSE)（MIT + No Capture License，SPDX：`LicenseRef-MITNC-1.1`）；上游 stablyai/orca 原始代码继续遵循 [MIT 许可证](../LICENSE-UPSTREAM-MIT)（`Copyright (c) 2026 Lovecast Inc.`）。第三方组件保留各自许可，详见 [NOTICE](../NOTICE)。

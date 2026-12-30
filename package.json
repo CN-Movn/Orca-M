@@ -3,7 +3,7 @@
   "version": "1.4.214",
   "description": "Next-gen IDE for parallel agentic development",
   "homepage": "https://github.com/stablyai/orca",
-  "license": "MITNC-1.0",
+  "license": "LicenseRef-MITNC-1.1",
   "author": "stablyai",
   "repository": {
     "type": "git",
