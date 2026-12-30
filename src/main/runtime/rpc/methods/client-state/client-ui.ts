@@ -153,11 +153,19 @@ export const CLIENT_UI_METHODS = [
     params: SettingsUpdate,
     handler: async (params, context) => {
       const { runtime, clientKind, caller, plugin } = context
+      const callerScopeKind: string | undefined = context.callerScope?.kind
+      // Only the local Android owner app may change these from the phone; a paired desktop's phone or a relay stays refused.
+      const isLocalMobileOwner =
+        process.env.ORCA_LOCAL_MOBILE_OWNER === '1' &&
+        context.clientKind === 'mobile' &&
+        isPersonCaller(context) &&
+        callerScopeKind !== 'relayed-browser'
       // A person at a paired desktop app: never the orca CLI (this host's or a pairing's), a phone or a browser.
       if (
         (PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS.some((key) => params[key] !== undefined) ||
           params.chatNaming !== undefined) &&
-        !isPairedDesktopPerson(context)
+        !isPairedDesktopPerson(context) &&
+        !isLocalMobileOwner
       ) {
         throw new InvalidArgumentError('Change this setting from the Orca desktop app.')
       }

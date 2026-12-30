@@ -17,7 +17,7 @@ import { hexToRgb } from '../../../../src/shared/color/rgba-contrast'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useWindowBottomKeyboardHeight } from '../../platform/keyboard/use-window-bottom-keyboard-height'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
-import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
+import { feedback, layout, radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { BOTTOM_DRAWER_EASING } from '../bottom-drawer/bottom-drawer-constants'
@@ -153,7 +153,12 @@ export function BottomSearchBar({
       style={[
         styles.bar,
         inSheet
-          ? styles.barInSheet
+          ? [
+              styles.barInSheet,
+              keyboardUp
+                ? { paddingBottom: spacing.sm }
+                : { paddingBottom: Math.max(bottomInset, insets.bottom, spacing.md) }
+            ]
           : keyboardUp
             ? { bottom: keyboardHeight, paddingBottom: spacing.sm }
             : { paddingBottom: Math.max(bottomInset, spacing.lg) }
@@ -333,7 +338,7 @@ const stylesSheet = themedStyleSheet((colors, scheme) => ({
     flex: 1,
     marginTop: -1
   },
-  barInSheet: { paddingHorizontal: 0, paddingBottom: 0 },
+  barInSheet: { paddingHorizontal: layout.groupInset },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

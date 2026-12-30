@@ -1,3 +1,4 @@
+import { Linking, Platform } from 'react-native'
 import { isLocalOnlyMode } from '../src/orcam/local-mode-config'
 import { SettingsScreen, SettingsSection } from '../src/settings/settings-screen-frame'
 import { ListRow } from '../src/components/list/ListGroup'
@@ -18,6 +19,18 @@ export default function NativeTroubleshootRoute() {
   if (!isLocalOnlyMode()) {
     return <RemoteDiagnostics />
   }
+  const openSettings = () => {
+    void Linking.openSettings().catch(() => undefined)
+  }
+  const openBatterySettings = () => {
+    if (Platform.OS === 'android') {
+      void Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS')
+        .catch(() => Linking.openSettings())
+        .catch(() => undefined)
+      return
+    }
+    openSettings()
+  }
   return (
     <SettingsScreen
       title={t('settings.notificationDisplayTest.troubleshooting', 'Troubleshooting')}
@@ -30,6 +43,8 @@ export default function NativeTroubleshootRoute() {
             'orcam.permissionHelp',
             'Allow notifications for Orca-M in Android settings.'
           )}
+          navigates
+          onPress={openSettings}
         />
         <ListRow
           title={t('orcam.battery', 'Background activity')}
@@ -37,10 +52,14 @@ export default function NativeTroubleshootRoute() {
             'orcam.batteryHelp',
             'Allow background battery use so the local engine can keep running.'
           )}
+          navigates
+          onPress={openBatterySettings}
         />
         <ListRow
           title={t('orcam.storage', 'Storage')}
           subtitle={t('orcam.storageHelp', 'Check that Orca-M can access the project folder.')}
+          navigates
+          onPress={openSettings}
         />
         <ListRow
           title={t('orcam.runtime.engine', 'Local engine')}

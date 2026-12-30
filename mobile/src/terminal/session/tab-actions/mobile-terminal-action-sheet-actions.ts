@@ -1,6 +1,7 @@
 import { Eraser, Monitor, Pencil, Smartphone } from 'lucide-react-native'
 import type { ActionSheetAction } from '../../../components/sheets/ActionSheetModal'
 import type { Translate } from '../../../i18n/mobile-i18n'
+import { isLocalOnlyMode } from '../../../orcam/local-mode-config'
 import type { MobileNativeChatTab } from '../../../session/native-chat/conversation/mobile-native-chat-eligibility'
 import { getMobileNativeChatToggleActions } from '../../../session/native-chat/conversation/mobile-native-chat-toggle-action'
 
@@ -38,16 +39,20 @@ export function getMobileTerminalActionSheetActions<
       t
     }),
     ...args.chatContinuationActions,
-    {
-      id: 'toggleDisplayMode',
-      label: phoneMode
-        ? t('session.terminalActionSheetActions.switchToDesktop', 'Switch to desktop')
-        : t('session.terminalActionSheetActions.switchToPhone', 'Switch to phone'),
-      icon: phoneMode ? Monitor : Smartphone,
-      onPress: () => {
-        args.onToggleDisplayMode(target.handle)
-      }
-    },
+    ...(isLocalOnlyMode()
+      ? []
+      : [
+          {
+            id: 'toggleDisplayMode',
+            label: phoneMode
+              ? t('session.terminalActionSheetActions.switchToDesktop', 'Switch to desktop')
+              : t('session.terminalActionSheetActions.switchToPhone', 'Switch to phone'),
+            icon: phoneMode ? Monitor : Smartphone,
+            onPress: () => {
+              args.onToggleDisplayMode(target.handle)
+            }
+          }
+        ]),
     {
       id: 'rename',
       label: t('session.terminalActionSheetActions.rename', 'Rename'),

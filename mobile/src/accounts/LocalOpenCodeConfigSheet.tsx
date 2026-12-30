@@ -209,6 +209,13 @@ export function LocalOpenCodeConfigSheet(props: {
       }}
       dragContentToDismiss={!draft && !saving}
       dismissible={!saving}
+      onBackPress={() => {
+        if (draft && !saving) {
+          resetDraft()
+          return true
+        }
+        return false
+      }}
     >
       {draft ? (
         <>

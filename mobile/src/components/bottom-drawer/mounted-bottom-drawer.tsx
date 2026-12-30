@@ -67,6 +67,8 @@ export type MountedBottomDrawerProps = {
   dimsBackground?: boolean
   /** Docked edge to edge under the content, at the sheet's bottom; it pads the safe area itself. */
   footer?: ReactNode
+  /** Handles Back inside a pushed subpage before the drawer closes; true keeps the sheet open. */
+  onBackPress?: () => boolean
 }
 
 export function MountedBottomDrawer({
@@ -83,7 +85,8 @@ export function MountedBottomDrawer({
   zIndex = 1000,
   scrollResetKey = null,
   dimsBackground = true,
-  footer
+  footer,
+  onBackPress
 }: MountedBottomDrawerProps) {
   const styles = useThemedStyles(bottomDrawerStylesSheet)
   const t = useMobileTranslation()
@@ -207,16 +210,17 @@ export function MountedBottomDrawer({
     hideDrawer(motion, onClose)
   }, [dismissible, onClose, dismissal, motion, visible])
 
+  const requestBack = useCallback(() => {
+    if (visible && interactive && onBackPress?.()) {
+      return true
+    }
+    dismiss()
+    return true
+  }, [dismiss, interactive, onBackPress, visible])
+
   // Top interactive sheet claims native/shell Back so Android closes drawer rather than screen; pinned-under sheet never owns key.
-  useBackClaim(
-    visible && interactive
-      ? () => {
-          dismiss()
-          return true
-        }
-      : null
-  )
-  useBottomDrawerModalHostBackClaim(visible && interactive ? dismiss : null)
+  useBackClaim(visible && interactive ? requestBack : null)
+  useBottomDrawerModalHostBackClaim(visible && interactive ? requestBack : null)
 
   const { scrollHandler, scrollGesture, handlePanGesture, contentPanGesture } = useBottomDrawerDrag(
     {
@@ -392,7 +396,15 @@ export function MountedBottomDrawer({
   }
 
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={dismiss}>
+    <Modal
+      visible
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={() => {
+        requestBack()
+      }}
+    >
       {overlay}
     </Modal>
   )

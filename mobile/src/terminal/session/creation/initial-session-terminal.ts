@@ -1,3 +1,5 @@
+import { isLocalOnlyMode } from '../../../orcam/local-mode-config'
+
 export type InitialSessionTerminalAutoCreateInput = {
   newlyCreatedWorkspace: boolean
   connected: boolean
@@ -11,8 +13,12 @@ export type InitialSessionTerminalAutoCreateInput = {
 
 // Only an always-empty newly created workspace auto-creates: once tabs existed, later emptiness may be an intentional close and must not resurrect a terminal.
 export function shouldAutoCreateInitialSessionTerminal(
-  input: InitialSessionTerminalAutoCreateInput
+  input: InitialSessionTerminalAutoCreateInput,
+  options?: { localOnly?: boolean }
 ): boolean {
+  if (options?.localOnly ?? isLocalOnlyMode()) {
+    return false
+  }
   if (!input.newlyCreatedWorkspace || !input.connected || !input.tabsLoaded) {
     return false
   }

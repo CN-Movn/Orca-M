@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router'
 import { ListRow } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { SettingsAppUpdateSection } from '../settings/settings-app-update-section'
 import { SettingsScreen, SettingsSection } from '../settings/settings-screen-frame'
 import { LocalRuntimeCard } from './LocalRuntimeCard'
 
@@ -14,7 +13,6 @@ export function OrcamEngineSettingsScreen() {
       onBack={() => router.back()}
     >
       <LocalRuntimeCard first onOpenAgents={() => router.push('/orcam-agents')} />
-      <SettingsAppUpdateSection />
       <SettingsSection title={t('orcam.engine.links', 'More')}>
         <ListRow
           title={t('orcam.engine.hostSettings', 'Local connection and diagnostics')}
@@ -22,7 +20,11 @@ export function OrcamEngineSettingsScreen() {
           onPress={() => router.push('/host-settings')}
         />
         <ListRow
-          title={t('orcam.engine.about', 'About Orca-M')}
+          title={t('orcam.engine.about', 'About and updates')}
+          subtitle={t(
+            'orcam.engine.aboutHint',
+            'Version, GitHub Release updates and project homepage'
+          )}
           navigates
           onPress={() => router.push('/about')}
         />

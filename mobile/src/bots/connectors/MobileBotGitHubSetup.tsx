@@ -29,6 +29,8 @@ import type { ConnectorPage } from './connector-pages'
 import type { PhoneGitHubView } from './use-phone-connector-account'
 import { usePhoneConnectTrip, useSignInOnOpen } from './use-phone-connect-trip'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { useRouter } from 'expo-router'
+import { OrcaCloudSignInButton } from './OrcaCloudSignInButton'
 
 /** The repositories as one line, as the desktop's gitHubInstallationLabel. */
 function gitHubRepositoriesLine(
@@ -59,6 +61,7 @@ export function MobileBotGitHubSetup(props: {
 }) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
+  const router = useRouter()
   const { bot, github, hostName } = props
   const [saving, setSaving] = useState(false)
   const [opened, setOpened] = useState(false)
@@ -149,6 +152,7 @@ export function MobileBotGitHubSetup(props: {
         )
       case 'failed': {
         const code = github.view.status === 'failed' ? github.view.error : ''
+        const signedOut = code === 'signed_out'
         return (
           <MobileStateView
             iconElement={mark}
@@ -156,10 +160,23 @@ export function MobileBotGitHubSetup(props: {
             action={
               code === BOT_GITHUB_OFF || !props.online
                 ? null
-                : {
+                : signedOut
+                  ? {
+                      label: t('orcam.account.signIn', 'Sign in to Orca Cloud'),
+                      onPress: () => router.push('/orcam-account')
+                    }
+                  : {
+                      label: t('bots.github.setup.retry', 'Try again'),
+                      onPress: () => void github.refresh()
+                    }
+            }
+            secondaryAction={
+              signedOut && props.online
+                ? {
                     label: t('bots.github.setup.retry', 'Try again'),
                     onPress: () => void github.refresh()
                   }
+                : null
             }
           />
         )
@@ -206,6 +223,7 @@ export function MobileBotGitHubSetup(props: {
               />
             </SettingsSection>
             {failed ? <SettingsNote error>{error(failed)}</SettingsNote> : null}
+            {failed === 'signed_out' ? <OrcaCloudSignInButton /> : null}
           </>
         )
       }

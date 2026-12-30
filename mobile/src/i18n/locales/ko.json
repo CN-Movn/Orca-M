@@ -217,7 +217,6 @@
     "mobileOnboarding": {
       "notificationSettingsFailed": "알림 설정을 업데이트하지 못했습니다. 다시 시도하세요.",
       "progress": "온보딩 진행 상황",
-      "saveChoiceFailed": "선택 사항을 저장하지 못했습니다. 다시 시도하세요.",
       "stepProgress": "{{total}}단계 중 {{step}}단계"
     },
     "notifications": {
@@ -3388,7 +3387,6 @@
       "artifactsNeedsComputer": "아티팩트를 지원하는 컴퓨터를 연결하면 볼 수 있습니다",
       "hostsChanged": "연결된 컴퓨터가 변경되었습니다. 다시 시도하세요.",
       "inMore": "‘더 보기’에 표시",
-      "reorderExplainer": "드래그하여 순서를 변경하세요. 상위 3개가 탭 바에 표시됩니다.",
       "saveFailed": "탭 순서를 저장하지 못했습니다. 이전 순서로 되돌렸습니다.",
       "resetOrder": "초기화"
     },
@@ -3785,15 +3783,10 @@
     },
     "onboardingPage": {
       "enableNotifications": "알림 켜기",
-      "keepTerminal": "터미널 유지",
       "notNow": "나중에",
       "notificationsTitle": "에이전트의 요청을 놓치지 마세요",
-      "openInTerminal": "터미널에서 세션 열기",
-      "sessionViewTitle": "세션을 어떻게 열까요?",
       "skipNotifications": "지금은 알림 설정 건너뛰기",
-      "sessionViewLine": "설정 → 채팅에서 언제든지 변경할 수 있습니다.",
-      "notificationsLine": "컴퓨터가 유휴 상태일 때 에이전트가 작업을 마치거나 확인이 필요하면 Orca-M 푸시 서비스가 이 휴대폰에 알려 줍니다.",
-      "useChatUi": "채팅 사용"
+      "notificationsLine": "컴퓨터가 유휴 상태일 때 에이전트가 작업을 마치거나 확인이 필요하면 Orca-M 푸시 서비스가 이 휴대폰에 알려 줍니다."
     }
   },
   "pullRequest": {
@@ -5220,11 +5213,9 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "링크를 열지 못했습니다. 다시 시도하세요.",
-      "socialProfile": "Orca X 프로필",
       "sourceCode": "Orca 소스 코드",
       "tagline": "100배의 성과를 내는 개발자를 위한 오픈 소스 에이전트 IDE",
-      "title": "정보",
-      "website": "Orca 웹사이트"
+      "title": "정보"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "확인 실패",
@@ -5245,23 +5236,19 @@
     "appearance": {
       "language": {
         "heading": "언어",
-        "footer": "권한 요청은 기기 언어로 표시됩니다.",
         "systemWithCurrent": "시스템 ({{language}})"
       },
       "usage": {
         "used": "사용한 양",
         "remaining": "남은 양",
-        "heading": "사용량 백분율",
-        "description": "홈과 계정의 사용량 막대에 각 한도의 사용량 또는 남은 양이 표시됩니다. 이 설정은 이 휴대폰에 저장됩니다."
+        "heading": "사용량 백분율"
       },
       "files": {
         "compactFolders": "폴더 압축 표시",
-        "heading": "파일",
-        "compactFoldersDescription": "중첩된 폴더를 src/main/kotlin처럼 한 줄로 표시합니다."
+        "heading": "파일"
       },
       "theme": {
         "dark": "다크",
-        "description": "시스템을 선택하면 이 기기의 라이트 또는 다크 모드 설정을 따릅니다.",
         "heading": "테마",
         "light": "라이트",
         "system": "시스템"
@@ -10227,8 +10214,6 @@
       "agent": "에이전트",
       "computer": "컴퓨터",
       "computerMessage": "봇이 실행되는 위치입니다.",
-      "agentOn": "{{host}}에서 실행됩니다.",
-      "noAgent": "없음",
       "noChatAgents": "{{host}}에서 사용할 수 있는 채팅 에이전트가 없습니다.",
       "botsOffOn": "{{host}}에서 봇이 꺼져 있음",
       "updateDesktopFirst": "먼저 {{host}}의 Orca를 업데이트하세요",

@@ -39,6 +39,8 @@ type Props = {
   scrollResetKey?: string | null
   /** Docked edge to edge under the content, at the sheet's bottom; it pads the safe area itself. */
   footer?: ReactNode
+  /** Handles Back inside a pushed subpage before the drawer closes; true keeps the sheet open. */
+  onBackPress?: () => boolean
 }
 
 const SHOWN = 'shown'

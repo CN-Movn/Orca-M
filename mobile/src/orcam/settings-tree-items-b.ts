@@ -35,6 +35,17 @@ export const ORCAM_SETTINGS_ITEMS_B: readonly OrcamSettingsItem[] = [
     route: '/orcam-settings/projects'
   },
   {
+    id: 'account',
+    group: 'apps',
+    icon: 'accounts',
+    titleZh: 'Orca Cloud 账户',
+    titleEn: 'Orca Cloud Account',
+    descriptionZh: '登录 Orca Cloud，连接 GitHub / Linear / Slack 与 Webhooks',
+    descriptionEn: 'Sign in to Orca Cloud to connect GitHub, Linear, Slack and Webhooks',
+    keywords: ['account', 'orca cloud', 'login', '账户', '登录', '云', 'connectors'],
+    route: '/orcam-account'
+  },
+  {
     id: 'integrations',
     group: 'apps',
     icon: 'integrations',

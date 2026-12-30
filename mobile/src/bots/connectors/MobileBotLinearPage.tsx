@@ -28,6 +28,7 @@ import { slackCall } from './bot-slack-operations'
 import { ConnectorDefaultBotPage, useConnectorPeople } from './MobileConnectorAccountParts'
 import { connectorAccountErrorMessage, linearWorkspaceLabel } from './mobile-connector-account-copy'
 import type { PhoneLinearView } from './use-phone-connector-account'
+import { OrcaCloudSignInButton } from './OrcaCloudSignInButton'
 
 export function MobileBotLinearPage(props: {
   client: RpcClient | null
@@ -236,6 +237,9 @@ export function MobileBotLinearPage(props: {
         <SettingsNote error>
           {connectorAccountErrorMessage('linear', linear.view.error, hostName, t)}
         </SettingsNote>
+      ) : null}
+      {linear.view.status === 'failed' && linear.view.error === 'signed_out' ? (
+        <OrcaCloudSignInButton />
       ) : null}
       {linked ? (
         <SettingsSection title={t('bots.connect.account', 'Account')}>

@@ -12,6 +12,7 @@ export type OrcamSettingsItemId =
   | 'workspace'
   | 'git'
   | 'projects'
+  | 'account'
   | 'integrations'
   | 'browser'
   | 'notifications'

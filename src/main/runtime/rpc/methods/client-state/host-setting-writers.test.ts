@@ -35,6 +35,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await closeTestStores()
+  vi.unstubAllEnvs()
   rmSync(directory, { recursive: true, force: true })
 })
 
@@ -129,6 +130,54 @@ it('lets only a person at a paired desktop app change the settings that limit ag
     })
   }
   expect(persisted()).toEqual(after)
+})
+
+it('lets only the local mobile owner through ORCA_LOCAL_MOBILE_OWNER, never a relayed browser', async () => {
+  const dataFile = join(directory, 'state.json')
+  const store = createSqliteTestStore(Store, { dataFile })
+  store.updateSettings({ artifactSharingEnabled: false })
+  const runtime = new OrcaRuntimeService(store)
+  runtime.parts.commands.artifacts.setService(
+    new ArtifactCloudService(directory, () => store.getSettings().artifactSharingEnabled === true)
+  )
+  runtime.setSkillCloudService(new SkillCloudService(directory))
+  const update = (options: RpcDispatchStreamingOptions, params: unknown) =>
+    new RpcDispatcher({ runtime, methods: CLIENT_UI_METHODS }).dispatch(
+      { id: 'settings', authToken: 'test', method: 'settings.update', params },
+      options
+    )
+  const phone = {
+    callerScope: { kind: 'mobile' },
+    pairedDeviceId: 'phone-1',
+    clientKind: 'mobile'
+  } satisfies RpcDispatchStreamingOptions
+
+  vi.stubEnv('ORCA_LOCAL_MOBILE_OWNER', '')
+  await expect(update(phone, { nestedWorkerMaxDepth: 1 })).resolves.toMatchObject({
+    ok: false,
+    error: { code: 'invalid_argument' }
+  })
+
+  vi.stubEnv('ORCA_LOCAL_MOBILE_OWNER', '1')
+  for (const [key, value] of Object.entries(after)) {
+    await expect(
+      update(phone, { [key]: value }),
+      `local owner writing ${key}`
+    ).resolves.toMatchObject({
+      ok: true,
+      result: { settings: { [key]: value, hostSettingWrites: expect.arrayContaining([key]) } }
+    })
+  }
+  expect(store.getSettings()).toMatchObject(after)
+
+  const relayedBrowser = {
+    callerScope: { kind: 'relayed-browser' } as never,
+    pairedDeviceId: 'browser-1',
+    clientKind: 'mobile'
+  } satisfies RpcDispatchStreamingOptions
+  await expect(
+    update(relayedBrowser, { orchestrationCoordinatorApprovalsEnabled: false })
+  ).resolves.toMatchObject({ ok: false, error: { code: 'invalid_argument' } })
 })
 
 it('blocks mobile, plugin, and agent RPC callers from writing pausedAccounts while allowing desktop', async () => {

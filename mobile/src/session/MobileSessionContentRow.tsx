@@ -1,5 +1,5 @@
 import type { MobileSessionGroups } from './mobile-session-groups'
-import { memo, useContext, useState } from 'react'
+import { memo, useContext, useEffect, useState } from 'react'
 import { View, Text, Pressable } from 'react-native'
 import { AlertTriangle, X } from 'lucide-react-native'
 import { SessionDockColumn } from './SessionDockColumn'
@@ -11,6 +11,8 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { stylesSheet } from './mobile-session-styles'
 import { MobileSessionActiveContent } from './MobileSessionActiveContent'
+import { shouldShowLocalSessionGuide } from './local-session-guide'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import {
   MobileSessionCommandDock,
   type MobileSessionCommandDockController
@@ -71,6 +73,18 @@ export const MobileSessionContentRow = memo(function MobileSessionContentRow({
   // The phone dock's open keys cover the terminal's bottom; its output lifts by that much.
   const [dockOverlap, setDockOverlap] = useState(0)
   const [terminalHeight, setTerminalHeight] = useState(0)
+  const [revealedGuideTabId, setRevealedGuideTabId] = useState<string | null>(null)
+  const activeTab = controller.selection.activeSessionTab
+  const guidePendingId = '__guide_pending__'
+  useEffect(() => {
+    if (revealedGuideTabId === guidePendingId && activeTab?.id) {
+      setRevealedGuideTabId(activeTab.id)
+    }
+  }, [activeTab?.id, revealedGuideTabId])
+  const localGuideShown =
+    shouldShowLocalSessionGuide(controller.tabState.sessionTabs, activeTab, isLocalOnlyMode()) &&
+    revealedGuideTabId !== (activeTab?.id ?? null)
+  const revealLocalTerminal = () => setRevealedGuideTabId(activeTab?.id ?? guidePendingId)
   // A leftward swipe across a chat, a note or a terminal opens the tabs sidebar (a terminal decides
   // its own touches and hands the swipe over). A browser tab's page and diffs take their own swipes.
   const swipeOpensSidebar = useSidebarContentSwipe(
@@ -125,12 +139,15 @@ export const MobileSessionContentRow = memo(function MobileSessionContentRow({
             <MobileSessionActiveContent
               controller={controller}
               onTerminalHeightChange={setTerminalHeight}
+              localGuideShown={localGuideShown}
+              onRevealLocalTerminal={revealLocalTerminal}
             />
           </MobileSessionDockOverlapContext.Provider>
           {/* Why: translate instead of resize so keyboard toggles don't trigger a server-side PTY viewport change. */}
           <MobileSessionCommandDock
             controller={controller}
             terminalHeight={terminalHeight}
+            localGuideShown={localGuideShown}
             onOverlapChange={setDockOverlap}
           />
         </MobileDictationLiveContext.Provider>

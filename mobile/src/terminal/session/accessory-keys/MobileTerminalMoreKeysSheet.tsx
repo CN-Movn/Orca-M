@@ -1,4 +1,5 @@
 import type { MobileSessionGroups } from '../../../session/mobile-session-groups'
+import { isLocalOnlyMode } from '../../../orcam/local-mode-config'
 import { SPECIAL_KEY_LABELS } from '../../key-input/terminal-key-definitions'
 import { TERMINAL_RAIL_KEY_IDS } from '../../key-input/terminal-accessory-layout'
 import { createTerminalLiveAccessoryInput } from '../../live-input/terminal-live-accessory-input'
@@ -81,6 +82,7 @@ export function MobileTerminalMoreKeysSheet({
       isAttaching={isAttaching}
       isAttachmentBusy={isAttachmentBusy}
       phoneDisplay={isTerminalPhoneDisplayMode(activeHandle, terminalModes)}
+      showDisplayMode={!isLocalOnlyMode()}
       rowKeyIds={
         besideRail
           ? runsAgent

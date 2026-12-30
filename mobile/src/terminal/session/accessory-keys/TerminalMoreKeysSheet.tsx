@@ -89,6 +89,8 @@ type TerminalMoreKeysSheetProps = {
   readonly isAttaching: boolean
   readonly isAttachmentBusy: boolean
   readonly phoneDisplay: boolean
+  /** False hides the headless-host-incompatible desktop width switch in local mode. */
+  readonly showDisplayMode?: boolean
   readonly builtInKeys: readonly TerminalAccessoryKey[]
   readonly customKeys: readonly CustomKey[]
   readonly onPaste: () => void
@@ -111,6 +113,7 @@ export function TerminalMoreKeysSheet({
   isAttaching,
   isAttachmentBusy,
   phoneDisplay,
+  showDisplayMode = true,
   rowKeyIds,
   keyRow,
   showClose,
@@ -247,20 +250,22 @@ export function TerminalMoreKeysSheet({
             disabled={!canSend || isAttachmentBusy}
             onPress={() => closeThen(onAttachFile)}
           />
-          <ListRow
-            key="width"
-            title={t('session.terminalMoreKeys.desktopWidth', 'Desktop width')}
-            leading={icon(Monitor)}
-            disabled={!canSend}
-            accessory={
-              <MobileSwitch
-                accessibilityLabel={t('session.terminalMoreKeys.desktopWidth', 'Desktop width')}
-                value={!phoneDisplay}
-                disabled={!canSend}
-                onValueChange={onToggleDisplay}
-              />
-            }
-          />
+          {showDisplayMode ? (
+            <ListRow
+              key="width"
+              title={t('session.terminalMoreKeys.desktopWidth', 'Desktop width')}
+              leading={icon(Monitor)}
+              disabled={!canSend}
+              accessory={
+                <MobileSwitch
+                  accessibilityLabel={t('session.terminalMoreKeys.desktopWidth', 'Desktop width')}
+                  value={!phoneDisplay}
+                  disabled={!canSend}
+                  onValueChange={onToggleDisplay}
+                />
+              }
+            />
+          ) : null}
         </ListGroup>
         {!showClose && shortcutSection}
         <View>

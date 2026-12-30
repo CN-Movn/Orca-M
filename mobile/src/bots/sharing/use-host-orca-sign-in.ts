@@ -15,7 +15,13 @@ export const FlowSchema = z.looseObject({
   revision: z.number(),
   phase: z.string(),
   prompt: z
-    .looseObject({ kind: z.string().optional(), verificationUrl: z.string().optional() })
+    .looseObject({
+      kind: z.string().optional(),
+      verificationUrl: z.string().optional(),
+      userCode: z.string().optional(),
+      machineLabel: z.string().optional(),
+      expiresAt: z.number().optional()
+    })
     .optional(),
   error: z.string().optional(),
   // An older or newer host may send neither or a shape this phone doesn't know: keep the flow.
@@ -55,21 +61,32 @@ const signInCancel = bindDeferredRpcOperation(
 const WAIT_TIMEOUT_MS = 60_000
 const RETRY_MS = 2_000
 
+export type HostOrcaSignInPrompt = {
+  verificationUrl: string
+  userCode: string | null
+}
+
 export type HostOrcaSignIn =
   | { phase: 'idle' }
-  | { phase: 'waiting' }
+  | { phase: 'waiting'; prompt: HostOrcaSignInPrompt | null }
   | { phase: 'failed'; error: string; errorCode?: string; errorParams?: Record<string, string> }
 
-/** "Sign in to publish": the computer's own Orca sign-in, approved in the phone's browser. */
+/** "Sign in to publish" or the Orca Cloud account page: the computer's own Orca sign-in, approved in a browser. */
 export function useHostOrcaSignIn(
   client: RpcClient | null,
-  onSignedIn: () => void
-): { view: HostOrcaSignIn; start: () => void; cancel: () => void } {
+  onSignedIn: () => void,
+  options?: { openPromptInBrowser?: boolean }
+): {
+  view: HostOrcaSignIn
+  start: (startOptions?: { switchAccount?: boolean }) => void
+  cancel: () => void
+} {
   const [view, setView] = useState<HostOrcaSignIn>({ phase: 'idle' })
   // The flow this screen follows; a cancel or unmount drops it.
   const flowRef = useRef<string | null>(null)
   const signedIn = useRef(onSignedIn)
   const clientRef = useRef(client)
+  const openPromptInBrowserRef = useRef(options?.openPromptInBrowser !== false)
   const t = useMobileTranslation()
   const otherSiteError = t(
     'bots.share.signInOtherSite',
@@ -79,6 +96,7 @@ export function useHostOrcaSignIn(
   useEffect(() => {
     signedIn.current = onSignedIn
     clientRef.current = client
+    openPromptInBrowserRef.current = options?.openPromptInBrowser !== false
     otherSite.current = otherSiteError
   })
 
@@ -106,7 +124,8 @@ export function useHostOrcaSignIn(
         )
         return
       }
-      const url = flow.prompt?.kind === 'approve-in-browser' ? flow.prompt.verificationUrl : null
+      const approvalPrompt = flow.prompt?.kind === 'approve-in-browser' ? flow.prompt : null
+      const url = approvalPrompt?.verificationUrl ?? null
       if (flow.phase === 'waiting' && flow.prompt && !url) {
         // An older computer wants a code pasted back, which only its own window can take.
         flowRef.current = null
@@ -121,7 +140,13 @@ export function useHostOrcaSignIn(
         setView({ phase: 'failed', error: otherSite.current })
         return
       }
-      if (url && !opened) {
+      if (url) {
+        setView({
+          phase: 'waiting',
+          prompt: { verificationUrl: url, userCode: approvalPrompt?.userCode ?? null }
+        })
+      }
+      if (url && !opened && openPromptInBrowserRef.current) {
         opened = true
         openExternalLink(url)
       }
@@ -155,31 +180,38 @@ export function useHostOrcaSignIn(
 
   useEffect(() => () => cancel(), [cancel])
 
-  const start = useCallback(() => {
-    if (!client) {
-      return
-    }
-    const current = ++attempt.current
-    setView({ phase: 'waiting' })
-    signInStart
-      .request(client, { approveInBrowser: true }, { failWhenDisconnected: true })
-      .then((reply) => {
-        const flow = signInStart.interpret(reply)
-        if (current !== attempt.current) {
-          void signInCancel.request(client, { flowId: flow.flowId }).catch(() => undefined)
-          return
-        }
-        flowRef.current = flow.flowId
-        return follow(client, flow)
-      })
-      .catch((cause: unknown) => {
-        if (current !== attempt.current) {
-          return
-        }
-        flowRef.current = null
-        setView({ phase: 'failed', error: cause instanceof Error ? cause.message : '' })
-      })
-  }, [client, follow])
+  const start = useCallback(
+    (startOptions?: { switchAccount?: boolean }) => {
+      if (!client) {
+        return
+      }
+      const current = ++attempt.current
+      setView({ phase: 'waiting', prompt: null })
+      const params = {
+        approveInBrowser: true,
+        ...(startOptions?.switchAccount === true ? { switchAccount: true } : {})
+      }
+      signInStart
+        .request(client, params, { failWhenDisconnected: true })
+        .then((reply) => {
+          const flow = signInStart.interpret(reply)
+          if (current !== attempt.current) {
+            void signInCancel.request(client, { flowId: flow.flowId }).catch(() => undefined)
+            return
+          }
+          flowRef.current = flow.flowId
+          return follow(client, flow)
+        })
+        .catch((cause: unknown) => {
+          if (current !== attempt.current) {
+            return
+          }
+          flowRef.current = null
+          setView({ phase: 'failed', error: cause instanceof Error ? cause.message : '' })
+        })
+    },
+    [client, follow]
+  )
 
   return { view, start, cancel }
 }

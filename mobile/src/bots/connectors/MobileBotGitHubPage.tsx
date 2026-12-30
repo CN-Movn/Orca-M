@@ -41,6 +41,7 @@ import { connectorAccountErrorMessage } from './mobile-connector-account-copy'
 import type { PhoneGitHubView } from './use-phone-connector-account'
 import { MobileGhSignedOutLine } from './MobileGhSignedOutLine'
 import { GitHubAccountSection, GitHubRepositoriesSection } from './MobileBotGitHubSections'
+import { OrcaCloudSignInButton } from './OrcaCloudSignInButton'
 
 export function MobileBotGitHubPage(props: {
   client: RpcClient | null
@@ -286,6 +287,9 @@ export function MobileBotGitHubPage(props: {
         <SettingsNote error>
           {connectorAccountErrorMessage('github', github.view.error, hostName, t)}
         </SettingsNote>
+      ) : null}
+      {github.view.status === 'failed' && github.view.error === 'signed_out' ? (
+        <OrcaCloudSignInButton />
       ) : null}
       {state && !ready ? (
         <SettingsSection>

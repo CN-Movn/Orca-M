@@ -107,6 +107,17 @@ export function OrcamIntegrationsSettingsScreen() {
   const router = useRouter()
   return (
     <Page title={t('orcam.settings.integrations.title', 'Integrations and connectors')}>
+      <SettingsSection first>
+        <NavRow
+          title={t('orcam.account.title', 'Orca Cloud account')}
+          subtitle={t(
+            'orcam.account.signInDescription',
+            'Sign in on this device to connect GitHub, Linear, Slack, Webhooks and share bots.'
+          )}
+          icon="accounts"
+          onPress={() => router.push('/orcam-account')}
+        />
+      </SettingsSection>
       <SettingsSection>
         <NavRow
           title={t('orcam.settings.integrations.openTasks', 'Open tasks')}

@@ -221,7 +221,6 @@
     "mobileOnboarding": {
       "notificationSettingsFailed": "No se pudo actualizar la configuración de notificaciones. Inténtalo de nuevo.",
       "progress": "Progreso del onboarding",
-      "saveChoiceFailed": "No se pudo guardar tu elección. Inténtalo de nuevo.",
       "stepProgress": "Paso {{step}} de {{total}}"
     },
     "notifications": {
@@ -3480,7 +3479,6 @@
       "artifactsNeedsComputer": "Conecta un equipo con artefactos para verlos",
       "hostsChanged": "Los equipos conectados cambiaron. Inténtalo de nuevo.",
       "inMore": "En «Más»",
-      "reorderExplainer": "Arrastra para reordenar. Los 3 primeros aparecen en la barra de pestañas.",
       "saveFailed": "No se pudo guardar el orden de las pestañas. Se restauró el orden anterior.",
       "resetOrder": "Restablecer"
     },
@@ -3875,15 +3873,10 @@
     },
     "onboardingPage": {
       "enableNotifications": "Activar notificaciones",
-      "keepTerminal": "Mantener el terminal",
       "notNow": "Ahora no",
       "notificationsTitle": "Entérate cuando un agente te necesite",
-      "openInTerminal": "Abrir sesiones en el terminal",
-      "sessionViewTitle": "¿Cómo quieres abrir las sesiones?",
       "skipNotifications": "Omitir las notificaciones por ahora",
-      "sessionViewLine": "Puedes cambiarlo en cualquier momento en Ajustes → Chat.",
-      "notificationsLine": "El servicio de notificaciones push de Orca-M avisa a este teléfono cuando un agente termina o te necesita mientras tu equipo está inactivo.",
-      "useChatUi": "Usar interfaz de chat"
+      "notificationsLine": "El servicio de notificaciones push de Orca-M avisa a este teléfono cuando un agente termina o te necesita mientras tu equipo está inactivo."
     }
   },
   "pullRequest": {
@@ -5346,11 +5339,9 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "No se pudo abrir el enlace. Vuelve a intentarlo.",
-      "socialProfile": "Orca en X",
       "sourceCode": "Código fuente de Orca",
       "tagline": "IDE de código abierto con agentes para creadores 100x",
-      "title": "Acerca de",
-      "website": "Sitio web de Orca"
+      "title": "Acerca de"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "No se pudo comprobar",
@@ -5374,23 +5365,19 @@
     "appearance": {
       "language": {
         "heading": "Idioma",
-        "footer": "Las solicitudes de permiso usan el idioma del dispositivo.",
         "systemWithCurrent": "Sistema ({{language}})"
       },
       "usage": {
         "used": "Usado",
         "remaining": "Restante",
-        "heading": "PORCENTAJES DE USO",
-        "description": "Las barras de uso de Inicio y Cuentas muestran cuánto se ha usado o queda de cada límite. Se guarda en este teléfono."
+        "heading": "PORCENTAJES DE USO"
       },
       "files": {
         "compactFolders": "Carpetas compactas",
-        "heading": "Archivos",
-        "compactFoldersDescription": "Muestra las carpetas anidadas en una sola fila, como src/main/kotlin."
+        "heading": "Archivos"
       },
       "theme": {
         "dark": "Oscuro",
-        "description": "La opción Sistema usa el modo claro u oscuro de este dispositivo.",
         "heading": "Tema",
         "light": "Claro",
         "system": "Sistema"
@@ -9896,8 +9883,6 @@
       "agent": "Agente",
       "computer": "Ordenador",
       "computerMessage": "Dónde se ejecuta el bot.",
-      "agentOn": "En {{host}}.",
-      "noAgent": "Ninguno",
       "noChatAgents": "No hay agentes de chat disponibles en {{host}}.",
       "botsOffOn": "Los bots están desactivados en {{host}}",
       "updateDesktopFirst": "Primero actualiza Orca en {{host}}",

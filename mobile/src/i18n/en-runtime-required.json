@@ -6,45 +6,6 @@
         "ownerSilent": "The device that started this sign-in stopped answering.",
         "superseded": "An account change on this host stopped the sign-in. Start it again."
       }
-    },
-    "local": {
-      "googlePlaceholder": "Paste the Google authorization code or callback URL",
-      "customProvider": "Custom provider",
-      "name": "Name",
-      "keepKey": "Leave blank to keep the current key",
-      "defaultModel": "Default model (optional)",
-      "config": "OpenCode settings",
-      "presets": "Built-in providers",
-      "addCustom": "Add custom provider",
-      "reserved": "Reserved provider ID",
-      "changeId": "Choose another provider ID.",
-      "needKey": "Enter an API key.",
-      "codeRequired": "Paste the authorization code or callback URL.",
-      "googleAccount": "Google account",
-      "signedIn": "Signed in",
-      "signedOut": "Signed out",
-      "logout": "Sign out",
-      "startingLogin": "Starting sign-in…",
-      "loginWithGoogle": "Sign in with Google",
-      "loginPreparing": "Preparing authorization link…",
-      "loginVerifying": "Verifying authorization code…",
-      "oauthUrl": "Google OAuth authorization link",
-      "openBrowser": "Open in browser",
-      "open": "Open",
-      "copyUrl": "Copy authorization link",
-      "copy": "Copy",
-      "authCode": "Authorization code or callback URL",
-      "submitCode": "Submit code",
-      "providerRequired": "Enter a provider name.",
-      "apiKey": "API Key",
-      "baseUrlRequired": "Enter a base URL.",
-      "baseUrlRequiredDetail": "Custom providers need a base URL to call models.",
-      "saveFailed": "Could not save",
-      "clearFailed": "Could not remove credentials",
-      "saving": "Saving…",
-      "saveApiKey": "Save API key",
-      "removeCredential": "Remove provider credentials",
-      "configure": "Configure API key"
     }
   },
   "agentHistory": {
@@ -231,8 +192,7 @@
       "catchUpHours_one": "Within {{count}} hour",
       "catchUpHours_other": "Within {{count}} hours",
       "catchUpMinutes_one": "Within {{count}} minute",
-      "catchUpMinutes_other": "Within {{count}} minutes",
-      "noAutomationsHint": "Schedule an agent to work on this device."
+      "catchUpMinutes_other": "Within {{count}} minutes"
     },
     "orphanIssues": {
       "hostReselection": "Edit this automation and reselect its host before running it.",
@@ -610,6 +570,29 @@
       "needYou_one": "{{count}} needs you",
       "needYou_other": "{{count}} need you"
     },
+    "picture": {
+      "colorButter": "Butter",
+      "colorGraphite": "Graphite",
+      "colorInk": "Ink",
+      "colorLavender": "Lavender",
+      "colorMint": "Mint",
+      "colorPeach": "Peach",
+      "colorPink": "Pink",
+      "colorSage": "Sage",
+      "colorSky": "Sky",
+      "colorSlate": "Slate",
+      "colorWhite": "White",
+      "outfitArtist": "Artist",
+      "outfitDetective": "Detective",
+      "outfitHardHat": "Hard hat",
+      "outfitNightShift": "Night shift",
+      "outfitNone": "No outfit",
+      "outfitParty": "Party",
+      "outfitReviewer": "Reviewer",
+      "outfitScientist": "Scientist",
+      "outfitSecurity": "Security",
+      "outfitTie": "Tie"
+    },
     "search": {
       "pausedMatches_one": "{{count}} paused match",
       "pausedMatches_other": "{{count}} paused matches"
@@ -618,8 +601,7 @@
       "memoryFiles_one": "{{count}} file",
       "memoryFiles_other": "{{count}} files",
       "requests_one": "{{count}} request",
-      "requests_other": "{{count}} requests",
-      "computer": "Device"
+      "requests_other": "{{count}} requests"
     },
     "share": {
       "review": {
@@ -652,31 +634,6 @@
         "stopCancels_one": "For a leaked key. {{count}} waiting call it let in is cancelled.",
         "stopCancels_other": "For a leaked key. {{count}} waiting calls it let in are cancelled."
       }
-    },
-    "new": {
-      "computer": "Device",
-      "uninstalledAgents": "Not installed",
-      "chooseAvatar": "Choose avatar",
-      "noneInstalled": "Not installed",
-      "installedAgents": "Installed",
-      "noInstalledAgentsHint": "Install an agent in Settings → Agents first.",
-      "notInstalled": "Not installed",
-      "manageAgents": "Install agents"
-    },
-    "needs": {
-      "outsideSandbox": "Runs outside the sandbox"
-    },
-    "picture": {
-      "chooseAvatar": "Choose avatar",
-      "orcamPresets": "Minimal",
-      "letterBadge": "Initials",
-      "letterLabel": "Initials or short name (up to 4 characters)"
-    },
-    "avatar": {
-      "uploadFailed": "Avatar upload failed: {{message}}"
-    },
-    "photo": {
-      "pickFailed": "Could not read image"
     }
   },
   "chat": {
@@ -1059,12 +1016,6 @@
     "hostCard": {
       "workspaceCount_one": "{{count}} workspace",
       "workspaceCount_other": "{{count}} workspaces"
-    },
-    "search": {
-      "hint": "Search bots, workspaces and agents on this device."
-    },
-    "more": {
-      "skills": "Skills"
     }
   },
   "homeWorkspaces": {
@@ -1306,14 +1257,6 @@
     "pendingCredentialCleanupCard": {
       "cleanupUnconfirmed_one": "Couldn't confirm cleanup for {{count}} credential on this device.",
       "cleanupUnconfirmed_other": "Couldn't confirm cleanup for {{count}} credentials on this device."
-    },
-    "browserSettingsScreen": {
-      "phoneHint": "Chrome or your default browser"
-    },
-    "voiceSettingsScreen": {
-      "dictationOffFooter": "Speak instead of typing in chat.",
-      "connectDesktop": "Connect to the local engine to manage voice settings.",
-      "autoModeHint": "Tap to start or stop recording."
     }
   },
   "sourceControl": {
@@ -1389,8 +1332,8 @@
     },
     "filterSheet": {
       "done": "Done",
-      "title": "Filter & display",
-      "reset": "Reset"
+      "reset": "Reset",
+      "title": "Filter & display"
     },
     "githubProjectList": {
       "moreFields_one": "+{{count}} field",
@@ -1419,9 +1362,6 @@
     "workspaceTrustDrawers": {
       "directories_one": "{{count}} directory",
       "directories_other": "{{count}} directories"
-    },
-    "connectSource": {
-      "gitlabHint": "GitLab requires glab authentication in the local runtime."
     }
   },
   "worktree": {
@@ -1433,67 +1373,5 @@
       "minutes_one": "{{count}}m",
       "minutes_other": "{{count}}m"
     }
-  },
-  "orcam": {
-    "setup": {
-      "syncingMessage": "Establishing a secure local connection…",
-      "preparingMessage": "First-time setup runs automatically.",
-      "footnote": "Runs on this device. Projects are saved to {{dir}} by default."
-    },
-    "connectionRefresh": "Refresh the local connection",
-    "reconnectFailed": "Could not reconnect",
-    "host": {
-      "awaitingPairing": "Waiting for the local engine…"
-    },
-    "localAlerts": "Receive alerts from agents running on this device.",
-    "permission": "Notifications",
-    "permissionHelp": "Allow notifications for Orca-M in Android settings.",
-    "battery": "Background activity",
-    "batteryHelp": "Allow background battery use so the local engine can keep running.",
-    "storage": "Storage",
-    "storageHelp": "Check that Orca-M can access the project folder.",
-    "restartHelp": "Open engine settings and restart the local engine.",
-    "noRepository": "Add a Git repository in Projects before creating an issue.",
-    "restartTimeout": "Restart timed out. Try again.",
-    "crashLocal": "You can copy this report. It stays on this device.",
-    "offline": {
-      "localMessage": "Reconnecting to the local engine…"
-    },
-    "bot": {
-      "keepFiles": "Its local files (soul and memory) will stay on this device.",
-      "loginFirst": "Sign in to Google under Settings → Agents, then try again.",
-      "noModels": "No models available yet. Try again later."
-    },
-    "settings": {
-      "workspace": {
-        "title": "Workspaces"
-      },
-      "privacy": {
-        "title": "Privacy and diagnostics",
-        "about": "About and project homepage"
-      },
-      "searchPlaceholder": "Search settings, agents, MCP or Git"
-    },
-    "invalidInteger": "Enter a whole number of at least {{minimum}}."
-  },
-  "hostFolders": {
-    "phoneStorage": "Phone storage",
-    "storageAccessHint": "Allow storage access to browse and create project folders.",
-    "storageAccessAction": "Grant access",
-    "newFolderPlaceholder": "New folder name",
-    "newFolder": "New folder",
-    "storageAccessTitle": "Storage access required",
-    "storageAccessMessage": "Allow storage access to browse and create project folders.",
-    "loadFailed": "Could not read folder",
-    "newFolderNeedsAccess": "Allow access to all files before creating a folder.",
-    "phoneDownload": "Downloads",
-    "phoneDocuments": "Documents",
-    "phoneRoot": "Storage root"
-  },
-  "common": {
-    "create": "Create",
-    "copyFailed": "Copy failed",
-    "selected": "Selected",
-    "share": "Share"
   }
 }

@@ -1,12 +1,19 @@
-import type { MobileSessionGroups } from './mobile-session-groups'
+type SessionCommandDockTab = { type: string; terminal?: string | null } | null
 
-export type SessionCommandDockVisibilityState = Pick<
-  MobileSessionGroups,
-  'tabState' | 'selection' | 'nativeChat'
->
+export type SessionCommandDockVisibilityState = {
+  tabState: { activeHandle: string | null }
+  selection: { activeSessionTab: SessionCommandDockTab }
+  nativeChat: { showNativeChat: boolean }
+}
 
 // Only an active terminal surface gets the dock and its keys; loading, empty, offline, pending and non-terminal views do not.
-export function sessionCommandDockShown(state: SessionCommandDockVisibilityState): boolean {
+export function sessionCommandDockShown(
+  state: SessionCommandDockVisibilityState,
+  options?: { localGuideShown?: boolean }
+): boolean {
+  if (options?.localGuideShown) {
+    return false
+  }
   if (!state.tabState.activeHandle || state.nativeChat.showNativeChat) {
     return false
   }

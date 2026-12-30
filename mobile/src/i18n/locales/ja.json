@@ -217,7 +217,6 @@
     "mobileOnboarding": {
       "notificationSettingsFailed": "通知設定を更新できませんでした。もう一度お試しください。",
       "progress": "オンボーディングの進行状況",
-      "saveChoiceFailed": "選択内容を保存できませんでした。もう一度お試しください。",
       "stepProgress": "{{total}} ステップ中 {{step}} ステップ目"
     },
     "notifications": {
@@ -3388,7 +3387,6 @@
       "artifactsNeedsComputer": "アーティファクトに対応したコンピュータに接続すると表示されます",
       "hostsChanged": "接続中のコンピュータが変更されました。もう一度お試しください。",
       "inMore": "「その他」内",
-      "reorderExplainer": "ドラッグして並べ替えます。上位 3 つがタブバーに表示されます。",
       "saveFailed": "タブの順序を保存できませんでした。以前の順序に戻しました。",
       "resetOrder": "リセット"
     },
@@ -3779,15 +3777,10 @@
     },
     "onboardingPage": {
       "enableNotifications": "通知を有効にする",
-      "keepTerminal": "ターミナルのままにする",
       "notNow": "後で",
       "notificationsTitle": "Agent からの呼びかけを見逃さない",
-      "openInTerminal": "セッションをターミナルで開く",
-      "sessionViewTitle": "セッションの表示方法は？",
       "skipNotifications": "今は通知を有効にしない",
-      "sessionViewLine": "「設定」→「チャット」でいつでも変更できます。",
-      "notificationsLine": "コンピュータがアイドル状態のときに Agent の作業が完了するか、対応が必要になると、Orca-M のプッシュサービスがこのスマートフォンに通知します。",
-      "useChatUi": "チャット UI を使用"
+      "notificationsLine": "コンピュータがアイドル状態のときに Agent の作業が完了するか、対応が必要になると、Orca-M のプッシュサービスがこのスマートフォンに通知します。"
     }
   },
   "pullRequest": {
@@ -5214,11 +5207,9 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "リンクを開けませんでした。再試行してください。",
-      "socialProfile": "Orca の X アカウント",
       "sourceCode": "Orca のソースコード",
       "tagline": "100 倍の生産性を目指す開発者向けのオープンソース Agent IDE",
-      "title": "Orca について",
-      "website": "Orca のウェブサイト"
+      "title": "Orca について"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "確認できませんでした",
@@ -5239,23 +5230,19 @@
     "appearance": {
       "language": {
         "heading": "言語",
-        "footer": "権限の確認にはデバイスの言語が使用されます。",
         "systemWithCurrent": "システム（{{language}}）"
       },
       "usage": {
         "used": "使用済み",
         "remaining": "残り",
-        "heading": "使用率",
-        "description": "「ホーム」と「アカウント」の使用量バーには、各上限の使用済みまたは残りの量が表示されます。このスマートフォンに保存されます。"
+        "heading": "使用率"
       },
       "files": {
         "compactFolders": "フォルダーをまとめて表示",
-        "heading": "ファイル",
-        "compactFoldersDescription": "ネストしたフォルダーを src/main/kotlin のように 1 行で表示します。"
+        "heading": "ファイル"
       },
       "theme": {
         "dark": "ダーク",
-        "description": "「システム」はこのデバイスのライト／ダーク設定に従います。",
         "heading": "テーマ",
         "light": "ライト",
         "system": "システム"
@@ -9685,8 +9672,6 @@
       "agent": "Agent",
       "computer": "コンピュータ",
       "computerMessage": "ボットの実行場所です。",
-      "agentOn": "{{host}} 上の Agent です。",
-      "noAgent": "なし",
       "noChatAgents": "{{host}} で利用できるチャット Agent はありません。",
       "botsOffOn": "{{host}} のボットはオフです",
       "updateDesktopFirst": "先に {{host}} の Orca を更新",

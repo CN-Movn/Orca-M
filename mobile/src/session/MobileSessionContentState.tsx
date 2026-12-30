@@ -24,7 +24,8 @@ export function MobileSessionContentState({
   createError,
   onReconnect,
   onRetryTabs,
-  onNewTab
+  onNewTab,
+  onOpenTerminal
 }: {
   connState: ConnectionState
   hostName: string | null
@@ -37,6 +38,7 @@ export function MobileSessionContentState({
   onRetryTabs: () => void
   /** Opens the New tab sheet; the top bar has no + of its own. */
   onNewTab: () => void
+  onOpenTerminal?: () => void
 }) {
   const t = useMobileTranslation()
   const router = useRouteHandoff()
@@ -110,15 +112,35 @@ export function MobileSessionContentState({
       action={newTab}
       secondaryAction={{ label: chatsHiddenCopy.repair, onPress: () => router.push('/pair-scan') }}
     />
+  ) : localOnly ? (
+    <MobileStateView
+      icon={MessageSquare}
+      title={t('session.activeContent.noChatTitle', 'No conversation on this branch yet')}
+      message={
+        createFailure?.message ??
+        t('session.activeContent.noChatBody', 'Start a chat with an agent, or open the terminal.')
+      }
+      details={createFailure?.details}
+      action={{
+        label: t('session.activeContent.startChat', 'Start chat / Start agent'),
+        onPress: onNewTab
+      }}
+      secondaryAction={
+        onOpenTerminal
+          ? {
+              label: t('session.activeContent.openTerminal', 'Open terminal'),
+              onPress: onOpenTerminal
+            }
+          : null
+      }
+    />
   ) : (
     <MobileStateView
-      icon={localOnly ? MessageSquare : SquareTerminal}
+      icon={SquareTerminal}
       title={t('session.activeContent.noTabs', 'No tabs open')}
       message={
         createFailure?.message ??
-        (localOnly
-          ? t('session.activeContent.noTabsStartChat', 'Start an agent to begin a chat.')
-          : t('session.activeContent.noTabsStart', 'Start an agent or a terminal.'))
+        t('session.activeContent.noTabsStart', 'Start an agent or a terminal.')
       }
       details={createFailure?.details}
       action={newTab}

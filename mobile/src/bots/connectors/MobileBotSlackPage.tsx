@@ -31,6 +31,7 @@ import {
 import type { PhoneSlackView } from './use-phone-bot-slack'
 import { useConnectorPeople } from './MobileConnectorAccountParts'
 import { MobileSlackPostAsPage, slackPosterNames } from './MobileSlackPostAsPage'
+import { OrcaCloudSignInButton } from './OrcaCloudSignInButton'
 
 export function MobileBotSlackPage(props: {
   client: RpcClient | null
@@ -229,6 +230,9 @@ export function MobileBotSlackPage(props: {
         </SettingsNote>
       ) : teamId !== undefined ? (
         <SettingsNote>{face.description}</SettingsNote>
+      ) : null}
+      {slack.view.status === 'failed' && slack.view.error === 'signed_out' ? (
+        <OrcaCloudSignInButton />
       ) : null}
       {fixLabel && teamId !== undefined ? (
         <SettingsSection>

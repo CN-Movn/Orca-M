@@ -39,6 +39,7 @@ import {
 } from './MobileSlackSetupSteps'
 import type { PhoneSlackView } from './use-phone-bot-slack'
 import { usePhoneSlackSetup } from './use-phone-slack-setup'
+import { useRouter } from 'expo-router'
 
 // Where Slack lists "Your App Configuration Tokens".
 const SLACK_APPS_URL = 'https://api.slack.com/apps'
@@ -65,6 +66,7 @@ export function MobileBotSlackSetup(props: {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const router = useRouter()
   const setup = usePhoneSlackSetup({ ...props, t })
   const { step } = setup
   const [token, setToken] = useState('')
@@ -371,18 +373,30 @@ export function MobileBotSlackSetup(props: {
             onAgain={() => setup.setUp(step.teamId)}
           />
         )
-      case 'failed':
+      case 'failed': {
+        const signedOut = step.code === 'signed_out'
         return (
           <MobileStateView
             iconElement={mark}
             title={slackErrorMessage(step, props.hostName, t)}
             action={
-              props.online
+              !props.online
+                ? null
+                : signedOut
+                  ? {
+                      label: t('orcam.account.signIn', 'Sign in to Orca Cloud'),
+                      onPress: () => router.push('/orcam-account')
+                    }
+                  : { label: t('bots.slack.setup.retry', 'Try again'), onPress: setup.retry }
+            }
+            secondaryAction={
+              signedOut && props.online
                 ? { label: t('bots.slack.setup.retry', 'Try again'), onPress: setup.retry }
                 : null
             }
           />
         )
+      }
     }
   })()
   return (

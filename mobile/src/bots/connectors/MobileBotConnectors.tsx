@@ -2,7 +2,8 @@
 // list in its order: each Slack workspace, Linear workspace and GitHub org, Google, Webhooks, each app signed in
 // through Composio, then the apps the bot has as tools.
 import { useState, type ReactNode } from 'react'
-import { Plus } from 'lucide-react-native'
+import { useRouter } from 'expo-router'
+import { CircleUserRound, Plus } from 'lucide-react-native'
 import { botLinearWorkspaces, botSlackApps } from '../../../../src/shared/bot-types'
 import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-params'
 import { ListRow, LIST_LEADING_INSET } from '../../components/list/ListGroup'
@@ -112,6 +113,7 @@ function ConnectorsPage(
 ) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
+  const router = useRouter()
   const { bot, reads, hostKey } = props.routeBot
   const [page, setPage] = useState<Page>(props.initialPage ?? { kind: 'list' })
   const chatApps = useRouteCapability(BOTS_CHAT_APP_PEOPLE_RUNTIME_CAPABILITY)
@@ -161,6 +163,10 @@ function ConnectorsPage(
   const hostBots = useHostBotsEntry(hostKey)?.bots ?? []
   const githubState = github.view.status === 'ready' ? github.view.value : null
   const githubInstallUrl = githubState?.installUrl ?? null
+  const signedOut =
+    (slack.view.status === 'failed' && slack.view.error === 'signed_out') ||
+    (linear.view.status === 'failed' && linear.view.error === 'signed_out') ||
+    (github.view.status === 'failed' && github.view.error === 'signed_out')
 
   // Each connector page slides in over the one it opened from.
   const levelNode = (): ReactNode => {
@@ -307,7 +313,22 @@ function ConnectorsPage(
           onBack={{ label: t('bots.lookAround.back', 'Back to Settings'), onPress: props.onBack }}
         />
         {props.banner}
-        <SettingsSection first separatorInset={LIST_LEADING_INSET}>
+        {signedOut ? (
+          <SettingsSection first>
+            <ListRow
+              leading={<CircleUserRound size={18} color={colors.accentBlue} />}
+              accent
+              title={t('orcam.account.signIn', 'Sign in to Orca Cloud')}
+              subtitle={t(
+                'orcam.account.connectorsSignedOut',
+                'Sign in so this computer can connect GitHub, Linear, Slack and Webhooks.'
+              )}
+              navigates
+              onPress={() => router.push('/orcam-account')}
+            />
+          </SettingsSection>
+        ) : null}
+        <SettingsSection first={!signedOut} separatorInset={LIST_LEADING_INSET}>
           {rows}
           <ListRow
             key="add"

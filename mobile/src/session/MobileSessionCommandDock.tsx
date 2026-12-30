@@ -77,10 +77,13 @@ export type MobileSessionCommandDockController = Pick<
 export function MobileSessionCommandDock({
   controller,
   terminalHeight,
+  localGuideShown = false,
   onOverlapChange
 }: {
   controller: MobileSessionCommandDockController
   terminalHeight: number
+  /** Local mode's clean start-chat guide replaces the terminal, so the command dock stays hidden. */
+  localGuideShown?: boolean
   /** How far the open keys reach up over the terminal, which lifts its output like the keyboard. */
   onOverlapChange?: (overlap: number) => void
 }) {
@@ -111,7 +114,7 @@ export function MobileSessionCommandDock({
     !getResponsiveLayoutMetrics(windowSize.width, windowSize.height).isTabletLayout
   const { insets } = controller.screenLayout
   const { liveInputHiddenRef } = controller.liveInput
-  const dockShown = sessionCommandDockShown(controller)
+  const dockShown = sessionCommandDockShown(controller, { localGuideShown })
   const phoneDock = phoneBar && !rail.keysInRail
   useLayoutEffect(() => {
     liveInputHiddenRef.current = dockShown && phoneDock

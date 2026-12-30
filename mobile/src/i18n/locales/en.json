@@ -188,10 +188,7 @@
         "enabled": "Enable bots",
         "followUps": "Queue follow-ups while a bot is working",
         "queue": "Queue until done",
-        "steer": "Interrupt the current step",
-        "askSwitch": "Ask before switching bot agents",
-        "queueFollowUps": "Queue follow-ups while working",
-        "cleanupFinished": "Automatically remove completed bot workspaces"
+        "steer": "Interrupt the current step"
       },
       "chatVoice": {
         "title": "Chat and voice",
@@ -223,7 +220,7 @@
         "prsCreated": "PRs created",
         "loading": "Loading statistics…",
         "unavailable": "No statistics yet",
-        "accounts": "Agent sign-in and usage limits",
+        "accounts": "Agent settings and sign-in",
         "display": "Usage bar",
         "showUsed": "Show percentage used",
         "showRemaining": "Show percentage remaining",
@@ -232,39 +229,9 @@
       "general": {
         "title": "General",
         "workspace": "Workspaces",
-        "defaultProjectsRoot": "Default parent folder for projects",
-        "workspaceDir": "Workspace folder",
-        "folderPerProject": "Group by project",
-        "editor": "Editor and diffs",
-        "autoSave": "Auto save",
-        "formatOnSave": "Format on save",
-        "finalNewline": "Insert final newline",
-        "lineEndings": "Line endings",
-        "lineEndingsAuto": "Automatic",
-        "wrapLines": "Wrap lines in editor",
-        "ligatures": "Ligatures",
-        "off": "Off",
-        "auto": "Automatic",
-        "on": "On",
-        "keybindings": "Editor keybindings",
-        "keybindingsDefault": "Default",
-        "inlineBlame": "Inline Git blame",
-        "diffView": "Default diff view",
-        "diffInline": "Inline",
-        "diffSideBySide": "Side by side",
-        "diffWrapLines": "Wrap lines in diffs",
-        "confirmations": "Confirmations",
-        "confirmDeleteWorkspace": "Confirm before deleting a workspace",
-        "confirmDeleteAutomation": "Confirm before deleting an automation",
-        "confirmDeleteChat": "Confirm before deleting a chat",
-        "confirmDeleteArtifact": "Confirm before deleting an artifact",
-        "confirmRunning": "Confirm before closing an active session",
-        "cli": "Advanced",
-        "cliRegister": "Register the orca command",
-        "proxyUrl": "HTTP proxy",
-        "proxyBypass": "Proxy bypass rules",
-        "nodeMirror": "Node.js download mirror",
-        "engine": "Local engine and updates"
+        "workspaceHint": "Workspace folders, grouping and project directory",
+        "appearance": "Appearance and language",
+        "appearanceHint": "Theme, language and file tree"
       },
       "unknownSection": "Page not found. Go back and choose another setting.",
       "searchPlaceholder": "Search settings, agents, MCP or Git",
@@ -276,21 +243,7 @@
         "title": "Workspaces",
         "defaultRoot": "Default parent folder for projects",
         "workspaceDir": "Workspace folder",
-        "nest": "Group by project",
-        "cleanup": "Automatic cleanup",
-        "review": "Review and clean up workspaces manually",
-        "deleteMerged": "Remove merged workspaces",
-        "deleteUnchanged": "Remove unchanged workspaces",
-        "deleteInactive": "Clean up inactive workspaces",
-        "inactiveDays": "Days inactive",
-        "days7": "7 days",
-        "days14": "14 days",
-        "days30": "30 days",
-        "days60": "60 days",
-        "deleteBots": "Remove completed bot workspaces",
-        "protection": "Protection",
-        "alwaysKept": "Always keep",
-        "keepIgnored": "Keep workspaces with ignored files"
+        "nest": "Group by project"
       },
       "git": {
         "title": "Git and reviews",
@@ -301,120 +254,42 @@
         "branchPrefixCustom": "Custom branch prefix",
         "keepMainUpToDate": "Keep local main up to date",
         "deleteHistoryWithWorkspace": "Delete agent history with workspace",
-        "confirmRunning": "Confirm before stopping active sessions",
         "aiAndReview": "AI and code review",
-        "sourceControlAi": "Commit and review prompts",
-        "openProjects": "Open projects and workspaces",
-        "apiBudget": "GitHub / GitLab limits"
+        "openProjects": "Open projects and workspaces"
       },
       "integrations": {
         "title": "Integrations and connectors",
-        "review": "Reviews and tasks",
-        "showInTasks": "Show in tasks",
         "openTasks": "Open tasks",
         "openGit": "Git and review settings"
       },
       "privacy": {
         "title": "Privacy and diagnostics",
-        "telemetry": "Share anonymous usage data",
-        "sessionSearch": "Search within sessions",
-        "sessionSearchSidebar": "Open search in sidebar",
-        "reviewDiagnostics": "Review diagnostics before sending",
         "diagnostics": "Diagnostics and logs",
         "troubleshoot": "Troubleshooting",
         "connectionLog": "Connection logs",
-        "about": "About and project homepage",
-        "policy": "Privacy policy (orca.dev/privacy)"
+        "about": "About and project homepage"
       },
       "experimental": {
         "title": "Experimental features",
-        "idleSleep": "Put idle agents to sleep",
-        "idleMinutes": "Idle minutes",
-        "shallowRepack": "Shallow clone storage cleanup",
-        "terminalDiagnostics": "Diagnostic records"
+        "shallowRepack": "Shallow clone storage cleanup"
       }
     },
     "engine": {
       "title": "Local engine and updates",
       "links": "More",
       "hostSettings": "Local connection and diagnostics",
-      "about": "About Orca-M",
+      "about": "About and updates",
       "offline": "Local engine is offline",
-      "rejected": "The local engine rejected this setting"
+      "rejected": "The local engine rejected this setting",
+      "aboutHint": "Version, GitHub Release updates and project homepage"
     },
     "projectSettings": {
-      "title": "Project settings",
-      "localNote": "These preferences are saved only on this device.",
-      "openProjects": "Open projects and workspaces",
-      "general": {
-        "displayName": "Display name",
-        "iconColor": "Project icon color",
-        "jiraProject": "Default Jira project",
-        "jiraProjectPlaceholder": "For example, PROJ",
-        "hideSidebar": "Hide this project in the sidebar",
-        "title": "General"
-      },
       "repositories": {
         "open": "Manage local projects and repositories",
-        "location": "Default project folder",
-        "title": "Repositories & folders"
-      },
-      "secrets": {
-        "envVars": "Environment variables",
-        "envVarsHint": "One KEY=VALUE per line",
-        "valueStorage": "Secret storage",
-        "localSecure": "Secure device storage",
-        "title": "Secrets & environment"
-      },
-      "hooks": {
-        "setup": "Setup script",
-        "archive": "Archive script",
-        "runPolicy": "When to run",
-        "ask": "Always ask",
-        "run": "Run by default",
-        "skip": "Skip by default",
-        "wait": "Wait for setup before starting agents",
-        "source": "Command source",
-        "sourceYaml": "orca.yaml only",
-        "sourceLocal": "Local only",
-        "sourceBoth": "Both",
-        "cleanup": "Clean up temporary agent files",
-        "cleanupMode": "Workspace cleanup",
-        "cleanupOff": "Off",
-        "cleanupGlobal": "Use global settings",
-        "cleanupCustom": "Custom",
-        "title": "Hooks & cleanup"
-      },
-      "worktrees": {
-        "location": "Worktree location",
-        "locationPlaceholder": "Relative to project root",
-        "formatter": "Formatter command",
-        "title": "Worktrees & files"
-      },
-      "trust": {
-        "mode": "Agent trust",
-        "trust": "Trust repository in advance",
-        "ask": "Let agents ask",
-        "title": "Agent trust & browser"
+        "location": "Default project folder"
       },
       "mcp": {
-        "mode": "Project MCP policy",
-        "inherit": "Use global settings",
-        "override": "Project override",
-        "off": "Disable for this project",
-        "open": "Open MCP servers",
-        "hostPage": "Open host MCP settings",
-        "title": "Project MCP servers"
-      },
-      "sourceControl": {
-        "ai": "Show AI actions in source control",
-        "forkSync": "Keep fork in sync",
-        "draftPr": "Create draft PRs by default",
-        "githubAccount": "GitHub account",
-        "openGit": "Open Git and review settings"
-      },
-      "source-control": {
-        "title": "Source Control & GitHub"
+        "open": "Open MCP servers"
       }
     },
     "skills": {
@@ -422,7 +297,6 @@
       "title": "Skills and MCP",
       "refresh": "Refresh skills",
       "mcpServers": "MCP servers",
-      "projectMcp": "Project MCP settings",
       "localHeading": "Local skills",
       "search": "Search local skills",
       "offline": "Waiting for the local engine…",
@@ -462,7 +336,41 @@
     "offline": {
       "localMessage": "Reconnecting to the local engine…"
     },
-    "invalidInteger": "Enter a whole number of at least {{minimum}}."
+    "invalidInteger": "Enter a whole number of at least {{minimum}}.",
+    "account": {
+      "title": "Orca Cloud account",
+      "signIn": "Sign in to Orca Cloud",
+      "signInDescription": "Sign in on this device to connect GitHub, Linear, Slack, Webhooks and share bots.",
+      "signedOut": "Not signed in",
+      "signedIn": "Signed in",
+      "organization": "Organization",
+      "organizations": "Organizations",
+      "storage": "Credential storage",
+      "storageKeychain": "System keychain",
+      "storageHostKey": "Sealed on this device",
+      "storageRefused": "Unavailable",
+      "storageNote": "Storage note: {{warning}}",
+      "actions": "Account actions",
+      "checking": "Checking Orca Cloud sign-in…",
+      "starting": "Starting sign-in…",
+      "codeHint": "Open the Orca Cloud sign-in page in a browser and approve this code:",
+      "code": "Sign-in code",
+      "copyCode": "Copy code",
+      "copyFailed": "Couldn’t copy the code",
+      "openInBrowser": "Open in browser",
+      "waiting": "Waiting for approval in the browser…",
+      "cancelSignIn": "Cancel sign-in",
+      "signInFailed": "Sign-in failed. Try again.",
+      "reconnectRequired": "Sign in again to keep using Orca Cloud.",
+      "selectOrgFailed": "Could not change organization.",
+      "switchAccount": "Switch account",
+      "switchAccountHint": "Replaces this device's Orca Cloud account.",
+      "signOut": "Sign out",
+      "signingOut": "Signing out…",
+      "signOutFailed": "Could not sign out.",
+      "loadFailed": "Could not read Orca Cloud status.",
+      "connectorsSignedOut": "Sign in so this computer can connect GitHub, Linear, Slack and Webhooks."
+    }
   },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
@@ -484,33 +392,27 @@
         "system": "System",
         "light": "Light",
         "dark": "Dark",
-        "heading": "Theme",
-        "description": "System follows this device’s light or dark setting."
+        "heading": "Theme"
       },
       "title": "Appearance",
       "language": {
         "systemWithCurrent": "System ({{language}})",
-        "heading": "Language",
-        "footer": "Permission prompts use the device language."
+        "heading": "Language"
       },
       "usage": {
         "used": "Used",
         "remaining": "Remaining",
-        "heading": "Usage percentages",
-        "description": "Usage bars on Home and Accounts show how much of each limit is used or left. Saved on this phone."
+        "heading": "Usage percentages"
       },
       "files": {
         "compactFolders": "Compact folders",
-        "heading": "Files",
-        "compactFoldersDescription": "Show nested folders in one row, like src/main/kotlin."
+        "heading": "Files"
       }
     },
     "aboutScreen": {
       "title": "About",
       "tagline": "Open-source agent IDE for 100x builders",
-      "website": "Orca website",
       "sourceCode": "Orca source code",
-      "socialProfile": "Orca on X",
       "openLinkFailed": "Could not open the link. Try again."
     },
     "appUpdateSettingsRows": {
@@ -814,7 +716,7 @@
       "title": "Updates",
       "updateAll": "Update all",
       "doneNote": "Updated rows leave the list next time you open this screen.",
-      "orca": "Orca",
+      "orca": "Orca-M",
       "updatingTo": "Updating to {{version}}…",
       "hide": "Hide",
       "version": "Version",
@@ -882,7 +784,6 @@
   },
   "app": {
     "mobileOnboarding": {
-      "saveChoiceFailed": "Your choice could not be saved. Try again.",
       "notificationSettingsFailed": "Notification settings could not be updated. Try again.",
       "progress": "Onboarding progress",
       "stepProgress": "Step {{step}} of {{total}}"
@@ -1634,7 +1535,6 @@
       "artifactsNeedsComputer": "Connect a computer with Artifacts to see them",
       "hostsChanged": "Connected computers changed. Try again.",
       "inMore": "In More",
-      "reorderExplainer": "Drag to reorder. The top 3 show in your tab bar.",
       "saveFailed": "Could not save tab order. Previous order restored.",
       "resetOrder": "Reset",
       "moveUp": "Move up",
@@ -1931,15 +1831,10 @@
   },
   "onboarding": {
     "onboardingPage": {
-      "sessionViewTitle": "How should sessions open?",
       "notificationsTitle": "Don’t miss when an agent needs you",
-      "useChatUi": "Use chat",
-      "keepTerminal": "Keep terminal",
-      "openInTerminal": "Open sessions in the terminal",
       "enableNotifications": "Enable notifications",
       "notNow": "Not now",
       "skipNotifications": "Skip notifications for now",
-      "sessionViewLine": "You can change this any time in Settings → Chat.",
       "notificationsLine": "Orca-M can alert this phone when an agent finishes or needs you."
     },
     "notificationOnboardingPreview": {
@@ -3638,7 +3533,10 @@
       "loadingTerminal": "Loading terminal",
       "noTabs": "No tabs open",
       "noTabsStart": "Start an agent or a terminal.",
-      "noTabsStartChat": "Choose an agent to start a chat."
+      "noChatTitle": "No conversation on this branch yet",
+      "noChatBody": "Start a chat with an agent, or open the terminal.",
+      "startChat": "Start chat / Start agent",
+      "openTerminal": "Open terminal"
     },
     "commandDock": {
       "liveInputLabel": "Live terminal input",
@@ -7631,8 +7529,6 @@
       "agent": "Agent",
       "computer": "Device",
       "computerMessage": "Where the bot runs.",
-      "agentOn": "On {{host}}.",
-      "noAgent": "None",
       "noChatAgents": "No chat agents available on {{host}}.",
       "botsOffOn": "Bots are off on {{host}}",
       "updateDesktopFirst": "Update Orca on {{host}} first",

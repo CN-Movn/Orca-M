@@ -208,6 +208,7 @@ object ProotCommandBuilder {
         "ORCA_USER_DATA_PATH" to ORCAD_DATA_GUEST_DIR,
         "ORCA_DEFAULT_PROJECTS_ROOT" to defaultProjectsRoot,
         "ORCA_MOBILE_DEFAULT_PROJECTS_ROOT" to defaultProjectsRoot,
+        "ORCA_LOCAL_MOBILE_OWNER" to "1",
         "GIT_CONFIG_COUNT" to "5",
         "GIT_CONFIG_KEY_0" to "safe.directory",
         "GIT_CONFIG_VALUE_0" to "*",

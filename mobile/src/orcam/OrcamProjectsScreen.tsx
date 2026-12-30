@@ -9,6 +9,14 @@ import { SettingsScreen, SettingsSection } from '../settings/settings-screen-fra
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useHostClient } from '../transport/connection/host-client-hooks'
 import {
+  HOST_LIST_TARGET,
+  NO_HOST_LIST_INPUT,
+  hostWorktreeCatalogQuery
+} from '../host-screen/catalog/host-list-queries'
+import { useHostQuery } from '../query/host-query'
+import { useOpenMobileSession } from '../session/use-open-mobile-session'
+import { projectPrimaryWorktree, type ProjectTreeWorktree } from '../home/projects/project-tree'
+import {
   hostRepoCatalogSchema,
   type HostRepoCatalogRow
 } from '../host-screen/host-screen-reply-schema'
@@ -30,6 +38,42 @@ export function OrcamProjectsScreen() {
   const router = useRouter()
   const host = useHostClient(ORCAM_LOCAL_HOST_ID)
   const connected = host.state === 'connected'
+  const openMobileSession = useOpenMobileSession()
+  const worktreeQuery = useHostQuery(
+    hostWorktreeCatalogQuery,
+    { hostId: ORCAM_LOCAL_HOST_ID, client: host.client },
+    HOST_LIST_TARGET,
+    NO_HOST_LIST_INPUT,
+    { enabled: connected }
+  )
+  const projectWorktrees = useMemo<ProjectTreeWorktree[]>(
+    () =>
+      (worktreeQuery.data?.worktrees ?? []).map((worktree) => ({
+        worktreeId: worktree.worktreeId,
+        displayName: worktree.displayName || worktree.branch || worktree.path,
+        branch: worktree.branch,
+        parentWorktreeId: worktree.parentWorktreeId ?? null,
+        repoId: worktree.repoId,
+        path: worktree.path
+      })),
+    [worktreeQuery.data]
+  )
+  const openRepo = useCallback(
+    (repo: HostRepoCatalogRow) => {
+      const primary = projectPrimaryWorktree(projectWorktrees, repo.id)
+      if (primary) {
+        openMobileSession({
+          hostId: ORCAM_LOCAL_HOST_ID,
+          worktreeId: primary.worktreeId,
+          name: primary.displayName?.trim() || repo.displayName,
+          standalone: true
+        })
+        return
+      }
+      router.push(`/h/${encodeURIComponent(ORCAM_LOCAL_HOST_ID)}`)
+    },
+    [openMobileSession, projectWorktrees, router]
+  )
   const paths = useLocalStoragePaths()
   const defaultProjectsRoot = resolveDefaultProjectsRoot(paths ?? undefined)
   const [repos, setRepos] = useState<HostRepoCatalogRow[] | null>(null)
@@ -174,7 +218,7 @@ export function OrcamProjectsScreen() {
                 titleLines={1}
                 leading={<OrcaMIcon name="projects" size={18} color={colors.textSecondary} />}
                 navigates
-                onPress={() => router.push(`/h/${encodeURIComponent(ORCAM_LOCAL_HOST_ID)}`)}
+                onPress={() => openRepo(repo)}
               />
             ))
           ) : (

@@ -188,10 +188,7 @@
         "enabled": "启用 Bots",
         "followUps": "Bot 工作时排队跟进",
         "queue": "排队等待完成后处理",
-        "steer": "立即插入当前步骤",
-        "askSwitch": "切换 Bot 智能体前询问",
-        "queueFollowUps": "工作时排队跟进",
-        "cleanupFinished": "自动删除已完成的 Bot 工作区"
+        "steer": "立即插入当前步骤"
       },
       "chatVoice": {
         "title": "对话与语音",
@@ -223,7 +220,7 @@
         "prsCreated": "创建的 PR",
         "loading": "正在读取统计…",
         "unavailable": "暂无统计数据",
-        "accounts": "智能体登录与额度",
+        "accounts": "智能体设置与登录",
         "display": "用量条显示",
         "showUsed": "显示已用百分比",
         "showRemaining": "显示剩余百分比",
@@ -232,39 +229,9 @@
       "general": {
         "title": "基础",
         "workspace": "工作区",
-        "defaultProjectsRoot": "项目默认父目录",
-        "workspaceDir": "工作区目录",
-        "folderPerProject": "按项目分文件夹",
-        "editor": "编辑器与 Diff",
-        "autoSave": "自动保存",
-        "formatOnSave": "保存时格式化",
-        "finalNewline": "末尾插入换行",
-        "lineEndings": "换行符",
-        "lineEndingsAuto": "自动",
-        "wrapLines": "编辑器自动换行",
-        "ligatures": "连字",
-        "off": "关闭",
-        "auto": "自动",
-        "on": "开启",
-        "keybindings": "编辑器按键",
-        "keybindingsDefault": "默认",
-        "inlineBlame": "行内 Git Blame",
-        "diffView": "默认 Diff 视图",
-        "diffInline": "单列 Inline",
-        "diffSideBySide": "并排 Side-by-side",
-        "diffWrapLines": "Diff 自动换行",
-        "confirmations": "操作确认",
-        "confirmDeleteWorkspace": "删除工作区前确认",
-        "confirmDeleteAutomation": "删除自动化前确认",
-        "confirmDeleteChat": "删除聊天前确认",
-        "confirmDeleteArtifact": "删除产物前确认",
-        "confirmRunning": "关闭运行中会话前确认",
-        "cli": "高级",
-        "cliRegister": "注册 orca 命令",
-        "proxyUrl": "HTTP 代理",
-        "proxyBypass": "代理绕过规则",
-        "nodeMirror": "Node.js 下载镜像",
-        "engine": "本机引擎与更新"
+        "workspaceHint": "工作区目录、项目分组与默认目录",
+        "appearance": "外观与语言",
+        "appearanceHint": "主题、语言与文件树"
       },
       "unknownSection": "未找到该设置页，请返回设置列表重新选择。",
       "searchPlaceholder": "搜索设置、智能体、MCP 或 Git",
@@ -276,21 +243,7 @@
         "title": "工作区",
         "defaultRoot": "项目默认父目录",
         "workspaceDir": "工作区目录",
-        "nest": "按项目分文件夹",
-        "cleanup": "自动清理",
-        "review": "审查并手动清理工作区",
-        "deleteMerged": "删除已合并工作区",
-        "deleteUnchanged": "删除无改动工作区",
-        "deleteInactive": "清理不活跃工作区",
-        "inactiveDays": "不活跃天数",
-        "days7": "7 天",
-        "days14": "14 天",
-        "days30": "30 天",
-        "days60": "60 天",
-        "deleteBots": "删除已完成的 Bot 工作区",
-        "protection": "保护",
-        "alwaysKept": "始终保留",
-        "keepIgnored": "保留含忽略文件的工作区"
+        "nest": "按项目分文件夹"
       },
       "git": {
         "title": "Git 与审查",
@@ -301,120 +254,42 @@
         "branchPrefixCustom": "自定义分支前缀",
         "keepMainUpToDate": "保持本地 main 最新",
         "deleteHistoryWithWorkspace": "随工作区删除智能体历史",
-        "confirmRunning": "停止运行中会话前确认",
         "aiAndReview": "AI 与代码审查",
-        "sourceControlAi": "提交与审查提示词",
-        "openProjects": "打开项目与工作区",
-        "apiBudget": "GitHub / GitLab 额度"
+        "openProjects": "打开项目与工作区"
       },
       "integrations": {
         "title": "集成与连接器",
-        "review": "评审与任务",
-        "showInTasks": "在任务中显示",
         "openTasks": "打开任务",
         "openGit": "Git 与审查设置"
       },
       "privacy": {
         "title": "隐私与诊断",
-        "telemetry": "共享匿名使用数据",
-        "sessionSearch": "搜索会话内部",
-        "sessionSearchSidebar": "在侧栏打开搜索",
-        "reviewDiagnostics": "发送诊断前先审阅",
         "diagnostics": "诊断与日志",
         "troubleshoot": "故障排查",
         "connectionLog": "连接日志",
-        "about": "关于与项目主页",
-        "policy": "隐私政策（orca.dev/privacy）"
+        "about": "关于与项目主页"
       },
       "experimental": {
         "title": "实验功能",
-        "idleSleep": "空闲智能体休眠",
-        "idleMinutes": "空闲分钟数",
-        "shallowRepack": "浅克隆 Git 存储整理",
-        "terminalDiagnostics": "诊断记录"
+        "shallowRepack": "浅克隆 Git 存储整理"
       }
     },
     "engine": {
       "title": "本机引擎与更新",
       "links": "更多",
       "hostSettings": "本机连接与诊断",
-      "about": "关于 Orca-M",
+      "about": "关于与更新",
       "offline": "本机引擎尚未连接",
-      "rejected": "本机引擎拒绝了该设置"
+      "rejected": "本机引擎拒绝了该设置",
+      "aboutHint": "版本、GitHub Release 更新与项目主页"
     },
     "projectSettings": {
-      "title": "项目设置",
-      "localNote": "以上偏好仅保存在本机。",
-      "openProjects": "打开项目与工作区",
-      "general": {
-        "displayName": "显示名称",
-        "iconColor": "项目图标颜色",
-        "jiraProject": "默认 Jira 项目",
-        "jiraProjectPlaceholder": "例如 PROJ",
-        "hideSidebar": "在侧栏隐藏此项目",
-        "title": "通用"
-      },
       "repositories": {
         "open": "管理本机项目与仓库",
-        "location": "项目默认落盘目录",
-        "title": "仓库与文件夹"
-      },
-      "secrets": {
-        "envVars": "环境变量",
-        "envVarsHint": "每行一条 KEY=VALUE",
-        "valueStorage": "Secret 值存储",
-        "localSecure": "本机安全存储",
-        "title": "密钥与环境"
-      },
-      "hooks": {
-        "setup": "Setup 脚本",
-        "archive": "Archive 脚本",
-        "runPolicy": "运行时机",
-        "ask": "每次询问",
-        "run": "默认运行",
-        "skip": "默认跳过",
-        "wait": "等待 Setup 完成后再启动智能体",
-        "source": "命令来源",
-        "sourceYaml": "仅 orca.yaml",
-        "sourceLocal": "仅本地",
-        "sourceBoth": "两者都用",
-        "cleanup": "清理临时代理文件",
-        "cleanupMode": "工作区清理",
-        "cleanupOff": "关闭",
-        "cleanupGlobal": "跟随全局",
-        "cleanupCustom": "自定义",
-        "title": "Hooks 与清理"
-      },
-      "worktrees": {
-        "location": "工作树位置",
-        "locationPlaceholder": "相对项目根目录",
-        "formatter": "Formatter 命令",
-        "title": "工作树与文件"
-      },
-      "trust": {
-        "mode": "智能体信任",
-        "trust": "预先信任仓库",
-        "ask": "让智能体询问",
-        "title": "智能体信任与浏览器"
+        "location": "项目默认落盘目录"
       },
       "mcp": {
-        "mode": "项目 MCP 策略",
-        "inherit": "继承全局",
-        "override": "项目覆盖",
-        "off": "在此项目关闭",
-        "open": "打开 MCP 服务器",
-        "hostPage": "打开宿主 MCP 设置页",
-        "title": "项目 MCP 服务器"
-      },
-      "sourceControl": {
-        "ai": "显示源代码管理 AI 操作",
-        "forkSync": "保持 Fork 同步",
-        "draftPr": "默认创建草稿 PR",
-        "githubAccount": "GitHub 账号",
-        "openGit": "打开 Git 与审查设置"
-      },
-      "source-control": {
-        "title": "源码管理与 GitHub"
+        "open": "打开 MCP 服务器"
       }
     },
     "skills": {
@@ -422,7 +297,6 @@
       "title": "技能与 MCP",
       "refresh": "刷新技能",
       "mcpServers": "MCP 服务器",
-      "projectMcp": "项目级 MCP 配置",
       "localHeading": "本机技能",
       "search": "搜索本机技能",
       "offline": "正在等待本机引擎连接…",
@@ -462,7 +336,41 @@
     "offline": {
       "localMessage": "本机引擎正在重新连接…"
     },
-    "invalidInteger": "请输入不小于 {{minimum}} 的整数。"
+    "invalidInteger": "请输入不小于 {{minimum}} 的整数。",
+    "account": {
+      "title": "Orca Cloud 账户",
+      "signIn": "登录 Orca Cloud",
+      "signInDescription": "在这台设备上登录后，即可连接 GitHub、Linear、Slack、Webhooks 并分享 Bot。",
+      "signedOut": "未登录",
+      "signedIn": "已登录",
+      "organization": "组织",
+      "organizations": "组织",
+      "storage": "凭据存储",
+      "storageKeychain": "系统密钥链",
+      "storageHostKey": "已加密保存在本机",
+      "storageRefused": "不可用",
+      "storageNote": "存储提示：{{warning}}",
+      "actions": "账号操作",
+      "checking": "正在检查 Orca Cloud 登录状态…",
+      "starting": "正在发起登录…",
+      "codeHint": "请在浏览器中打开 Orca Cloud 登录页并批准以下代码：",
+      "code": "登录代码",
+      "copyCode": "复制代码",
+      "copyFailed": "无法复制代码",
+      "openInBrowser": "在浏览器中打开",
+      "waiting": "正在等待浏览器中批准…",
+      "cancelSignIn": "取消登录",
+      "signInFailed": "登录失败，请重试。",
+      "reconnectRequired": "请重新登录以继续使用 Orca Cloud。",
+      "selectOrgFailed": "无法切换组织。",
+      "switchAccount": "切换账号",
+      "switchAccountHint": "将替换此设备的 Orca Cloud 账号。",
+      "signOut": "退出登录",
+      "signingOut": "正在退出…",
+      "signOutFailed": "无法退出登录。",
+      "loadFailed": "无法读取 Orca Cloud 状态。",
+      "connectorsSignedOut": "登录后，这台设备才能连接 GitHub、Linear、Slack 与 Webhooks。"
+    }
   },
   "accounts": {
     "screen": {
@@ -673,7 +581,6 @@
     "mobileOnboarding": {
       "notificationSettingsFailed": "无法更新通知设置。请重试",
       "progress": "入门引导进度",
-      "saveChoiceFailed": "无法保存选择。请重试",
       "stepProgress": "第 {{step}} 步，共 {{total}} 步"
     },
     "notifications": {
@@ -3862,7 +3769,6 @@
       "artifactsNeedsComputer": "连接支持产物的电脑后即可查看",
       "hostsChanged": "已连接的电脑发生了变化。请重试。",
       "inMore": "在“更多”中",
-      "reorderExplainer": "拖动以调整顺序。前 3 项会显示在标签栏中。",
       "saveFailed": "无法保存标签页顺序，已恢复之前的顺序。",
       "resetOrder": "重置",
       "moveUp": "上移",
@@ -4257,15 +4163,10 @@
     },
     "onboardingPage": {
       "enableNotifications": "启用通知",
-      "keepTerminal": "继续使用终端",
       "notNow": "暂不",
       "notificationsTitle": "智能体需要你时，及时收到提醒",
-      "openInTerminal": "在终端中打开会话",
-      "sessionViewTitle": "以何种方式打开会话？",
       "skipNotifications": "暂不启用通知",
-      "sessionViewLine": "你可以随时在“设置” → “聊天”中更改。",
-      "notificationsLine": "智能体完成或需要你处理时，Orca-M 会及时通知这部手机",
-      "useChatUi": "使用聊天界面"
+      "notificationsLine": "智能体完成或需要你处理时，Orca-M 会及时通知这部手机"
     }
   },
   "pullRequest": {
@@ -4681,8 +4582,11 @@
       "loadingTerminal": "正在加载终端",
       "noTabs": "没有打开的标签页",
       "noTabsStart": "启动智能体或终端",
-      "noTabsStartChat": "选择智能体开始对话",
-      "terminalTakingLonger": "终端加载时间超出预期"
+      "terminalTakingLonger": "终端加载时间超出预期",
+      "noChatTitle": "当前分支还没有对话",
+      "noChatBody": "与智能体开始对话，或打开终端。",
+      "startChat": "开始对话 / 启动智能体",
+      "openTerminal": "打开终端"
     },
     "agentChildRow": {
       "agent": "智能体",
@@ -5693,11 +5597,9 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "无法打开链接。请重试",
-      "socialProfile": "Orca 的 X 主页",
       "sourceCode": "Orca 源代码",
       "tagline": "助力开发者百倍提效的开源智能体 IDE",
-      "title": "关于",
-      "website": "Orca 网站"
+      "title": "关于"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "检查失败",
@@ -5718,23 +5620,19 @@
     "appearance": {
       "language": {
         "heading": "语言",
-        "footer": "权限提示使用设备的语言",
         "systemWithCurrent": "系统（{{language}}）"
       },
       "usage": {
         "used": "已用",
         "remaining": "剩余",
-        "heading": "用量百分比",
-        "description": "首页和“账户”页面上的用量条会显示各项限额的已用或剩余比例。该设置保存在此手机上"
+        "heading": "用量百分比"
       },
       "files": {
         "compactFolders": "合并显示文件夹",
-        "heading": "文件",
-        "compactFoldersDescription": "将嵌套文件夹显示在同一行，例如 src/main/kotlin。"
+        "heading": "文件"
       },
       "theme": {
         "dark": "深色",
-        "description": "选择“系统”时，将跟随此设备的浅色或深色设置",
         "heading": "主题",
         "light": "浅色",
         "system": "系统"
@@ -8156,8 +8054,6 @@
       "agent": "智能体",
       "computer": "设备",
       "computerMessage": "bot 运行的位置",
-      "agentOn": "位于 {{host}}",
-      "noAgent": "无",
       "noChatAgents": "{{host}} 上没有可用的聊天智能体",
       "botsOffOn": "{{host}} 上的 Bots 已关闭",
       "updateDesktopFirst": "请先更新 {{host}} 上的 Orca",

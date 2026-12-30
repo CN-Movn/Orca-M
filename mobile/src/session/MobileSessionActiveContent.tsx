@@ -8,7 +8,7 @@ import {
   terminalPaneKeyboardLayout
 } from '../terminal/session/pane-layout/mobile-terminal-pane-layout'
 import { Platform, Text, useWindowDimensions, View } from 'react-native'
-import { CircleAlert } from 'lucide-react-native'
+import { CircleAlert, MessageSquare } from 'lucide-react-native'
 import { MobileBrowserTabBody } from '../browser/MobileBrowserTabBody'
 import { TerminalPaneView } from '../terminal/session/pane-layout/TerminalPaneView'
 import { MountedTerminalPanes } from '../terminal/session/pane-layout/mounted-terminal-lru'
@@ -42,8 +42,15 @@ import type { MobileSessionActiveContentController } from './mobile-session-acti
 export function MobileSessionActiveContent(props: {
   controller: MobileSessionActiveContentController
   onTerminalHeightChange: (height: number) => void
+  localGuideShown?: boolean
+  onRevealLocalTerminal?: () => void
 }) {
-  const { controller, onTerminalHeightChange } = props
+  const {
+    controller,
+    onTerminalHeightChange,
+    localGuideShown = false,
+    onRevealLocalTerminal
+  } = props
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const executionHost = useWorkspaceExecutionHost()
@@ -169,6 +176,10 @@ export function MobileSessionActiveContent(props: {
         onReconnect={forceReconnectHost ? () => void forceReconnectHost(hostId) : null}
         onRetryTabs={() => void retryPendingTerminalRecovery()}
         onNewTab={controller.panelRoutes.handleOpenNewTab}
+        onOpenTerminal={() => {
+          onRevealLocalTerminal?.()
+          void controller.terminalCreate.handleCreateTerminal()
+        }}
       />
     ) : activeMarkdownTab ? (
       <View style={styles.markdownFrame}>
@@ -255,6 +266,23 @@ export function MobileSessionActiveContent(props: {
           }
         />
       )
+    ) : localGuideShown ? (
+      <MobileStateView
+        icon={MessageSquare}
+        title={t('session.activeContent.noChatTitle', 'No conversation on this branch yet')}
+        message={t(
+          'session.activeContent.noChatBody',
+          'Start a chat with an agent, or open the terminal.'
+        )}
+        action={{
+          label: t('session.activeContent.startChat', 'Start chat / Start agent'),
+          onPress: controller.panelRoutes.handleOpenNewTab
+        }}
+        secondaryAction={{
+          label: t('session.activeContent.openTerminal', 'Open terminal'),
+          onPress: () => onRevealLocalTerminal?.()
+        }}
+      />
     ) : (
       <View style={styles.terminalFrame}>
         <MountedTerminalPanes terminals={terminals} visibleHandles={visibleTerminalHandles}>

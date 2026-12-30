@@ -167,7 +167,6 @@
     "mobileOnboarding": {
       "notificationSettingsFailed": "無法更新通知設定，請重試。",
       "progress": "入門導覽進度",
-      "saveChoiceFailed": "無法儲存你的選擇，請重試。",
       "stepProgress": "第 {{step}} 步，共 {{total}} 步"
     },
     "notifications": {
@@ -3347,7 +3346,6 @@
       "artifactsNeedsComputer": "請先連線支援成品的電腦，才能查看成品",
       "hostsChanged": "已連線的電腦有變動。請再試一次。",
       "inMore": "在「更多」中",
-      "reorderExplainer": "拖曳以調整順序。前 3 項會顯示在分頁列中。",
       "saveFailed": "無法儲存分頁順序，已還原先前的順序。",
       "resetOrder": "重設"
     },
@@ -3738,15 +3736,10 @@
     },
     "onboardingPage": {
       "enableNotifications": "啟用通知",
-      "keepTerminal": "繼續使用終端機",
       "notNow": "暫時不要",
       "notificationsTitle": "代理程式需要你時，別錯過通知",
-      "openInTerminal": "在終端機中開啟工作階段",
-      "sessionViewTitle": "如何開啟工作階段？",
       "skipNotifications": "暫不啟用通知",
-      "sessionViewLine": "你可以隨時在「設定」→「聊天」中變更此設定。",
-      "notificationsLine": "電腦閒置時，若代理程式完成工作或需要你，Orca-M 的推播服務會通知此手機。",
-      "useChatUi": "使用聊天"
+      "notificationsLine": "電腦閒置時，若代理程式完成工作或需要你，Orca-M 的推播服務會通知此手機。"
     }
   },
   "pullRequest": {
@@ -4162,7 +4155,6 @@
       "loadingTerminal": "正在載入終端機",
       "noTabs": "沒有開啟的分頁",
       "noTabsStart": "啟動代理程式或終端機。",
-      "noTabsStartChat": "選擇代理程式開始對話",
       "terminalTakingLonger": "終端機載入時間超出預期"
     },
     "agentChildRow": {
@@ -5174,11 +5166,9 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "無法開啟連結，請再試一次。",
-      "socialProfile": "Orca 的 X 帳號",
       "sourceCode": "Orca 原始碼",
       "tagline": "助開發者發揮 100 倍效率的開源代理程式 IDE",
-      "title": "關於",
-      "website": "Orca 網站"
+      "title": "關於"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "無法檢查",
@@ -5199,18 +5189,15 @@
     "appearance": {
       "language": {
         "heading": "語言",
-        "footer": "權限提示會使用裝置語言。",
         "systemWithCurrent": "系統（{{language}}）"
       },
       "usage": {
         "used": "已用",
         "remaining": "剩餘",
-        "heading": "用量百分比",
-        "description": "「首頁」和「帳戶」中的用量列會顯示每項限額已用或剩餘多少。設定儲存在此手機上。"
+        "heading": "用量百分比"
       },
       "theme": {
         "dark": "深色",
-        "description": "「系統」會使用此裝置的淺色或深色設定。",
         "heading": "主題",
         "light": "淺色",
         "system": "系統"
@@ -5218,8 +5205,7 @@
       "title": "外觀",
       "files": {
         "compactFolders": "合併顯示資料夾",
-        "heading": "檔案",
-        "compactFoldersDescription": "將巢狀資料夾顯示在同一列，例如 src/main/kotlin。"
+        "heading": "檔案"
       }
     },
     "browserSettingsScreen": {
@@ -10189,8 +10175,6 @@
       "agent": "代理程式",
       "computer": "電腦",
       "computerMessage": "bot 執行的位置。",
-      "agentOn": "在 {{host}} 上。",
-      "noAgent": "無",
       "noChatAgents": "{{host}} 上沒有可用的聊天代理程式。",
       "botsOffOn": "{{host}} 已關閉 Bots 功能",
       "updateDesktopFirst": "請先更新 {{host}} 上的 Orca",

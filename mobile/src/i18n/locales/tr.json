@@ -160,7 +160,6 @@
     "mobileOnboarding": {
       "notificationSettingsFailed": "Bildirim ayarları güncellenemedi. Tekrar deneyin.",
       "progress": "Başlangıç adımlarındaki ilerleme",
-      "saveChoiceFailed": "Seçiminiz kaydedilemedi. Tekrar deneyin.",
       "stepProgress": "{{total}} adımın {{step}}. adımı"
     },
     "notifications": {
@@ -3210,7 +3209,6 @@
       "artifactsNeedsComputer": "Artifact'leri görmek için artifact özelliği olan bir bilgisayar bağlayın",
       "hostsChanged": "Bağlı bilgisayarlar değişti. Yeniden deneyin.",
       "inMore": "Diğer bölümünde",
-      "reorderExplainer": "Yeniden sıralamak için sürükleyin. İlk 3 öğe sekme çubuğunuzda görünür.",
       "saveFailed": "Sekme sırası kaydedilemedi. Önceki sıra geri yüklendi.",
       "resetOrder": "Sıfırla"
     },
@@ -3597,14 +3595,9 @@
     },
     "onboardingPage": {
       "enableNotifications": "Bildirimleri etkinleştir",
-      "keepTerminal": "Terminalle devam et",
       "notNow": "Şimdi değil",
       "notificationsTitle": "Bir ajanın size ihtiyacı olduğunda haberdar olun",
-      "openInTerminal": "Oturumları terminalde aç",
-      "sessionViewTitle": "Oturumlar nasıl açılsın?",
       "skipNotifications": "Bildirimleri şimdilik atla",
-      "useChatUi": "Sohbet Arayüzünü kullan",
-      "sessionViewLine": "Bunu istediğiniz zaman Ayarlar → Sohbet bölümünden değiştirebilirsiniz.",
       "notificationsLine": "Orca-M'nın anlık bildirim hizmeti, bilgisayarınız boştayken bir ajan işi bitirdiğinde veya size ihtiyaç duyduğunda bu telefonu bilgilendirir."
     }
   },
@@ -5030,11 +5023,9 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "Bağlantı açılamadı. Yeniden deneyin.",
-      "socialProfile": "X'te Orca",
       "sourceCode": "Orca kaynak kodu",
       "tagline": "100 kat daha üretken geliştiriciler için açık kaynaklı ajan IDE'si",
-      "title": "Hakkında",
-      "website": "Orca web sitesi"
+      "title": "Hakkında"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "Kontrol edilemedi",
@@ -5055,12 +5046,10 @@
     "appearance": {
       "language": {
         "heading": "Dil",
-        "systemWithCurrent": "Sistem ({{language}})",
-        "footer": "İzin istemleri aygıtın dilini kullanır."
+        "systemWithCurrent": "Sistem ({{language}})"
       },
       "theme": {
         "dark": "Koyu",
-        "description": "Sistem seçeneği bu cihazın açık veya koyu tema ayarını kullanır.",
         "heading": "Tema",
         "light": "Açık",
         "system": "Sistem"
@@ -5069,13 +5058,11 @@
       "usage": {
         "used": "Kullanılan",
         "remaining": "Kalan",
-        "heading": "Kullanım yüzdeleri",
-        "description": "Ana Sayfa ve Hesaplar’daki kullanım çubukları, her sınırın ne kadarının kullanıldığını veya kaldığını gösterir. Bu ayar telefona kaydedilir."
+        "heading": "Kullanım yüzdeleri"
       },
       "files": {
         "compactFolders": "Kompakt klasörler",
-        "heading": "Dosyalar",
-        "compactFoldersDescription": "İç içe klasörleri src/main/kotlin gibi tek satırda gösterir."
+        "heading": "Dosyalar"
       }
     },
     "browserSettingsScreen": {
@@ -9914,8 +9901,6 @@
       "agent": "Ajan",
       "computer": "Bilgisayar",
       "computerMessage": "Botun çalıştığı yer.",
-      "agentOn": "{{host}} üzerinde.",
-      "noAgent": "Yok",
       "noChatAgents": "{{host}} üzerinde kullanılabilir sohbet ajanı yok.",
       "botsOffOn": "{{host}} üzerinde botlar kapalı",
       "updateDesktopFirst": "Önce {{host}} üzerinde Orca’yı güncelleyin",

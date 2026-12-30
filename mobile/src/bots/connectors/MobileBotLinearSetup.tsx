@@ -24,6 +24,8 @@ import type { ConnectorPage } from './connector-pages'
 import type { PhoneLinearView } from './use-phone-connector-account'
 import { usePhoneConnectTrip, useSignInOnOpen } from './use-phone-connect-trip'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { useRouter } from 'expo-router'
+import { OrcaCloudSignInButton } from './OrcaCloudSignInButton'
 
 // Linear never returns from its own error page, so after this long the wait says what it likely is.
 const STUCK_MS = 30_000
@@ -74,6 +76,7 @@ export function MobileBotLinearSetup(props: {
 }) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
+  const router = useRouter()
   const { bot, linear, hostName } = props
   const { copyText, copiedText, copiedLabel, copyAnnouncement } = useMobileCopyFeedback()
   const [picked, setPicked] = useState<string | null>(null)
@@ -208,7 +211,8 @@ export function MobileBotLinearSetup(props: {
         return (
           <MobileStateView loading title={t('bots.linear.setup.checking', 'Checking Linear…')} />
         )
-      case 'failed':
+      case 'failed': {
+        const signedOut = step.code === 'signed_out'
         return (
           <MobileStateView
             iconElement={<MobileConnectorLogo source="linear" size={28} />}
@@ -216,13 +220,27 @@ export function MobileBotLinearSetup(props: {
             action={
               step.code === BOT_LINEAR_OFF || !props.online
                 ? null
-                : {
+                : signedOut
+                  ? {
+                      label: t('orcam.account.signIn', 'Sign in to Orca Cloud'),
+                      onPress: () => router.push('/orcam-account')
+                    }
+                  : {
+                      label: t('bots.linear.setup.retry', 'Try again'),
+                      onPress: () => void refresh()
+                    }
+            }
+            secondaryAction={
+              signedOut && props.online
+                ? {
                     label: t('bots.linear.setup.retry', 'Try again'),
                     onPress: () => void refresh()
                   }
+                : null
             }
           />
         )
+      }
       case 'connect':
         return (
           <>
@@ -259,6 +277,7 @@ export function MobileBotLinearSetup(props: {
               />
             </SettingsSection>
             {step.error ? <SettingsNote error>{error(step.error)}</SettingsNote> : null}
+            {step.error === 'signed_out' ? <OrcaCloudSignInButton /> : null}
           </>
         )
       case 'waiting':
@@ -286,6 +305,9 @@ export function MobileBotLinearSetup(props: {
           <>
             {trip.status === 'failed' ? (
               <SettingsNote error>{error(trip.error)}</SettingsNote>
+            ) : null}
+            {trip.status === 'failed' && trip.error === 'signed_out' ? (
+              <OrcaCloudSignInButton />
             ) : null}
             <SettingsSection
               first

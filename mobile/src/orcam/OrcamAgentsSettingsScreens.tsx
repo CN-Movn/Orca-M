@@ -144,13 +144,15 @@ export function OrcamOrchestrationSettingsScreen() {
     <Page title={t('orcam.settings.orchestration.title', 'Orchestration')}>
       {host.error ? <SettingsNote error>{host.error}</SettingsNote> : null}
       <SettingsSection first>
-        <ListRow
+        <HostNumberRow
+          host={host}
+          settingKey="nestedWorkerMaxDepth"
+          minimum={1}
           title={t('orcam.settings.orchestration.maxDepth', 'Maximum worker nesting depth')}
-          value={String(host.settings?.nestedWorkerMaxDepth ?? '—')}
+          fallback={4}
         />
         <HostSwitchRow
           host={host}
-          readOnly
           settingKey="orchestrationWorkerAutoReleaseEnabled"
           title={t(
             'orcam.settings.orchestration.autoRelease',
@@ -166,7 +168,6 @@ export function OrcamOrchestrationSettingsScreen() {
             'Allow the coordinator to approve worker permissions'
           )}
           fallback={false}
-          readOnly
         />
       </SettingsSection>
       <SettingsSection>
@@ -233,7 +234,7 @@ export function OrcamStatsSettingsScreen() {
           />
         )}
         <NavRow
-          title={t('orcam.settings.stats.accounts', 'Agent sign-in and usage limits')}
+          title={t('orcam.settings.stats.accounts', 'Agent settings and sign-in')}
           icon="accounts"
           onPress={() => router.push('/orcam-agents')}
         />
