@@ -2,7 +2,7 @@
   "name": "orca-mobile",
   "version": "0.1.0",
   "private": true,
-  "license": "MIT",
+  "license": "MITNC-1.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/CN-Movn/Orca-M.git"

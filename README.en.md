@@ -17,7 +17,7 @@ A bundled Debian 12 PRoot base and the original <code>orcad</code> engine start 
 <p>
   <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.1.0"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.1.0"></a>
   <img src="https://img.shields.io/badge/Android-arm64--v8a%20%7C%20x86__64-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android arm64-v8a and x86_64">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/CN-Movn/Orca-M?style=flat&amp;color=0E1116" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.0-0E1116?style=flat" alt="License: MITNC-1.0"></a>
   <img src="https://img.shields.io/badge/GitHub%20Store-verified%20signing-24292F?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub Store · verified signing">
 </p>
 
@@ -156,12 +156,18 @@ node mobile/scripts/build-orcam-offline-apk.mjs --abi arm64-v8a --require-releas
 
 </details>
 
+## License
+
+- **Orca-M original material and modifications**: licensed under [MITNC-1.0](LICENSE) (MIT + NO CLAUDE License, SPDX: `LicenseRef-MITNC-1.0`).
+- **Original `stablyai/orca` code**: remains under the [MIT License](LICENSE-UPSTREAM-MIT), with `Copyright (c) 2026 Lovecast Inc.` fully preserved.
+- Third-party components (Debian packages, PRoot, Node.js, and separately installed agents) keep their own licenses — see [NOTICE](NOTICE).
+
 ---
 
 <div align="center">
 
 **Orca-M** is independently maintained by [CN-Movn](https://github.com/CN-Movn) as a fork of [stablyai/orca](https://github.com/stablyai/orca). Thanks to the upstream authors and contributors.<br/>
-Released under the [MIT License](LICENSE); third-party components keep their own licenses — see [NOTICE](NOTICE).<br/>
-[License](LICENSE) · [Credits](NOTICE) · [Privacy](PRIVACY.md) · [Mobile build guide](mobile/README.md) · [简体中文](README.md)
+Orca-M original material and modifications use [MITNC-1.0](LICENSE); original upstream code stays under [MIT](LICENSE-UPSTREAM-MIT).<br/>
+[MITNC-1.0](LICENSE) · [Upstream MIT](LICENSE-UPSTREAM-MIT) · [Credits](NOTICE) · [Privacy](PRIVACY.md) · [Mobile build guide](mobile/README.md) · [简体中文](README.md)
 
 </div>

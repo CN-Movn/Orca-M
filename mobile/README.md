@@ -49,3 +49,7 @@ sha256sum -c Orca-M-v0.1.0-arm64-v8a.apk.sha256
 ## GitHub Actions
 
 在仓库 Secrets 配置 `ORCA_ANDROID_KEYSTORE_BASE64`（密钥库的 Base64）、`ORCA_ANDROID_KEYSTORE_PASSWORD`、`ORCA_ANDROID_KEY_ALIAS`、`ORCA_ANDROID_KEY_PASSWORD`。先手动运行 [Orca-M Android Release](../.github/workflows/orcam-android-release.yml) 验证制品。推送与 app.json 版本一致的 `v*` 标签时工作流才会发布到 GitHub Releases，已有同名附件不会被覆盖。
+
+## 许可
+
+Orca-M 原创及修改部分采用 [MITNC-1.0](../LICENSE)；上游 stablyai/orca 原始代码继续遵循 [MIT 许可证](../LICENSE-UPSTREAM-MIT)（`Copyright (c) 2026 Lovecast Inc.`）。第三方组件保留各自许可，详见 [NOTICE](../NOTICE)。

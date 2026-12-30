@@ -17,7 +17,7 @@
 <p>
   <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.1.0"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.1.0"></a>
   <img src="https://img.shields.io/badge/Android-arm64--v8a%20%7C%20x86__64-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android arm64-v8a and x86_64">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/CN-Movn/Orca-M?style=flat&amp;color=0E1116" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.0-0E1116?style=flat" alt="License: MITNC-1.0"></a>
   <img src="https://img.shields.io/badge/GitHub%20Store-verified%20signing-24292F?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub Store · verified signing">
 </p>
 
@@ -156,12 +156,18 @@ node mobile/scripts/build-orcam-offline-apk.mjs --abi arm64-v8a --require-releas
 
 </details>
 
+## 开源协议
+
+- **Orca-M 原创及修改部分**：采用 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE License，SPDX：`LicenseRef-MITNC-1.0`）。
+- **上游 `stablyai/orca` 原始代码**：继续遵循 [MIT 许可证](LICENSE-UPSTREAM-MIT)，完整保留 `Copyright (c) 2026 Lovecast Inc.`。
+- 第三方组件（Debian 软件包、PRoot、Node.js 及单独安装的智能体等）保留各自许可，详见 [NOTICE](NOTICE)。
+
 ---
 
 <div align="center">
 
 **Orca-M** 由 [CN-Movn](https://github.com/CN-Movn) 基于 [stablyai/orca](https://github.com/stablyai/orca) 独立维护，感谢上游作者与贡献者。<br/>
-沿用 [MIT 许可证](LICENSE)，第三方组件保留各自许可，详见 [NOTICE](NOTICE)。<br/>
-[许可证](LICENSE) · [致谢](NOTICE) · [隐私说明](PRIVACY.md) · [移动端构建指南](mobile/README.md) · [English](README.en.md)
+Orca-M 原创及修改部分采用 [MITNC-1.0](LICENSE)，上游原始代码遵循 [MIT](LICENSE-UPSTREAM-MIT)。<br/>
+[MITNC-1.0](LICENSE) · [上游 MIT](LICENSE-UPSTREAM-MIT) · [致谢](NOTICE) · [隐私说明](PRIVACY.md) · [移动端构建指南](mobile/README.md) · [English](README.en.md)
 
 </div>
