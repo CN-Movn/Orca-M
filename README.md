@@ -1,41 +1,167 @@
-# Orca-M
+<div align="center">
 
-在 Android 手机上打开项目，让多个 AI 智能体一起工作。Orca-M 把精简的 Debian 12、PRoot 和原版 `orcad` 引擎打进 APK，直接在手机上运行，无需电脑、云端宿主或扫码配对。
+<sub><b>简体中文</b> · <a href="README.en.md">English</a></sub>
 
-[下载 Android 版](https://github.com/CN-Movn/Orca-M/releases/latest) · [构建指南](mobile/README.md) · [隐私说明](PRIVACY.md) · [English](#english)
+<br/><br/>
 
-## 从一个本地项目开始
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-dark.svg">
+  <img src="docs/assets/readme/logo-light.svg" alt="Orca-M" width="272" height="88">
+</picture>
 
-- **准备环境**　首次启动离线解压底座。按需联网安装 OpenCode、Codex 或 Antigravity，使用自己的账号或模型服务。
-- **分配任务**　创建多个 Bot，在头像工坊定制头像，让不同 Bot 分工协作。
-- **隔离修改**　打开本地项目，在 Git Worktree 中并行开发，分开保存不同任务的修改。
-- **查看结果**　在手机上预览、分享本地产物。应用可自动检查 GitHub Releases 上的新版本。
+<h2>把完整的 Orca，装进 Android 手机</h2>
+
+<p>零服务器 · 零配对 · 本机离线运行<br/>
+内置 Debian 12 PRoot 底座与原版 <code>orcad</code> 引擎，断网也能启动你的 AI 智能体工作台。</p>
+
+<p>
+  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.1.0"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.1.0"></a>
+  <img src="https://img.shields.io/badge/Android-arm64--v8a%20%7C%20x86__64-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android arm64-v8a and x86_64">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/CN-Movn/Orca-M?style=flat&amp;color=0E1116" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/GitHub%20Store-verified%20signing-24292F?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub Store · verified signing">
+</p>
+
+<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.1.0/Orca-M-v0.1.0-arm64-v8a.apk"><ins>下载 v0.1.0 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">更新日志</a> &nbsp;·&nbsp; <a href="PRIVACY.md">隐私说明</a> &nbsp;·&nbsp; <a href="README.en.md">English</a></h3>
+
+</div>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-showcase-dark.png">
+    <img src="docs/assets/readme/hero-showcase-light.png" alt="Orca-M 实机界面：项目与 Git Worktree、本地产物 Markdown 预览、三家智能体按需安装" width="100%">
+  </picture>
+</p>
+
+## 亮点
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 完整本机运行时
+
+Debian 12 PRoot 与原版 `orcad` 引擎离线内置，首次启动即就绪，无需电脑或扫码配对。
+
+</td>
+<td width="50%" valign="top">
+
+### 三家智能体，按需选装
+
+OpenCode、Codex 与 Antigravity 后台排队安装，完成后在卡片内直接登录自己的账号。
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 多 Bot 编排与聊天
+
+模型与思考强度随手切换，头像工坊定制形象，原生流式 Markdown 渲染。
+
+</td>
+<td width="50%" valign="top">
+
+### 项目与 Git Worktree
+
+直接打开 `/sdcard/Download` 里的项目，以树形视图管理主分支与子工作区。
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 本地产物工作台
+
+富文本 Markdown 预览、代码高亮与一键系统分享，文件始终留在本机。
+
+</td>
+<td width="50%" valign="top">
+
+### 顺滑更新
+
+GitHub Store 规范正式签名；基于 302 跳转检查新版本，不消耗 GitHub API 配额。
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/features-showcase-dark.png">
+    <img src="docs/assets/readme/features-showcase-light.png" alt="Orca-M 功能特写：设置中心、三家智能体排队安装与产物列表" width="100%">
+  </picture>
+</p>
 
 ## 安装
 
-1. 在 64 位 ARM Android 手机上打开 [GitHub Releases](https://github.com/CN-Movn/Orca-M/releases)，或在 GitHub Store 搜索 `CN-Movn/Orca-M`。选择 `Orca-M-v0.1.0-arm64-v8a.apk`，同时下载同名 `.sha256` 文件。
-2. 在下载目录运行 `sha256sum -c Orca-M-v0.1.0-arm64-v8a.apk.sha256`。也可用文件管理器计算 APK 的 SHA-256，与校验文件第一列逐字比对。若不一致，请重新下载。
-3. 按系统提示允许当前下载来源安装应用，安装后可关闭该授权。首次启动请留出解压空间，等待本机引擎就绪。按需允许通知和项目文件访问。
-4. 选择智能体并完成登录。离线底座可以在断网时初始化，下载智能体、调用在线模型和检查更新需要网络。
+**1. 下载 APK** — 推荐 [`Orca-M-v0.1.0-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.0/Orca-M-v0.1.0-arm64-v8a.apk)（185.7 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.0/Orca-M-v0.1.0-x86_64.apk)。
 
-正式版签名证书 SHA-256 为 `B43B673ECE2DD178F7216075F578D20F813192C59CE059F001AD1F24D20CA858`。若以前安装过不同签名的测试版，请先导出项目和重要数据，再卸载旧版。
+**2. 首次启动** — 按系统提示允许当前来源安装应用，打开后等待本机运行时解压完成。离线底座无需联网即可初始化。
 
-## 本地构建
+**3. 选装智能体** — 在「设置 → 智能体」中按需安装 OpenCode、Codex 或 Antigravity，并登录自己的账号或模型服务。下载智能体、调用在线模型和检查更新需要网络。
 
-使用 Node.js 24、仓库锁定的 pnpm、JDK 17 和 Android SDK。将下载、缓存、双架构引擎包及清单放入已忽略的 `.local/`。在 `.local/keys/release-signing.properties` 配置自己的签名密钥，按[移动端指南](mobile/README.md)准备依赖、Expo 原生工程和离线载荷后，在仓库根目录执行：
+也可以在 [GitHub Store](https://github.com/komi-store/komi-store) 搜索 `CN-Movn/Orca-M` 订阅更新。正式版使用永久固定签名，后续版本可直接覆盖安装。
+
+<details>
+<summary>校验和与正式签名指纹</summary>
+
+<br>
+
+**SHA-256**（亦见 [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.0/SHA256SUMS.txt)）
+
+```text
+e04a7074d4845fbaa7b6b6971c42a313d56867a712ddef0265b05e7eac8c799c  Orca-M-v0.1.0-arm64-v8a.apk
+1cd2f891ee564ec5da27578a32fbd2abb747b730efc82205a5642a94d6d20fc1  Orca-M-v0.1.0-x86_64.apk
+```
+
+在下载目录执行 `sha256sum Orca-M-v0.1.0-arm64-v8a.apk`，与上方数值或 `SHA256SUMS.txt` 逐字比对；若不一致请重新下载。
+
+**正式签名证书**（永久固定）
+
+- SHA-256：`B43B673ECE2DD178F7216075F578D20F813192C59CE059F001AD1F24D20CA858`
+- DN：`CN=Orca-M, O=CN-Movn`
+- 曾安装过其他签名测试版的设备，请先导出项目与重要数据，卸载旧版后再安装 `v0.1.0`。
+
+</details>
+
+## 架构
+
+```mermaid
+flowchart LR
+  A["Android Shell<br/>React Native · Expo"] --> B["PRoot<br/>Debian 12 Bookworm"]
+  B --> C["orcad<br/>原版 Orca 引擎"]
+  C --> D["orca CLI<br/>会话与工作区"]
+  D --> E["OpenCode"]
+  D --> F["Codex"]
+  D --> G["Antigravity"]
+  S["/sdcard/Download<br/>项目与 Worktree"] <--> B
+```
+
+<details>
+<summary>本地构建</summary>
+
+<br>
+
+需要 Node.js 24、仓库锁定的 pnpm、JDK 17 与 Android SDK（Build Tools、NDK、CMake）。下载、缓存、密钥与构建产物统一放在已忽略的 `.local/`：
 
 ```sh
+node scripts/orcam-packaging/build-manifest.mjs
+node scripts/orcam-packaging/build-offline-debian-bundle.mjs --abi arm64-v8a
 node mobile/scripts/build-orcam-offline-apk.mjs --abi arm64-v8a --require-release-signing
 ```
 
-APK 与 SHA-256 校验文件位于 `.local/artifacts/`。
+- 依赖安装、离线载荷准备与签名配置（`.local/keys/release-signing.properties`）见 [移动端指南](mobile/README.md) 与 [引擎打包指南](docs/orcam-packaging.md)。
+- 正式构建强制使用发布签名，并在打包前用 `apksigner` 校验 v2 / v3 签名与证书指纹。
+- APK 与 SHA-256 校验文件输出到 `.local/artifacts/`。
 
-## 致谢与许可
+</details>
 
-Orca-M 由 CN-Movn 基于 [stablyai/orca](https://github.com/stablyai/orca) 独立维护。感谢上游作者和贡献者。项目沿用 [MIT 许可证](LICENSE)，第三方组件保留各自的许可，详见 [NOTICE](NOTICE)。
+---
 
-## English
+<div align="center">
 
-Orca-M is an on-device AI agent workspace for Android. A bundled Debian 12 environment runs the original Orca daemon through PRoot. No desktop, hosted server or pairing is required. Install OpenCode, Codex or Antigravity on demand, coordinate bots across Git worktrees and preview or share files locally.
+**Orca-M** 由 [CN-Movn](https://github.com/CN-Movn) 基于 [stablyai/orca](https://github.com/stablyai/orca) 独立维护，感谢上游作者与贡献者。<br/>
+沿用 [MIT 许可证](LICENSE)，第三方组件保留各自许可，详见 [NOTICE](NOTICE)。<br/>
+[许可证](LICENSE) · [致谢](NOTICE) · [隐私说明](PRIVACY.md) · [移动端构建指南](mobile/README.md) · [English](README.en.md)
 
-Download the arm64 APK and matching checksum from [Releases](https://github.com/CN-Movn/Orca-M/releases). Verify the SHA-256 digest before installation. Initial runtime setup works offline. Agent downloads, hosted models and update checks require a network connection.
+</div>

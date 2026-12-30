@@ -1,0 +1,167 @@
+<div align="center">
+
+<sub><a href="README.md">简体中文</a> · <b>English</b></sub>
+
+<br/><br/>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-dark.svg">
+  <img src="docs/assets/readme/logo-light.svg" alt="Orca-M" width="272" height="88">
+</picture>
+
+<h2>The full Orca, right in your Android phone</h2>
+
+<p>No server · No pairing · Fully on-device<br/>
+A bundled Debian 12 PRoot base and the original <code>orcad</code> engine start your AI agent workspace even offline.</p>
+
+<p>
+  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.1.0"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.1.0"></a>
+  <img src="https://img.shields.io/badge/Android-arm64--v8a%20%7C%20x86__64-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android arm64-v8a and x86_64">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/CN-Movn/Orca-M?style=flat&amp;color=0E1116" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/GitHub%20Store-verified%20signing-24292F?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub Store · verified signing">
+</p>
+
+<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.1.0/Orca-M-v0.1.0-arm64-v8a.apk"><ins>Download v0.1.0 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">Changelog</a> &nbsp;·&nbsp; <a href="PRIVACY.md">Privacy</a> &nbsp;·&nbsp; <a href="README.md">简体中文</a></h3>
+
+</div>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-showcase-dark.png">
+    <img src="docs/assets/readme/hero-showcase-light.png" alt="Orca-M on a phone: projects and Git worktrees, local Markdown artifact preview, and three agents installed on demand" width="100%">
+  </picture>
+</p>
+
+## Highlights
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Complete on-device runtime
+
+Debian 12 PRoot and the original `orcad` engine ship inside the APK, ready at first launch with no desktop or QR pairing.
+
+</td>
+<td width="50%" valign="top">
+
+### Three agents, installed on demand
+
+Install OpenCode, Codex, and Antigravity through a background queue, then sign in straight from each card.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Multi-bot orchestration and chat
+
+Switch models and reasoning effort on the fly, design custom avatars, and read native streaming Markdown.
+
+</td>
+<td width="50%" valign="top">
+
+### Projects and Git worktrees on your phone
+
+Open projects under `/sdcard/Download` and manage the main branch and child workspaces in a clean tree.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Local artifacts workspace
+
+Rich Markdown preview, syntax-highlighted code, and one-tap system sharing — your files never leave the device.
+
+</td>
+<td width="50%" valign="top">
+
+### Effortless updates
+
+Permanent release signing that follows GitHub Store conventions, with 302-based update checks that never hit GitHub API limits.
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/features-showcase-dark.png">
+    <img src="docs/assets/readme/features-showcase-light.png" alt="Orca-M close-ups: settings, the three-agent install queue, and the local artifacts list" width="100%">
+  </picture>
+</p>
+
+## Install
+
+**1. Download the APK** — grab [`Orca-M-v0.1.0-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.0/Orca-M-v0.1.0-arm64-v8a.apk) (185.7 MiB) for modern ARM64 phones. Emulators and x86_64 devices can use the [`x86_64` build](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.0/Orca-M-v0.1.0-x86_64.apk).
+
+**2. First launch** — allow installs from the download source, then wait for the local runtime to finish extracting. The offline base needs no network to initialize.
+
+**3. Pick your agents** — install OpenCode, Codex, or Antigravity under Settings → Agents and sign in with your own accounts or model providers. Agent downloads, hosted models, and update checks need a network connection.
+
+You can also find `CN-Movn/Orca-M` in [GitHub Store](https://github.com/komi-store/komi-store) to follow releases. The release key is permanent, so future versions install straight over v0.1.0.
+
+<details>
+<summary>Checksums and release signing fingerprint</summary>
+
+<br>
+
+**SHA-256** (also in [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.1.0/SHA256SUMS.txt))
+
+```text
+e04a7074d4845fbaa7b6b6971c42a313d56867a712ddef0265b05e7eac8c799c  Orca-M-v0.1.0-arm64-v8a.apk
+1cd2f891ee564ec5da27578a32fbd2abb747b730efc82205a5642a94d6d20fc1  Orca-M-v0.1.0-x86_64.apk
+```
+
+Run `sha256sum Orca-M-v0.1.0-arm64-v8a.apk` in your download folder and compare it with the value above or `SHA256SUMS.txt`. If it differs, download the APK again.
+
+**Release signing certificate** (permanent)
+
+- SHA-256: `B43B673ECE2DD178F7216075F578D20F813192C59CE059F001AD1F24D20CA858`
+- DN: `CN=Orca-M, O=CN-Movn`
+- Coming from an earlier test build with a different signature? Export your projects and important data first, uninstall the old build, then install `v0.1.0`.
+
+</details>
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A["Android Shell<br/>React Native · Expo"] --> B["PRoot<br/>Debian 12 Bookworm"]
+  B --> C["orcad<br/>original Orca engine"]
+  C --> D["orca CLI<br/>sessions and workspaces"]
+  D --> E["OpenCode"]
+  D --> F["Codex"]
+  D --> G["Antigravity"]
+  S["/sdcard/Download<br/>projects and worktrees"] <--> B
+```
+
+<details>
+<summary>Build locally</summary>
+
+<br>
+
+You need Node.js 24, the repo-pinned pnpm, JDK 17, and the Android SDK (Build Tools, NDK, CMake). Keep downloads, caches, keys, and build output inside the git-ignored `.local/`:
+
+```sh
+node scripts/orcam-packaging/build-manifest.mjs
+node scripts/orcam-packaging/build-offline-debian-bundle.mjs --abi arm64-v8a
+node mobile/scripts/build-orcam-offline-apk.mjs --abi arm64-v8a --require-release-signing
+```
+
+- Dependency setup, offline payloads, and signing config (`.local/keys/release-signing.properties`) are covered in the [mobile guide](mobile/README.md) and the [engine packaging guide](docs/orcam-packaging.md).
+- Release builds require the release signing key and verify the v2 / v3 signature and certificate fingerprint with `apksigner` before packaging.
+- APKs and SHA-256 checksum files land in `.local/artifacts/`.
+
+</details>
+
+---
+
+<div align="center">
+
+**Orca-M** is independently maintained by [CN-Movn](https://github.com/CN-Movn) as a fork of [stablyai/orca](https://github.com/stablyai/orca). Thanks to the upstream authors and contributors.<br/>
+Released under the [MIT License](LICENSE); third-party components keep their own licenses — see [NOTICE](NOTICE).<br/>
+[License](LICENSE) · [Credits](NOTICE) · [Privacy](PRIVACY.md) · [Mobile build guide](mobile/README.md) · [简体中文](README.md)
+
+</div>
