@@ -1,7 +1,7 @@
 // Where the bot runs, read-only: its computer, the Orca account that computer runs as, and its folder.
 import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouteHandoff } from '../../navigation/route-handoff'
 import { Check, CircleUserRound, Copy, Folder, Laptop } from 'lucide-react-native'
 import { ListRow } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
@@ -28,7 +28,7 @@ export function MobileBotComputerPage(props: {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const router = useRouter()
+  const router = useRouteHandoff()
   const { copyText, copiedText, copiedLabel, copyAnnouncement } = useMobileCopyFeedback()
   const { client, online, folderPath } = props
   // Undefined while checking; null when the host can't say.

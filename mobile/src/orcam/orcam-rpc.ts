@@ -50,8 +50,8 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 export async function readOrcamHostSettings(client: RpcClient): Promise<Record<string, unknown>> {
   const reply = await settingsRead.request(client)
-  const settings = settingsRead.interpret(reply)
-  return isRecord(settings) ? settings : {}
+  const verdict = settingsRead.interpret(reply)
+  return verdict.accepted && isRecord(verdict.value) ? verdict.value : {}
 }
 
 export async function writeOrcamHostSettings(

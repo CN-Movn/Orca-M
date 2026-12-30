@@ -29,7 +29,7 @@ import type { ConnectorPage } from './connector-pages'
 import type { PhoneGitHubView } from './use-phone-connector-account'
 import { usePhoneConnectTrip, useSignInOnOpen } from './use-phone-connect-trip'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { useRouter } from 'expo-router'
+import { useRouteHandoff } from '../../navigation/route-handoff'
 import { OrcaCloudSignInButton } from './OrcaCloudSignInButton'
 
 /** The repositories as one line, as the desktop's gitHubInstallationLabel. */
@@ -61,7 +61,7 @@ export function MobileBotGitHubSetup(props: {
 }) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  const router = useRouter()
+  const router = useRouteHandoff()
   const { bot, github, hostName } = props
   const [saving, setSaving] = useState(false)
   const [opened, setOpened] = useState(false)

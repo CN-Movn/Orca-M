@@ -39,7 +39,7 @@ import {
 } from './MobileSlackSetupSteps'
 import type { PhoneSlackView } from './use-phone-bot-slack'
 import { usePhoneSlackSetup } from './use-phone-slack-setup'
-import { useRouter } from 'expo-router'
+import { useRouteHandoff } from '../../navigation/route-handoff'
 
 // Where Slack lists "Your App Configuration Tokens".
 const SLACK_APPS_URL = 'https://api.slack.com/apps'
@@ -66,7 +66,7 @@ export function MobileBotSlackSetup(props: {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const router = useRouter()
+  const router = useRouteHandoff()
   const setup = usePhoneSlackSetup({ ...props, t })
   const { step } = setup
   const [token, setToken] = useState('')

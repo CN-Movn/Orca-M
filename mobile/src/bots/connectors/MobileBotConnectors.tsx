@@ -1,8 +1,7 @@
 // Settings › Connectors: the desktop's BotConnectorsSection as a page inside the bot's settings, from the same
 // list in its order: each Slack workspace, Linear workspace and GitHub org, Google, Webhooks, each app signed in
 // through Composio, then the apps the bot has as tools.
-import { useState, type ReactNode } from 'react'
-import { useRouter } from 'expo-router'
+import { useEffect, useState, type ReactNode } from 'react'
 import { CircleUserRound, Plus } from 'lucide-react-native'
 import { botLinearWorkspaces, botSlackApps } from '../../../../src/shared/bot-types'
 import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-params'
@@ -10,6 +9,7 @@ import { ListRow, LIST_LEADING_INSET } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
+import { useRouteHandoff } from '../../navigation/route-handoff'
 import {
   rereadMobileComposio,
   useMobileComposio
@@ -107,13 +107,53 @@ export function useMobileBotConnectorSettings(
   }
 }
 
+function useHostOrcaAccountSignedOut(client: RpcClient | null): boolean {
+  const [signedOut, setSignedOut] = useState(false)
+  useEffect(() => {
+    if (!client) {
+      setSignedOut(false)
+      return undefined
+    }
+    let live = true
+    const accept = (value: unknown) => {
+      if (!live || !value || typeof value !== 'object') {
+        return
+      }
+      const state = (value as { state?: unknown }).state
+      setSignedOut(state === 'signed-out' || state === 'reconnect-required')
+    }
+    const unsubscribe = client.subscribe('orcaAccount.subscribe', null, (payload) => {
+      if (!payload || typeof payload !== 'object') {
+        return
+      }
+      const message = payload as { type?: unknown; status?: unknown }
+      if (message.type === 'ready' || message.type === 'status') {
+        accept(message.status)
+      }
+    })
+    void client
+      .sendRequest('orcaAccount.status')
+      .then((reply) => {
+        if (reply.ok) {
+          accept(reply.result)
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+      unsubscribe()
+    }
+  }, [client])
+  return signedOut
+}
+
 function ConnectorsPage(
   props: ConnectorsContext &
     ConnectorsActions & { banner: ReactNode; webhooksRow: ReactNode; onBack: () => void }
 ) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  const router = useRouter()
+  const router = useRouteHandoff()
   const { bot, reads, hostKey } = props.routeBot
   const [page, setPage] = useState<Page>(props.initialPage ?? { kind: 'list' })
   const chatApps = useRouteCapability(BOTS_CHAT_APP_PEOPLE_RUNTIME_CAPABILITY)
@@ -163,7 +203,9 @@ function ConnectorsPage(
   const hostBots = useHostBotsEntry(hostKey)?.bots ?? []
   const githubState = github.view.status === 'ready' ? github.view.value : null
   const githubInstallUrl = githubState?.installUrl ?? null
+  const accountSignedOut = useHostOrcaAccountSignedOut(props.client)
   const signedOut =
+    accountSignedOut ||
     (slack.view.status === 'failed' && slack.view.error === 'signed_out') ||
     (linear.view.status === 'failed' && linear.view.error === 'signed_out') ||
     (github.view.status === 'failed' && github.view.error === 'signed_out')

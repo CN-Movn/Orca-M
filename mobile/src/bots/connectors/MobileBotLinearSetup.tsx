@@ -24,7 +24,7 @@ import type { ConnectorPage } from './connector-pages'
 import type { PhoneLinearView } from './use-phone-connector-account'
 import { usePhoneConnectTrip, useSignInOnOpen } from './use-phone-connect-trip'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { useRouter } from 'expo-router'
+import { useRouteHandoff } from '../../navigation/route-handoff'
 import { OrcaCloudSignInButton } from './OrcaCloudSignInButton'
 
 // Linear never returns from its own error page, so after this long the wait says what it likely is.
@@ -76,7 +76,7 @@ export function MobileBotLinearSetup(props: {
 }) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  const router = useRouter()
+  const router = useRouteHandoff()
   const { bot, linear, hostName } = props
   const { copyText, copiedText, copiedLabel, copyAnnouncement } = useMobileCopyFeedback()
   const [picked, setPicked] = useState<string | null>(null)
