@@ -9,6 +9,7 @@ const METER_GAP = 10
 export const mobileHomeUsageStylesSheet = themedStyleSheet((colors) => ({
   screen: { flex: 1 },
   content: { paddingHorizontal: spacing.lg },
+  displayToggle: { marginBottom: spacing.md },
   card: { paddingVertical: 14, paddingHorizontal: spacing.lg, backgroundColor: colors.sheetGroup },
   cardSeparated: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
   head: { flexDirection: 'row', alignItems: 'center', gap: METER_GAP, marginBottom: 4 },

@@ -152,6 +152,12 @@ export class RuntimeClientSettingsController {
       this.store.updateSettings(patch, { notifyListeners: true })
     }
     const settings = this.store.getSettings()
+    if (beforeSettings.uiLanguage !== settings.uiLanguage) {
+      const { setMainUiLanguage } = await import('../../../i18n/main-i18n')
+      await setMainUiLanguage(settings.uiLanguage).catch((error: unknown) =>
+        console.warn('[i18n] Failed to apply host UI language:', error)
+      )
+    }
     hookReconcile.trackHookSetting(beforeSettings, settings, updates, hooks ? null : undefined)
     trackAutomaticAccountSwitchingSettingUpdate(beforeSettings, settings, updates)
     await hookReconcile.reconcileAgentView(beforeSettings, settings, updates, this.store, heldProof)

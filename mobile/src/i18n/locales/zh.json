@@ -61,7 +61,17 @@
       "defaultRoot": "项目默认父目录",
       "clone": "克隆 GitHub 仓库",
       "listHeading": "本机项目",
-      "offline": "正在等待本机引擎连接…"
+      "offline": "正在等待本机引擎连接…",
+      "delete": "删除项目",
+      "deleteTitle": "删除项目？",
+      "deleteMessage": "要从 Orca 中移除 {{name}} 吗？它的工作区会从 Orca 中移除，但除非你选择删除，否则文件仍会保留在磁盘上。",
+      "deleteLocalFolder": "同时删除手机上的项目文件夹",
+      "deleteLocalWarning": "{{path}} 及其中的所有内容将从手机上永久删除。此操作无法撤销。",
+      "deleteFailed": "无法删除项目",
+      "deleteLocalFailed": "项目已移除，但无法删除手机上的文件夹",
+      "storagePermissionTitle": "需要存储权限",
+      "storagePermissionMessage": "请在 Android 设置中允许访问所有文件以删除此文件夹，然后重试。",
+      "openSettings": "打开设置"
     },
     "more": {
       "engineError": "启动失败",
@@ -445,7 +455,8 @@
       "balanceBreakdown": "充值 {{toppedUp}} · 发放 {{granted}}",
       "currencyBalance": "余额（{{currency}}）",
       "insufficientBalance": "余额不足，无法调用 API",
-      "noBalanceReported": "未报告余额"
+      "noBalanceReported": "未报告余额",
+      "percentUsed": "已用 {{value}}%"
     },
     "hostSignIn": {
       "errors": {
@@ -3727,7 +3738,18 @@
       "localAgentsPrompt": "请在“设置 → 智能体”中登录或配置智能体账户",
       "openAgents": "前往智能体",
       "openAgentsHint": "打开智能体设置",
-      "connectLocal": "正在等待本机引擎连接。"
+      "connectLocal": "正在等待本机引擎连接。",
+      "showRemaining": "剩余",
+      "showUsed": "已用",
+      "openCodeTitle": "OpenCode",
+      "openCodeSource": "本机 OpenCode 用量 · 最近 30 天",
+      "openCodeGoQuota": "OpenCode Go 配额",
+      "openCodeTokens": "令牌",
+      "openCodeCost": "估算费用",
+      "openCodeSessions": "会话",
+      "openCodeFailed": "无法读取本机 OpenCode 用量。",
+      "openCodeEmpty": "尚无本机 OpenCode 用量数据。",
+      "openCodeOpenAgents": "前往智能体配置"
     },
     "bots": {
       "noBotsTitle": "还没有 bots",
@@ -9037,8 +9059,7 @@
       "changed": "你的回答发送前内容已变更。请再确认一次。",
       "outsideSandbox": "在沙盒外运行",
       "alreadySent": "已经发送了。",
-      "questionWithCount": "{{question}} · {{count}} 个问题",
-      "outsideSandbox": "在沙盒外运行"
+      "questionWithCount": "{{question}} · {{count}} 个问题"
     },
     "chat": {
       "nothingToReport": "没有需要汇报的内容",
@@ -9385,7 +9406,11 @@
       "toolsDone": "已查看你的 MCP 服务器",
       "toolsNone": "还没有 MCP 服务器",
       "toolsOne": "1 个 MCP 服务器：{{names}}",
-      "toolsMany": "{{count}} 个 MCP 服务器：{{names}}"
+      "toolsMany": "{{count}} 个 MCP 服务器：{{names}}",
+      "detailBackgroundService": "Orca 无法在后台服务下启动此聊天，因此没有运行任何内容。请重新发送。",
+      "detailBackgroundServiceShort": "Orca 无法在后台服务下启动此聊天。",
+      "detailAuthRequired": "需要登录",
+      "detailOpenCodeFreeLimit": "已达到免费使用额度。请连接提供商或订阅 OpenCode Go 以继续，或切换模型。"
     },
     "accessRequest": {
       "review": "审核"

@@ -37,7 +37,7 @@ export function HomeFeedStartSheet(props: {
   const homeListStyles = useThemedStyles(homeListStylesSheet)
   const [allBots, setAllBots] = useState(false)
   // Every close resets the page, including Feed closing it when the last bot goes.
-  if (!props.visible && allBots) {
+  if ((!props.visible || props.bots.length === 0) && allBots) {
     setAllBots(false)
   }
   const followUp = useBottomDrawerFollowUp(props.onClose)
@@ -89,21 +89,30 @@ export function HomeFeedStartSheet(props: {
                 ))}
               </ListGroup>
             ) : null}
-            <SectionHeader title={sideChatWith} first={starts.length === 0} />
-            <View style={homeListStyles.group}>
-              <MobileHomeBotRows rows={shown} grouped nameComputer={named} onOpen={startByKey} />
-            </View>
-            {props.bots.length > QUICK_BOTS ? (
-              <View style={homeListStyles.headinglessGroup}>
-                <ListGroup>
-                  <ListRow
-                    title={t('home.start.allBots', 'All bots')}
-                    value={String(props.bots.length)}
-                    navigates
-                    onPress={() => setAllBots(true)}
+            {props.bots.length > 0 ? (
+              <>
+                <SectionHeader title={sideChatWith} first={starts.length === 0} />
+                <View style={homeListStyles.group}>
+                  <MobileHomeBotRows
+                    rows={shown}
+                    grouped
+                    nameComputer={named}
+                    onOpen={startByKey}
                   />
-                </ListGroup>
-              </View>
+                </View>
+                {props.bots.length > QUICK_BOTS ? (
+                  <View style={homeListStyles.headinglessGroup}>
+                    <ListGroup>
+                      <ListRow
+                        title={t('home.start.allBots', 'All bots')}
+                        value={String(props.bots.length)}
+                        navigates
+                        onPress={() => setAllBots(true)}
+                      />
+                    </ListGroup>
+                  </View>
+                ) : null}
+              </>
             ) : null}
           </ScrollView>
         )}

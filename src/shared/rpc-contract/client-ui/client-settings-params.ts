@@ -20,6 +20,7 @@ import { AGENT_CHAT_PERMISSION_MODES } from '../../agent-launch/permissions/agen
 import { PR_AUTO_REFRESH_CADENCES } from '../../source-control/hosted-review/review-refresh-policy'
 import { HOST_OWNED_SETTING_UPDATE_SHAPE } from '../../settings/host-owned-settings'
 import { HostChatNamingUpdateSchema } from '../../settings/host-chat-naming-settings'
+import { normalizeUiLanguage } from '../../i18n/ui-language'
 
 export const TaskProviderParam = lazyZodSchema(() =>
   z.custom<TaskProvider>(isTaskProvider, {
@@ -123,6 +124,8 @@ export const SettingsUpdate = lazyZodSchema(() =>
     .object({
       ...HOST_OWNED_SETTING_UPDATE_SHAPE,
       machineName: z.string().trim().max(MACHINE_NAME_MAX_LENGTH).optional(),
+      // The local phone mirrors its UI language so host notifications and errors match it.
+      uiLanguage: z.unknown().transform(normalizeUiLanguage).optional(),
       worktreeVisibilityDefaults: WorktreeVisibilityDefaultsUpdate.optional(),
       defaultTuiAgent: z
         .unknown()

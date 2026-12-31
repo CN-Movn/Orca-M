@@ -61,7 +61,17 @@
       "defaultRoot": "Default parent folder for projects",
       "clone": "Clone GitHub repository",
       "listHeading": "Local projects",
-      "offline": "Waiting for the local engine…"
+      "offline": "Waiting for the local engine…",
+      "delete": "Delete project",
+      "deleteTitle": "Delete project?",
+      "deleteMessage": "Remove {{name}} from Orca? Its workspaces leave Orca, but files stay on disk unless you choose to delete them.",
+      "deleteLocalFolder": "Also delete the project folder on this phone",
+      "deleteLocalWarning": "{{path}} and everything in it will be permanently deleted from this phone. This cannot be undone.",
+      "deleteFailed": "Could not delete project",
+      "deleteLocalFailed": "Project was removed, but the phone folder could not be deleted",
+      "storagePermissionTitle": "Storage permission needed",
+      "storagePermissionMessage": "Allow all files access in Android settings to delete this folder, then try again.",
+      "openSettings": "Open settings"
     },
     "more": {
       "engineError": "Startup failed",
@@ -984,7 +994,8 @@
       "insufficientBalance": "Insufficient balance for API calls",
       "currencyBalance": "Balance ({{currency}})",
       "balance": "Balance",
-      "balanceBreakdown": "Topped up {{toppedUp}} · Granted {{granted}}"
+      "balanceBreakdown": "Topped up {{toppedUp}} · Granted {{granted}}",
+      "percentUsed": "Used {{value}}%"
     },
     "hostSignIn": {
       "errors": {
@@ -1493,7 +1504,18 @@
       "localAgentsPrompt": "Sign in or configure an agent in Settings → Agents.",
       "openAgents": "Open Agents",
       "openAgentsHint": "Opens agent settings",
-      "connectLocal": "Waiting for the local engine to connect."
+      "connectLocal": "Waiting for the local engine to connect.",
+      "showRemaining": "Remaining",
+      "showUsed": "Used",
+      "openCodeTitle": "OpenCode",
+      "openCodeSource": "Local OpenCode usage · last 30 days",
+      "openCodeGoQuota": "OpenCode Go quota",
+      "openCodeTokens": "Tokens",
+      "openCodeCost": "Estimated cost",
+      "openCodeSessions": "Sessions",
+      "openCodeFailed": "Could not read local OpenCode usage.",
+      "openCodeEmpty": "No local OpenCode usage yet.",
+      "openCodeOpenAgents": "Open agent settings"
     },
     "bots": {
       "noBotsTitle": "No bots yet",
@@ -8941,7 +8963,11 @@
       "toolsOne": "1 MCP server: {{names}}",
       "toolsMany": "{{count}} MCP servers: {{names}}",
       "settingUp": "Setting up {{name}}",
-      "fewMoments": "This takes a few moments."
+      "fewMoments": "This takes a few moments.",
+      "detailBackgroundService": "Orca couldn't start this chat under its background service, so nothing ran. Send again.",
+      "detailBackgroundServiceShort": "Orca couldn't start this chat under its background service.",
+      "detailAuthRequired": "Authentication required",
+      "detailOpenCodeFreeLimit": "Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models."
     },
     "accessRequest": {
       "review": "Review"

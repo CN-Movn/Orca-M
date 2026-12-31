@@ -99,6 +99,7 @@ export function createNativeLocalHostAdapter(module: NativeModuleLike): LocalHos
     openPhoneStorageSettings: () => call('openPhoneStorageSettings'),
     listPhoneDirectories: (path) => call('listPhoneDirectories', path),
     createPhoneDirectory: (parentPath, name) => call('createPhoneDirectory', parentPath, name),
+    deletePhoneDirectory: (path) => call('deletePhoneDirectory', path),
     readAgentAuth: () => call('readAgentAuth'),
     saveAgentCredential: (agentId, providerId, apiKey, baseUrl, name, defaultModel) =>
       call(
@@ -434,6 +435,17 @@ export class LocalHostBridge {
       return { path: raw.path, name: raw.name }
     }
     return { path: `${parentPath.replace(/\/+$/, '')}/${name}`, name }
+  }
+
+  async deletePhoneDirectory(path: string): Promise<{ path: string; deleted: boolean }> {
+    if (!this.adapter.deletePhoneDirectory) {
+      throw new Error('Phone storage folder deletion is unavailable')
+    }
+    const raw = await this.adapter.deletePhoneDirectory(path)
+    if (isRecord(raw) && typeof raw.path === 'string') {
+      return { path: raw.path, deleted: raw.deleted === true }
+    }
+    return { path, deleted: true }
   }
 
   private async runAgentMethod(

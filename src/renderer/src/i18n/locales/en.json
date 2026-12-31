@@ -28182,7 +28182,11 @@
     "agentTaskComplete": {
       "fallbackBody": "{{agentLabel}} {{statusText}}."
     },
-    "agentFallback": "Agent"
+    "agentFallback": "Agent",
+    "question": {
+      "title": "Orca",
+      "body": "An agent needs your attention. Open Orca to view."
+    }
   },
   "sessionSearch": {
     "panel": {

@@ -137,7 +137,11 @@ export function selectHomeUsageSections(snapshot: AccountsSnapshot): HomeUsageSe
   })
 
   const otherProviders = getOtherUsageProviders(snapshot).filter(
-    (limits) => !localOnly || isOrcamAllowedProvider(limits.provider)
+    (limits) =>
+      !localOnly ||
+      (isOrcamAllowedProvider(limits.provider) &&
+        // The dedicated OpenCode card shows OpenCode Go quota alongside local OpenCode usage.
+        limits.provider !== 'opencode-go')
   )
   if (otherProviders.length > 0) {
     sections.push({

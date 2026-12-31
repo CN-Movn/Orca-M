@@ -2,6 +2,7 @@ import { REPO_CLONE_CANCEL_METHODS } from './repo-clone-cancel-methods'
 import { REPO_CREATE_METHODS } from './repo-create-methods'
 import { notShared, defineMethod } from '../../core'
 import { projectRemovalRpcCaller } from '../../callers/rpc-caller-identity'
+import { isLocalMobileOwner } from '../../callers/local-mobile-owner'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-projects'
 import { projectCatalogIcons } from '../../workspace-client-views/deferred-catalog-icons'
@@ -205,10 +206,15 @@ export const REPO_METHODS = [
   defineMethod({
     name: 'repo.rm',
     ...notShared('workspace'),
-    callers: { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
+    // The local Android owner may remove a project from its own local engine; other phones stay refused.
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: RepoSelector,
-    handler: async (params, context) =>
-      context.runtime.removeProject(params.repo, projectRemovalRpcCaller(context))
+    handler: async (params, context) => {
+      if (context.clientKind === 'mobile' && !isLocalMobileOwner(context)) {
+        throw new Error('Removing projects from a phone is only available in Orca-M local mode.')
+      }
+      return context.runtime.removeProject(params.repo, projectRemovalRpcCaller(context))
+    }
   }),
   defineMethod({
     name: 'repo.reorder',

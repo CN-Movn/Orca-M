@@ -97,6 +97,38 @@ class PhoneStorage(
     )
   }
 
+  fun deleteDirectory(guestPath: String): Map<String, Any?> {
+    val normalized = normalizeGuestPath(guestPath)
+    if (normalized == GUEST_ROOT || !normalized.startsWith("$GUEST_ROOT/")) {
+      throw LocalHostException("storage_invalid_path", "Storage path is outside /sdcard: $guestPath")
+    }
+    val relative = normalized.removePrefix("$GUEST_ROOT/")
+    val segments = relative.split('/').filter { it.isNotEmpty() }
+    if (segments.any { it == "." || it == ".." }) {
+      throw LocalHostException("storage_invalid_path", "Refusing to delete an unsafe storage path: $normalized")
+    }
+    // Never delete a top-level shared folder or an Android system tree.
+    if (segments.size < 2) {
+      throw LocalHostException("storage_invalid_path", "Refusing to delete a top-level storage folder: $normalized")
+    }
+    if (segments.first().equals("Android", ignoreCase = true) || segments.first().equals("DCIM", ignoreCase = true)) {
+      throw LocalHostException("storage_invalid_path", "Refusing to delete a protected storage folder: $normalized")
+    }
+    val target =
+      resolveGuest(normalized)
+        ?: throw LocalHostException("storage_invalid_path", "Storage path is outside /sdcard: $guestPath")
+    if (!target.exists()) {
+      return mapOf("path" to normalized, "deleted" to false)
+    }
+    if (!target.isDirectory) {
+      throw LocalHostException("storage_unavailable", "$normalized is not a directory")
+    }
+    if (!target.deleteRecursively()) {
+      throw LocalHostException("storage_delete_failed", "Unable to delete $normalized")
+    }
+    return mapOf("path" to normalized, "deleted" to true)
+  }
+
   companion object {
     const val GUEST_ROOT = "/sdcard"
 

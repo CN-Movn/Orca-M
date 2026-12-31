@@ -5,8 +5,9 @@ import {
   notificationViewingOfRoute,
   setNotificationViewingWorkspace
 } from '../src/notifications/delivery-policy/notification-viewing-policy'
+import { dismissViewedMessageNotifications } from '../src/notifications/dismissal/read-notification-dismissal'
 import { useCallback, useEffect, useRef } from 'react'
-import { Platform, View } from 'react-native'
+import { AppState, Platform, View } from 'react-native'
 import {
   Stack,
   ThemeProvider,
@@ -25,6 +26,7 @@ import { OrcaMAppLogo } from '../src/orcam/ui/orcam-icon-adapter'
 import { RpcClientProvider } from '../src/transport/connection/client-context'
 import { OrcaQueryProvider } from '../src/query/orca-query-provider'
 import { LocalHostBootstrap } from '../src/orcam/LocalHostBootstrap'
+import { LocalHostLanguageSync } from '../src/orcam/LocalHostLanguageSync'
 import { LocalBrowserFocusOverlay } from '../src/orcam/LocalBrowserFocusOverlay'
 import { isRemoteOnlyFeatureHidden } from '../src/orcam/local-mode-config'
 import { getNotificationNavigationTarget } from '../src/notifications/navigation/notification-routing'
@@ -130,16 +132,27 @@ function NotificationViewingTracker() {
   }>()
   const executionHost = readWorkspaceRouteExecutionHost(routeExecutionHost)
   useEffect(() => {
-    setNotificationViewingWorkspace(
-      notificationViewingOfRoute(pathname, {
-        hostId,
-        worktreeId,
-        executionHost,
-        expectedPeerFingerprint,
-        environmentId,
-        sessionId
+    const viewing = notificationViewingOfRoute(pathname, {
+      hostId,
+      worktreeId,
+      executionHost,
+      expectedPeerFingerprint,
+      environmentId,
+      sessionId
+    })
+    setNotificationViewingWorkspace(viewing)
+    if (viewing !== null) {
+      void dismissViewedMessageNotifications().catch(() => {})
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') {
+          void dismissViewedMessageNotifications().catch(() => {})
+        }
       })
-    )
+      return () => {
+        subscription.remove()
+        setNotificationViewingWorkspace(null)
+      }
+    }
     return () => setNotificationViewingWorkspace(null)
   }, [
     pathname,
@@ -284,6 +297,7 @@ export default function RootLayout() {
       <LocalHostBootstrap />
       <LocalBrowserFocusOverlay />
       <OrcaQueryProvider>
+        <LocalHostLanguageSync />
         <NotificationViewingTracker />
         <LaunchPlaceRestore stored={storedLaunchPlace} />
         <PhoneComputersUpkeep />

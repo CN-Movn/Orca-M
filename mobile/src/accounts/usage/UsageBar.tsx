@@ -35,7 +35,7 @@ export function usageBarFill(
   }
 }
 
-/** "34%" when counting used, "66% left" when counting what remains, so a bare number stays unambiguous. */
+/** "66% left" or "Used 34%", so a bare number never needs guessing which direction it counts. */
 export function formatUsageBarValue(
   shown: number | null,
   display: UsagePercentageDisplay,
@@ -46,7 +46,7 @@ export function formatUsageBarValue(
   }
   return display === 'remaining'
     ? t('accounts.usage.percentLeft', '{{value}}% left', { value: shown })
-    : `${shown}%`
+    : t('accounts.usage.percentUsed', 'Used {{value}}%', { value: shown })
 }
 
 // Match desktop/harness consumption meters: fresh empty/green, depleted full/red.

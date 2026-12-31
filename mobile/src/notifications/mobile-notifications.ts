@@ -7,6 +7,8 @@ import { getHostPushSupported, getHostPushSupportCompletion } from './push-regis
 import { loadHostCatalog } from '../host-catalog/host-store'
 import { deriveHostFingerprint } from './payload-identity/push-host-fingerprint'
 import { presentForegroundPush } from './foreground-delivery/android-foreground-push'
+import { isNotificationCurrentlyViewed } from './delivery-policy/notification-viewing-policy'
+import { dismissViewedMessageNotifications } from './dismissal/read-notification-dismissal'
 import {
   DESKTOP_NOTIFICATION_CHANNEL_ID,
   ensureDesktopNotificationChannel
@@ -71,6 +73,15 @@ export function subscribeToDesktopNotifications(client: RpcClient, hostId: strin
     ) {
       return
     }
+    if (
+      isNotificationCurrentlyViewed(
+        { ...event, sessionId: event.structuredOrigin?.sessionId },
+        hostId
+      )
+    ) {
+      void dismissViewedMessageNotifications().catch(() => {})
+      return
+    }
     const channelId = `${DESKTOP_NOTIFICATION_CHANNEL_ID}${preferences.sound ? '' : '-silent'}`
     await ensureDesktopNotificationChannel()
     if (disposed) {
@@ -91,6 +102,10 @@ export function subscribeToDesktopNotifications(client: RpcClient, hostId: strin
           worktreeId: event.worktreeId,
           paneKey: event.paneKey,
           executionHost: event.executionHost,
+          ...(event.attentionKey ? { attentionKey: event.attentionKey } : {}),
+          ...(event.structuredOrigin?.sessionId
+            ? { sessionId: event.structuredOrigin.sessionId }
+            : {}),
           source: content.source,
           ...(content.agentState ? { agentState: content.agentState } : {}),
           channelId

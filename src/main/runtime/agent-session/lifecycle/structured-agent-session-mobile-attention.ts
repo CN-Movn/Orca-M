@@ -278,8 +278,16 @@ export function createStructuredAttentionMobileDelivery(
         ...(lastAssistantMessage ? { agentLastAssistantMessage: lastAssistantMessage } : {}),
         ...(isBotSession ? { agentBotSession: true as const } : {})
       }
+      const translateQuestion =
+        getRuntimeDesktopSurface().translateNotification ?? ((_, fallback) => fallback)
       const { title, body } = questionId
-        ? { title: 'Orca', body: 'An agent needs your attention. Open Orca to view.' }
+        ? {
+            title: translateQuestion('notifications.question.title', 'Orca'),
+            body: translateQuestion(
+              'notifications.question.body',
+              'An agent needs your attention. Open Orca to view.'
+            )
+          }
         : buildNotificationOptions(
             notificationNeedsSlackReplyCheck(request) && deps.repliesInSlack?.(sessionId)
               ? { ...request, agentRepliesInSlack: true }

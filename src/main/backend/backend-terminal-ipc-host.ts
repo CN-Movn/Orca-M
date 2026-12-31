@@ -26,6 +26,7 @@ import {
   type RuntimeDesktopSurface
 } from '../runtime/construction/runtime-desktop-surface'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { translateMain } from '../i18n/main-i18n'
 
 export type BackendDesktopWindowSurface = Partial<RuntimeDesktopSurface>
 
@@ -97,6 +98,7 @@ export function createBackendTerminalIpcHost(): BackendTerminalIpcHost {
       documents?.resolveFullTrustWindowOfSender(sender) ?? null
   })
   setRuntimeDesktopSurface({
+    translateNotification: translateMain,
     showNotification: () => false,
     hasWindow: (id) => windowSurface?.hasWindow?.(id) ?? false,
     hasLiveRenderer: (id) => windowSurface?.hasLiveRenderer?.(id) ?? false,

@@ -50,6 +50,10 @@ import {
 import { MobileNativeChatNoticeContext } from './transcript/notices/mobile-native-chat-notice-context'
 import { MobileNativeChatUsageLimitCard } from './transcript/notices/MobileNativeChatUsageLimitStatus'
 import { agentSessionSignInCommand } from '../../../../src/shared/agent-session/lifecycle/launch/agent-session-setup-commands'
+import { agentSessionFailureSentence } from '../../../../src/shared/agent-session/failures/agent-session-failure-words'
+import { mobileAgentSessionFailureSay } from './agent-session/agent-session-failure-copy'
+import type { BotSetupStep } from '../../../../src/shared/bots/create/bot-setup-steps'
+import type { Translate } from '../../i18n/mobile-i18n'
 
 /** A new bot's Home Chat while Orca's kickoff turn runs, or after it failed without a word; null
  *  otherwise. Only from a confirmed read of a host that reports its turns (`turnJournal` null until
@@ -79,6 +83,54 @@ export function useMobileBotFirstScreen(
 
 function stepState(state: BotSetupStepState): MobileBotCardStepState {
   return state === 'done' || state === 'failed' ? state : state === 'pending' ? 'todo' : 'current'
+}
+
+function stepNoteText(step: BotSetupStep, agent: string, t: Translate): string | undefined {
+  if (step.state !== 'failed') {
+    return step.detail
+  }
+  if (step.failure) {
+    return agentSessionFailureSentence(
+      step.failure,
+      'row',
+      { agentName: agent, retryControl: true },
+      mobileAgentSessionFailureSay(t)
+    )
+  }
+  return step.detail ? localizedProviderDetail(step.detail, t) : undefined
+}
+
+const KNOWN_HOST_DETAILS: Readonly<Record<string, string>> = {
+  "Orca couldn't start this chat under its background service, so nothing ran. Send again.":
+    'bots.firstScreen.detailBackgroundService',
+  "Orca couldn't start this chat under its background service.":
+    'bots.firstScreen.detailBackgroundServiceShort',
+  'Authentication required': 'bots.firstScreen.detailAuthRequired',
+  'Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models.':
+    'bots.firstScreen.detailOpenCodeFreeLimit'
+}
+
+function localizedProviderDetail(detail: string, t: Translate): string {
+  const key = KNOWN_HOST_DETAILS[detail.trim()]
+  if (key === 'bots.firstScreen.detailBackgroundService') {
+    return t(
+      key,
+      "Orca couldn't start this chat under its background service, so nothing ran. Send again."
+    )
+  }
+  if (key === 'bots.firstScreen.detailBackgroundServiceShort') {
+    return t(key, "Orca couldn't start this chat under its background service.")
+  }
+  if (key === 'bots.firstScreen.detailAuthRequired') {
+    return t(key, 'Authentication required')
+  }
+  if (key === 'bots.firstScreen.detailOpenCodeFreeLimit') {
+    return t(
+      key,
+      'Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models.'
+    )
+  }
+  return detail
 }
 
 function LookMark({ state }: { state: FirstLookRow['state'] }): React.JSX.Element {
@@ -211,7 +263,7 @@ export function MobileBotFirstScreen({
               label,
               state: stepState(step.state),
               note:
-                step.detail ??
+                stepNoteText(step, agent, t) ??
                 (step.state === 'failed'
                   ? t('bots.firstScreen.failed', 'Couldn’t finish setting up')
                   : null)
@@ -238,7 +290,7 @@ export function MobileBotFirstScreen({
       ) : null}
       {providerDetail && detailsOpen ? (
         <Text selectable style={styles.providerDetail}>
-          {providerDetail}
+          {localizedProviderDetail(providerDetail, t)}
         </Text>
       ) : null}
       {rows.length > 0 ? (

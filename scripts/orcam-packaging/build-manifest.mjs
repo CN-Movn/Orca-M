@@ -9,6 +9,30 @@ import {
   NODE_RUNTIME_PIN
 } from '../../src/shared/node-runtime/node-runtime-pin.ts'
 import { assertSafeTarPath, readTarGz } from './lib/tar-gz.mjs'
+import { isOrcadExecutableArtifact } from '../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+
+const NODE_RUNTIME_PATH = /(?:^|\/)runtimes\/node-[^/]+\/bin\/node$/
+
+/** Windows chmod/stat drops POSIX execute bits, so tar modes are set from the slot's file roles. */
+export function normalizeOrcadArchiveModes(entries) {
+  return entries.map((entry) => ({
+    ...entry,
+    mode:
+      entry.type === 'directory' ||
+      (entry.mode & 0o111) !== 0 ||
+      isOrcadExecutableArtifact(entry.path) ||
+      NODE_RUNTIME_PATH.test(entry.path)
+        ? 0o755
+        : 0o644
+  }))
+}
+
+export function orcadArchiveEntryNeedsExecutable(entry) {
+  return (
+    entry.type === 'file' &&
+    (isOrcadExecutableArtifact(entry.path) || NODE_RUNTIME_PATH.test(entry.path))
+  )
+}
 
 export const MANIFEST_SCHEMA_VERSION = 1
 export const MIN_GLIBC = '2.28'
@@ -72,9 +96,16 @@ export function inspectPackage(
   for (const entry of archive.entries) {
     assertSafeTarPath(entry.path)
     if (entry.type === 'symlink') {
-      throw new Error(`${packagePath} contains symlink ${entry.path}; Orca-M orcad packages must be plain files`)
+      throw new Error(
+        `${packagePath} contains symlink ${entry.path}; Orca-M orcad packages must be plain files`
+      )
     }
     if (entry.type === 'file') {
+      if (orcadArchiveEntryNeedsExecutable(entry) && (entry.mode & 0o111) === 0) {
+        throw new Error(
+          `${packagePath} entry ${entry.path} is missing executable mode (${entry.mode.toString(8)})`
+        )
+      }
       files.set(entry.path, entry)
       unpackedBytes += entry.size
     }
@@ -112,9 +143,7 @@ export function inspectPackage(
     throw new Error(`${packagePath} VERSION has no "node <version>" line`)
   }
   if (expectedNodeVersion !== null && nodeVersion !== expectedNodeVersion) {
-    throw new Error(
-      `${packagePath} ships Node ${nodeVersion}, expected ${expectedNodeVersion}`
-    )
+    throw new Error(`${packagePath} ships Node ${nodeVersion}, expected ${expectedNodeVersion}`)
   }
   if (versionFields.target !== target) {
     throw new Error(
@@ -330,7 +359,9 @@ function main() {
     console.log(JSON.stringify(manifest, null, 2))
   } else {
     console.log(`[orcam-packaging] wrote ${outPath}`)
-    console.log(`[orcam-packaging] orcaCommit ${manifest.orcaCommit} · node ${manifest.nodeVersion}`)
+    console.log(
+      `[orcam-packaging] orcaCommit ${manifest.orcaCommit} · node ${manifest.nodeVersion}`
+    )
     for (const item of packages) {
       console.log(
         `  ${item.target}: ${item.filename} · ${item.sizeBytes} B (${(item.sizeBytes / 1048576).toFixed(2)} MiB) · unpacked ${item.unpackedBytes} B · sha256 ${item.sha256}`

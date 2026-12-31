@@ -2,14 +2,24 @@
 // message. Read from the kickoff turn's own journal rows, so a network retry or a failure shows with
 // the agent's words instead of a step that looks done while nothing happens.
 import type { NativeChatMessage } from '../../native-chat/native-chat-types'
+import {
+  readAgentSessionFailureFact,
+  type AgentSessionFailureFact
+} from '../../agent-session/failures/agent-session-failure'
 import { agentSessionFailureDetailText } from '../../agent-session/failures/agent-session-failure-quoted-detail'
 import type { AgentSessionAccountKind } from '../../agent-session/failures/agent-session-availability'
 
 export type BotSetupStepState = 'pending' | 'running' | 'done' | 'failed'
 
 /** `detail`: the latest status line about the step (a retry, a failure), as the agent reported it.
- *  `providerDetail`: the agent's own words behind a failure, such as why its CLI exited. */
-export type BotSetupStep = { state: BotSetupStepState; detail?: string; providerDetail?: string }
+ *  `providerDetail`: the agent's own words behind a failure, such as why its CLI exited.
+ *  `failure`: the typed fact so the phone can word the failure in its own language. */
+export type BotSetupStep = {
+  state: BotSetupStepState
+  detail?: string
+  providerDetail?: string
+  failure?: AgentSessionFailureFact
+}
 
 /** Why the host refused the kickoff before any turn opened, with the agent's own words when it has
  *  them; `notSignedIn` names the account a refusal for a missing sign-in is about. */
@@ -21,7 +31,7 @@ export type BotSetupRefusal = {
   notSignedIn?: { account?: AgentSessionAccountKind }
 }
 
-type Problem = { detail?: string; providerDetail?: string }
+type Problem = { detail?: string; providerDetail?: string; failure?: AgentSessionFailureFact }
 
 export type BotSetupSteps = { start: BotSetupStep; reply: BotSetupStep }
 
@@ -37,7 +47,10 @@ function problemOf(message: NativeChatMessage): Problem | null {
       block.text.trim() !== '' &&
       (block.failure !== undefined || (block.tone !== undefined && PROBLEM_TONES.has(block.tone)))
     ) {
-      return withProviderDetail(block.text, agentSessionFailureDetailText(block.failure))
+      return {
+        ...withProviderDetail(block.text, agentSessionFailureDetailText(block.failure)),
+        ...(block.failure ? { failure: block.failure } : {})
+      }
     }
   }
   return null
@@ -62,10 +75,17 @@ export function botSetupSteps(input: {
 }): BotSetupSteps {
   const { turn, ended, agentReady, refused } = input
   if (refused !== null) {
+    const failure = refused.kind
+      ? readAgentSessionFailureFact({
+          kind: refused.kind,
+          ...(refused.notSignedIn?.account ? { account: refused.notSignedIn.account } : {})
+        })
+      : undefined
     return {
       start: {
         state: 'failed',
-        ...withProviderDetail(refused.reason, refused.providerDetail)
+        ...withProviderDetail(refused.reason, refused.providerDetail),
+        ...(failure ? { failure } : {})
       },
       reply: { state: 'pending' }
     }

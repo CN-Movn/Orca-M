@@ -598,6 +598,7 @@ describe('OrcaMLocalHost thin host contract integration', () => {
         'openPhoneStorageSettings',
         'listPhoneDirectories',
         'createPhoneDirectory',
+        'deletePhoneDirectory',
         'readAgentAuth',
         'saveAgentCredential',
         'clearAgentCredential',

@@ -83,12 +83,21 @@ export function sessionOfPageLocation(href: string): ViewedWorkspace | null {
   }
 }
 
-export function shouldSuppressNotificationWhileViewing(
-  event: { worktreeId?: string; paneKey?: string; executionHost?: string },
-  hostId: string,
-  suppressWhileViewing: boolean
+export type NotificationViewingEvent = {
+  worktreeId?: string
+  paneKey?: string
+  executionHost?: string
+  sessionId?: string
+  botId?: string
+  chatId?: string
+}
+
+/** True when this notification names the chat, session, or workspace currently open on the phone. */
+export function notificationMatchesViewing(
+  event: NotificationViewingEvent,
+  hostId: string
 ): boolean {
-  if (!suppressWhileViewing || AppState.currentState !== 'active' || viewing?.hostId !== hostId) {
+  if (viewing?.hostId !== hostId) {
     return false
   }
   const shown = 'hostDocument' in viewing ? hostDocumentSessions.get(hostId) : viewing
@@ -96,11 +105,31 @@ export function shouldSuppressNotificationWhileViewing(
     return false
   }
   if ('sharedSessionId' in shown) {
-    return (
-      shown.executionHost === event.executionHost &&
-      typeof event.paneKey === 'string' &&
-      chatPaneKeySessionId(event.paneKey) === shown.sharedSessionId
-    )
+    const sessionId =
+      event.sessionId ??
+      (typeof event.paneKey === 'string' ? chatPaneKeySessionId(event.paneKey) : null)
+    return sessionId === shown.sharedSessionId
   }
-  return shown.worktreeId === event.worktreeId && shown.executionHost === event.executionHost
+  if (shown.worktreeId !== event.worktreeId) {
+    return false
+  }
+  if (event.executionHost !== undefined || shown.executionHost !== undefined) {
+    return shown.executionHost === event.executionHost
+  }
+  return true
+}
+
+export function isNotificationCurrentlyViewed(
+  event: NotificationViewingEvent,
+  hostId: string
+): boolean {
+  return AppState.currentState === 'active' && notificationMatchesViewing(event, hostId)
+}
+
+export function shouldSuppressNotificationWhileViewing(
+  event: NotificationViewingEvent,
+  hostId: string,
+  suppressWhileViewing: boolean
+): boolean {
+  return suppressWhileViewing && isNotificationCurrentlyViewed(event, hostId)
 }

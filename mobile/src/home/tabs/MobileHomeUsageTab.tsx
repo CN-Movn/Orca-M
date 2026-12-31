@@ -36,6 +36,12 @@ import { MobileHomeSectionHeading } from '../MobileHomeSectionHeading'
 import { MobileHomeStats } from '../MobileHomeStats'
 import { selectHomeUsageSections, type HomeUsageCard } from './home-usage-cards'
 import { MobileHomeUsageMeter } from './MobileHomeUsageMeter'
+import { MobileHomeOpenCodeUsageCard } from './MobileHomeOpenCodeUsageCard'
+import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
+import {
+  setUsagePercentageDisplay,
+  useUsagePercentageDisplay
+} from '../../accounts/usage/usage-percentage-display-preference'
 import { useHomeTabComputer } from './MobileHomeTabComputer'
 import { useHomeTabHost } from './home-tab-host'
 import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
@@ -90,8 +96,17 @@ export function MobileHomeUsageTab(props: {
   const { client } = useHostClient(host?.id, { passive: true })
   const connected = host != null && props.hostStates[host.id] === 'connected'
   const [refreshingHostId, setRefreshingHostId] = useState<string | null>(null)
+  const [refreshNonce, setRefreshNonce] = useState(0)
   const refreshing = host != null && refreshingHostId === host.id
   const snapshot = host ? (props.accountsByHost[host.id] ?? null) : null
+  const percentageDisplay = useUsagePercentageDisplay()
+  const displaySegments = useMemo(
+    () => [
+      { value: 'remaining' as const, label: t('home.usage.showRemaining', 'Remaining') },
+      { value: 'used' as const, label: t('home.usage.showUsed', 'Used') }
+    ],
+    [t]
+  )
 
   // Why: the host pushes the refreshed usage over accounts.subscribe too, so the reply goes unread.
   const refresh = useCallback(async () => {
@@ -99,6 +114,7 @@ export function MobileHomeUsageTab(props: {
       return
     }
     setRefreshingHostId(host.id)
+    setRefreshNonce((value) => value + 1)
     try {
       const displayedAccounts = snapshot
         ? (['claude', 'codex'] as const).filter((provider) =>
@@ -157,7 +173,25 @@ export function MobileHomeUsageTab(props: {
         ]}
       >
         <View style={styles.content}>
+          <MobileSegmentedControl
+            segments={displaySegments}
+            selected={percentageDisplay}
+            onSelect={setUsagePercentageDisplay}
+            fill
+            style={styles.displayToggle}
+          />
           {props.stats ? <MobileHomeStats stats={props.stats} first /> : null}
+          {localOnly && host ? (
+            <MobileHomeOpenCodeUsageCard
+              active={props.active !== false}
+              connected={connected}
+              client={client}
+              snapshot={snapshot}
+              first={!props.stats}
+              refreshNonce={refreshNonce}
+              onOpenAgents={openAgents}
+            />
+          ) : null}
           {loading ? (
             <MobileStateView
               loading

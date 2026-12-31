@@ -327,6 +327,17 @@ class LocalHostController private constructor(context: Context) {
     name: String,
   ): Map<String, Any?> = phoneStorage().createDirectory(parentPath, name)
 
+  fun deletePhoneDirectory(path: String): Map<String, Any?> {
+    val access = phoneStorageAccess()
+    if (access["granted"] != true) {
+      throw LocalHostException(
+        "storage_permission_denied",
+        "All files access is required to delete a folder on this phone.",
+      )
+    }
+    return phoneStorage().deleteDirectory(path)
+  }
+
   private fun phoneStorage(): PhoneStorage = PhoneStorage(File(externalStorageRoot()))
 
   suspend fun getState(): Map<String, Any?> =
@@ -838,6 +849,7 @@ class LocalHostController private constructor(context: Context) {
               mapOf(
                 "ORCAM_BROWSER_BRIDGE_URL" to bridgeEndpoint.url,
                 "ORCAM_BROWSER_BRIDGE_TOKEN" to bridgeEndpoint.token,
+                "ORCA_LOCAL_MOBILE_OWNER" to "1",
                 "XDG_DOWNLOAD_DIR" to "/root/Downloads",
               ),
           ),

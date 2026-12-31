@@ -464,6 +464,7 @@ export function createMockLocalHostAdapter(
     },
     createPhoneDirectory: (parentPath: string, name: string) =>
       Promise.resolve({ path: `${parentPath.replace(/\/+$/, '')}/${name}`, name }),
+    deletePhoneDirectory: (path: string) => Promise.resolve({ path, deleted: true }),
     ...agentAuth,
     subscribe: (listener) => {
       listeners.add(listener)

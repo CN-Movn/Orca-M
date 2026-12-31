@@ -119,6 +119,10 @@ class OrcaMLocalHostModule : Module() {
       controller().createPhoneDirectory(parentPath, name)
     }
 
+    AsyncFunction("deletePhoneDirectory") Coroutine { path: String ->
+      controller().deletePhoneDirectory(path)
+    }
+
     AsyncFunction("readAgentAuth") Coroutine { ->
       controller().readAgentAuth()
     }

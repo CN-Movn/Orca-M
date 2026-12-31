@@ -27025,6 +27025,10 @@
     "agentFallback": "智能体",
     "agentTaskComplete": {
       "fallbackBody": "{{agentLabel}} {{statusText}}。"
+    },
+    "question": {
+      "title": "Orca",
+      "body": "有智能体需要你的关注。打开 Orca 查看。"
     }
   },
   "sidebar": {

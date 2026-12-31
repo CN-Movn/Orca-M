@@ -206,6 +206,7 @@ export type LocalHostNativeAdapter = {
   openPhoneStorageSettings?(): Promise<unknown> | unknown
   listPhoneDirectories?(path: string): Promise<unknown> | unknown
   createPhoneDirectory?(parentPath: string, name: string): Promise<unknown> | unknown
+  deletePhoneDirectory?(path: string): Promise<unknown> | unknown
   readAgentAuth?(): Promise<unknown> | unknown
   saveAgentCredential?(
     agentId: LocalAgentId,

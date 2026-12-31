@@ -6,6 +6,7 @@ import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { ActionSheetModal } from '../../components/sheets/ActionSheetModal'
+import { ProjectDeleteConfirmModal } from './ProjectDeleteConfirmModal'
 import { ListGroup } from '../../components/list/ListGroup'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useOpenMobileSession } from '../../session/use-open-mobile-session'
@@ -64,6 +65,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
   const pendingWay = useRef<AddProjectWay | null>(null)
   const [menuTarget, setMenuTarget] = useState<WorktreeTarget | null>(null)
   const [menuRepo, setMenuRepo] = useState<ProjectTreeRepo | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<ProjectTreeRepo | null>(null)
   const [branchDraft, setBranchDraft] = useState<ChildBranchDraft | null>(null)
   const [creatingBranch, setCreatingBranch] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -433,8 +435,25 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
                 startChildBranchFromRepo(menuRepo)
               }
             }
+          },
+          {
+            id: 'delete',
+            label: t('orcam.projects.delete', 'Delete project'),
+            onPress: () => {
+              if (menuRepo) {
+                setDeleteTarget(menuRepo)
+              }
+              setMenuRepo(null)
+            }
           }
         ]}
+      />
+      <ProjectDeleteConfirmModal
+        key={deleteTarget?.id ?? 'none'}
+        target={deleteTarget}
+        client={host.client}
+        onClose={() => setDeleteTarget(null)}
+        onRemoved={() => Promise.all([repoQuery.refetch(), data.refreshFeed()]).then(() => {})}
       />
       <ChildBranchDrawer
         draft={branchDraft}

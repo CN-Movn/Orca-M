@@ -144,6 +144,22 @@ export async function activateBackendRuntime(
     createOrcadProfileStateStartup(runtimeUserDataPath, host)
   )
   profileShutdown.store = profileStore
+  {
+    const [
+      { setMainUiLanguage, translateMain },
+      { getRuntimeDesktopSurface, setRuntimeDesktopSurface }
+    ] = await Promise.all([
+      import('../i18n/main-i18n'),
+      import('../runtime/construction/runtime-desktop-surface')
+    ])
+    await setMainUiLanguage(profileStore.getSettings().uiLanguage).catch((error: unknown) =>
+      console.warn('[i18n] Failed to apply host UI language:', error)
+    )
+    const surface = getRuntimeDesktopSurface()
+    if (!surface.translateNotification) {
+      setRuntimeDesktopSurface({ ...surface, translateNotification: translateMain })
+    }
+  }
   setGiteaApiBaseUrlResolver(() => profileStore.getSettings().giteaApiBaseUrl)
   await host.prepareFirstRunEducation?.(profileStore)
   installOrcadDaemonProviderRelayRoute(daemonStartup, profileStore)

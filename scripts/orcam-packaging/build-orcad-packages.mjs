@@ -15,7 +15,14 @@ import {
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { NODE_RUNTIME_PIN } from '../../src/shared/node-runtime/node-runtime-pin.ts'
-import { MANIFEST_TARGETS, buildManifest, inspectPackage, resolveGitHead, writeManifest } from './build-manifest.mjs'
+import {
+  MANIFEST_TARGETS,
+  buildManifest,
+  inspectPackage,
+  normalizeOrcadArchiveModes,
+  resolveGitHead,
+  writeManifest
+} from './build-manifest.mjs'
 import { createTarGz, readTarGz, tarEntriesFromDirectory } from './lib/tar-gz.mjs'
 
 const ROOT = resolve(import.meta.dirname, '../..')
@@ -166,20 +173,19 @@ function ensureMobileWeb({ skipMobileWeb }) {
   const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
   run(pnpm, ['run', 'build:mobile-web'])
   if (!existsSync(marker)) {
-    throw new Error('pnpm run build:mobile-web finished but out/mobile-web/manifest.json is still missing')
+    throw new Error(
+      'pnpm run build:mobile-web finished but out/mobile-web/manifest.json is still missing'
+    )
   }
 }
 
 async function assemblePackage({ target, templateDir, outDir, sourceDateEpoch }) {
-  const artifacts = await import(
-    '../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
-  )
-  const { computeOrcadFullVersion } = await import(
-    '../../config/scripts/orcad-distribution/server-bundle/orcad-artifact-version.mjs'
-  )
-  const nodeDownloads = await import(
-    '../../config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs'
-  )
+  const artifacts =
+    await import('../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
+  const { computeOrcadFullVersion } =
+    await import('../../config/scripts/orcad-distribution/server-bundle/orcad-artifact-version.mjs')
+  const nodeDownloads =
+    await import('../../config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs')
   const pinModule = await import('../../src/shared/node-runtime/node-runtime-pin.ts')
 
   const templateManifestPath = join(templateDir, artifacts.ORCAD_TEMPLATE_MANIFEST_FILENAME)
@@ -224,10 +230,7 @@ async function assemblePackage({ target, templateDir, outDir, sourceDateEpoch })
       name.startsWith('out/mobile-web/')
     )
     const commonFiles = [
-      ...new Set([
-        ...artifacts.orcadTemplateCommonFilenames(mobileWebAssets),
-        ...mobileWebAssets
-      ])
+      ...new Set([...artifacts.orcadTemplateCommonFilenames(mobileWebAssets), ...mobileWebAssets])
     ]
     for (const filename of commonFiles) {
       const expected = templateManifest.commonSha256?.[filename]
@@ -306,7 +309,7 @@ async function assemblePackage({ target, templateDir, outDir, sourceDateEpoch })
       `orca ${packageJson.version}\norcad ${version}\nnode ${NODE_RUNTIME_PIN.version}\ntarget ${target}\n`
     )
 
-    const entries = tarEntriesFromDirectory(stagingRoot)
+    const entries = normalizeOrcadArchiveModes(tarEntriesFromDirectory(stagingRoot))
     const unpackedBytes = entries
       .filter((entry) => entry.type === 'file')
       .reduce((sum, entry) => sum + entry.data.length, 0)
@@ -344,7 +347,9 @@ async function main() {
   const targets = resolveTargets(options.targets)
   const outDir = resolve(options.outDir)
   const sourceDateEpoch =
-    options.sourceDateEpoch !== null ? Number.parseInt(options.sourceDateEpoch, 10) : defaultSourceDateEpoch()
+    options.sourceDateEpoch !== null
+      ? Number.parseInt(options.sourceDateEpoch, 10)
+      : defaultSourceDateEpoch()
   if (!Number.isFinite(sourceDateEpoch) || sourceDateEpoch < 0) {
     throw new Error(`Invalid --source-date-epoch ${JSON.stringify(options.sourceDateEpoch)}`)
   }
@@ -364,7 +369,10 @@ async function main() {
     for (const target of targets) {
       log(`building upstream native prebuild slot ${target}`)
       runNode(
-        ['config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs', `--slot=${target}`],
+        [
+          'config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs',
+          `--slot=${target}`
+        ],
         env
       )
     }
@@ -383,7 +391,9 @@ async function main() {
   const templateDir = join(ROOT, 'out', 'orcad-template')
   const expectedCommit = options.orcaCommit ?? resolveGitHead()
   for (const target of targets) {
-    log(`assembling ${MANIFEST_TARGETS[target].filename} (orcad + orca CLI + Node ${NODE_RUNTIME_PIN.version})`)
+    log(
+      `assembling ${MANIFEST_TARGETS[target].filename} (orcad + orca CLI + Node ${NODE_RUNTIME_PIN.version})`
+    )
     const result = await assemblePackage({ target, templateDir, outDir, sourceDateEpoch })
     inspectPackage(result.archivePath, {
       target,
@@ -409,7 +419,9 @@ async function main() {
       const manifestPath = writeManifest(join(outDir, 'orcad-artifact-manifest.json'), manifest)
       log(`wrote ${manifestPath}`)
     } else {
-      log('orcad-artifact-manifest.json skipped: both linux-arm64-glibc and linux-x64-glibc archives must exist in the output directory')
+      log(
+        'orcad-artifact-manifest.json skipped: both linux-arm64-glibc and linux-x64-glibc archives must exist in the output directory'
+      )
     }
   }
 }

@@ -34,6 +34,7 @@ import { mobileConnectionPathLabel } from '../transport/connection/mobile-connec
 import { newWorkspaceOverlayHref } from '../new-workspace/new-workspace-overlay-route'
 import { openPairingWithCode } from '../pairing/open-pairing-with-code'
 import { useMobileHomeData } from './use-mobile-home-data'
+import { useClearIdleNotifications } from './use-clear-idle-notifications'
 import {
   usePhoneComputersState,
   useRemoveQuestion
@@ -134,6 +135,7 @@ export function MobileHomeScreen() {
     [cancelBot, switchTab]
   )
   const focused = useHomeFocus(cancelBot)
+  useClearIdleNotifications(focused, data)
   // What Home's bottom chrome covers: the tab bar, plus the Feed, Agents or Bots bar above it.
   const barHeights: Partial<Record<HomeTabId, number>> = {
     feed: data.hostCatalog.length ? feedBarHeight : 0,

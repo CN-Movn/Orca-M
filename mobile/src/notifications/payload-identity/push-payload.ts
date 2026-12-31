@@ -10,6 +10,10 @@ export type OrcaPushPayload = {
   readonly executionHost?: string
   readonly source?: string
   readonly agentState?: string
+  readonly attentionKey?: string
+  readonly sessionId?: string
+  readonly botId?: string
+  readonly chatId?: string
 }
 
 function readString(value: unknown): string | undefined {
@@ -42,6 +46,10 @@ export function readOrcaPushPayload(data: unknown): OrcaPushPayload | null {
     worktreeId: readString(record.worktreeId),
     executionHost: readString(record.executionHost),
     source: readString(record.source),
-    agentState: readString(record.agentState)
+    agentState: readString(record.agentState),
+    attentionKey: readString(record.attentionKey),
+    sessionId: readString(record.sessionId),
+    botId: readString(record.botId),
+    chatId: readString(record.chatId)
   }
 }

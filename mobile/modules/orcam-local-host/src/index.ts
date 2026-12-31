@@ -192,6 +192,7 @@ export type OrcaMLocalHostModule = {
   openPhoneStorageSettings(): Promise<void>
   listPhoneDirectories(path: string): Promise<OrcaMLocalHostPhoneDirectory>
   createPhoneDirectory(parentPath: string, name: string): Promise<{ path: string; name: string }>
+  deletePhoneDirectory(path: string): Promise<{ path: string; deleted: boolean }>
   readAgentAuth(): Promise<{ agents: Record<string, OrcaMLocalHostAuthState> }>
   saveAgentCredential(
     agentId: OrcaMLocalHostAgentId,

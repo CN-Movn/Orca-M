@@ -76,9 +76,15 @@ export function isOrcamInstallableAgent(id: string): id is OrcamInstallableAgent
   return (ORCAM_INSTALLABLE_AGENT_IDS as readonly string[]).includes(id)
 }
 
-/** Usage/account provider ids limited to the three agents Orca-M ships. */
+/** Usage/account provider ids limited to the agents Orca-M ships and their quota providers. */
 export function isOrcamAllowedProvider(provider: string): boolean {
-  return provider === 'codex' || provider === 'opencode' || provider === 'antigravity'
+  return (
+    provider === 'codex' ||
+    provider === 'opencode' ||
+    provider === 'opencode-go' ||
+    provider === 'deepseek' ||
+    provider === 'antigravity'
+  )
 }
 
 /**

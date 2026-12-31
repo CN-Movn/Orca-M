@@ -12,6 +12,7 @@ import { useOpenMobileSession } from '../../session/use-open-mobile-session'
 import { createHomeSearch, EMPTY_RESULTS, type HomeSearchWorkspace } from './home-search-model'
 import { MobileHomeFeedSearchResults } from './MobileHomeFeedSearchResults'
 import { HomeFeedStartSheet } from './HomeFeedStartSheet'
+import { feedSearchPlusAvailable } from './feed-start-actions'
 import { homeSideChatBots, useStartHomeBotSideChat } from '../bots/use-start-home-bot-side-chat'
 
 // Short enough to filter between keystrokes, long enough to skip ranking every one.
@@ -40,10 +41,11 @@ export function FeedSearch(props: FeedSearchProps & { children: ReactNode }) {
     () => (props.active ? homeSideChatBots(data.bots.rows) : []),
     [data.bots.rows, props.active]
   )
-  const hasBots = sideChatBots.length > 0
-  if (startOpen && !hasBots) {
-    setStartOpen(false)
-  }
+  const showPlus = feedSearchPlusAvailable({
+    hasBots: sideChatBots.length > 0,
+    onNewWorkspace: props.onNewWorkspace,
+    onNewBot: props.onNewBot
+  })
   const [debouncedQuery, setDebouncedQuery] = useState('')
   useEffect(() => {
     if (!query.trim()) {
@@ -144,14 +146,11 @@ export function FeedSearch(props: FeedSearchProps & { children: ReactNode }) {
       hasSearch={open}
       onClear={done}
       primary={
-        // With bots to chat with, + opens Start; without, it's New workspace as before.
-        hasBots || props.onNewWorkspace
+        showPlus
           ? {
               icon: Plus,
-              accessibilityLabel: hasBots
-                ? t('home.start.title', 'Start')
-                : t('home.bottomBar.newWorkspace', 'New workspace'),
-              onPress: hasBots ? () => setStartOpen(true) : () => props.onNewWorkspace?.(),
+              accessibilityLabel: t('home.start.title', 'Start'),
+              onPress: () => setStartOpen(true),
               // Keep the plus button visually paired with the search field.
               plain: true
             }

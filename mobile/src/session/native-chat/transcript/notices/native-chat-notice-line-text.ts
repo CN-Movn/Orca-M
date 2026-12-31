@@ -96,6 +96,9 @@ export function noticeLineText(
     (failure.wslOffline !== undefined ||
       [
         'antigravityAuthUnreachable',
+        'startFailed',
+        'restartFailed',
+        'providerStartFailed',
         'savedConversationMissing',
         'autoPermissionUnavailable',
         'claudeBackgroundSessionOwned',

@@ -98,4 +98,38 @@ class PhoneStorageTest {
       root.deleteRecursively()
     }
   }
+
+  @Test
+  fun `deletes only nested project folders under sdcard`() {
+    val root = tempRoot()
+    try {
+      val project = File(root, "Download/demo").apply { mkdirs() }
+      File(project, "file.txt").writeText("x")
+      File(root, "Download/keep.txt").writeText("keep")
+      val storage = PhoneStorage(root)
+      val deleted = storage.deleteDirectory("/sdcard/Download/demo/")
+      assertEquals("/sdcard/Download/demo", deleted["path"])
+      assertEquals(true, deleted["deleted"])
+      assertFalse(project.exists())
+      assertTrue(File(root, "Download/keep.txt").exists())
+      val missing = storage.deleteDirectory("/sdcard/Download/gone")
+      assertEquals(false, missing["deleted"])
+      for (bad in listOf(
+        "/sdcard",
+        "/sdcard/Download",
+        "/sdcard/Documents",
+        "/sdcard/Android/data/app",
+        "/sdcard/DCIM/Camera",
+        "/root/orca-data",
+        "/sdcard/Download/../etc",
+      )) {
+        val refusal = assertThrows(LocalHostException::class.java) {
+          storage.deleteDirectory(bad)
+        }
+        assertEquals("storage_invalid_path", refusal.code)
+      }
+    } finally {
+      root.deleteRecursively()
+    }
+  }
 }

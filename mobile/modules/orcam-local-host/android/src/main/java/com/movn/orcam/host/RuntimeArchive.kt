@@ -9,6 +9,28 @@ import java.io.File
 import java.io.InputStream
 
 object RuntimeArchive {
+  private val EXECUTABLE_NAMES =
+    setOf(
+      "orcad",
+      "rg",
+      "spawn-helper",
+      "orca-provider-exec",
+      "orca-process-query",
+      "journal-file-lock",
+      "orca-terminal-host",
+      "orca-sidecar",
+      "orca-worktree-cow-clone",
+    )
+  private val NODE_RUNTIME_PATH = Regex("(^|/)runtimes/node-[^/]+/bin/node$")
+
+  /** Archives built on Windows lose POSIX execute bits, so known slot executables are restored here. */
+  internal fun isExecutableArchiveEntry(name: String, mode: Int): Boolean {
+    if (mode and 0b001_001_001 != 0) return true
+    val path = name.replace('\\', '/')
+    val base = path.substringAfterLast('/')
+    return base in EXECUTABLE_NAMES || NODE_RUNTIME_PATH.containsMatchIn(path)
+  }
+
   fun extractTarGz(
     input: InputStream,
     destination: File,
@@ -87,10 +109,9 @@ object RuntimeArchive {
           entry.isFile -> {
             target.parentFile?.mkdirs()
             target.outputStream().buffered().use { output -> tar.copyTo(output) }
-            val executable = entry.mode and 0b001_001_001 != 0
             target.setReadable(true, false)
             target.setWritable(true, true)
-            if (executable) target.setExecutable(true, false)
+            if (isExecutableArchiveEntry(entry.name, entry.mode)) target.setExecutable(true, false)
           }
         }
         entry = tar.nextEntry
