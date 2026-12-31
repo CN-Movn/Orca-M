@@ -1,4 +1,6 @@
-import { ScrollView, Text, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { AppState, ScrollView, Text, View } from 'react-native'
+import { useIsFocused } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { IndeterminateProgressBar } from '../components/feedback/IndeterminateProgressBar'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
@@ -7,8 +9,8 @@ import { radii, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalHostState } from './local-host-bridge'
-import { getLocalBrandConfig } from './local-mode-config'
-import { retryLocalRuntime, useLocalRuntimeSnapshot } from './local-runtime'
+import { getLocalBrandConfig, isLocalOnlyMode } from './local-mode-config'
+import { reconnectLocalRuntime, retryLocalRuntime, useLocalRuntimeSnapshot } from './local-runtime'
 import { OrcaMAppLogo, OrcaMIcon, orcaMIconButton } from './ui/orcam-icon-adapter'
 
 const RetryIcon = orcaMIconButton('refresh')
@@ -25,6 +27,7 @@ function phaseCopy(
   state: LocalHostState,
   failed: boolean,
   hostSynced: boolean,
+  recovering: boolean,
   t: ReturnType<typeof useMobileTranslation>
 ): { title: string; message: string } {
   if (failed) {
@@ -72,30 +75,92 @@ function phaseCopy(
       message: t('orcam.setup.stoppingMessage', 'Shutting down safely…')
     }
   }
+  if (state.phase === 'uninitialized' && hostSynced) {
+    if (!recovering) {
+      return {
+        title: t('orcam.setup.stoppedTitle', 'Local engine is stopped'),
+        message: t('orcam.setup.stoppedMessage', 'Start the local engine to continue.')
+      }
+    }
+    return {
+      title: t('orcam.setup.startingTitle', 'Starting local engine'),
+      message: t('orcam.setup.startingMessage', 'Starting the Orca-M engine on this device…')
+    }
+  }
   return {
     title: t('orcam.setup.preparingTitle', 'Preparing local runtime'),
     message: t('orcam.setup.preparingMessage', 'First-time setup runs automatically.')
   }
 }
 
-export function LocalHostSetupScreen() {
+export function LocalHostSetupScreen({
+  autoRecover = false
+}: {
+  autoRecover?: boolean
+} = {}) {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
   const snapshot = useLocalRuntimeSnapshot()
   const state = snapshot.hostState
   const brand = getLocalBrandConfig()
+  const focused = useIsFocused()
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active')
+  const [recoveryInFlight, setRecoveryInFlight] = useState(false)
+  const recoveryRequested = useRef(false)
+  const awayDuringStop = useRef(false)
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) =>
+      setAppActive(next === 'active')
+    )
+    return () => subscription.remove()
+  }, [])
+  useEffect(() => {
+    if (state.phase !== 'uninitialized') {
+      awayDuringStop.current = false
+      recoveryRequested.current = false
+      return
+    }
+    if (!focused || !appActive) {
+      awayDuringStop.current = true
+      return
+    }
+    if (snapshot.status === 'error' || snapshot.status === 'retrying') {
+      recoveryRequested.current = false
+      return
+    }
+    if (
+      !isLocalOnlyMode() ||
+      recoveryRequested.current ||
+      (!awayDuringStop.current && !autoRecover)
+    ) {
+      return
+    }
+    recoveryRequested.current = true
+    awayDuringStop.current = false
+    setRecoveryInFlight(true)
+    void reconnectLocalRuntime().finally(() => setRecoveryInFlight(false))
+  }, [appActive, autoRecover, focused, snapshot.status, state.phase])
   const failed =
     snapshot.status === 'error' || state.phase === 'error' || snapshot.status === 'retrying'
+  const stoppedRecoverable = state.phase === 'uninitialized' && snapshot.hostSynced && !failed
   const errorMessage = state.errorMessage ?? snapshot.lastError
   const errorCode = state.errorCode ?? snapshot.errorCode
-  const copy = phaseCopy(state, failed, snapshot.hostSynced, t)
+  const copy = phaseCopy(state, failed, snapshot.hostSynced, recoveryInFlight, t)
   const progress = localProgressFraction(state.progress)
   const showProgress =
     state.phase === 'installing_runtime' ||
     state.phase === 'starting_orcad' ||
-    state.phase === 'stopping'
+    state.phase === 'stopping' ||
+    (state.phase === 'uninitialized' && snapshot.hostSynced && recoveryInFlight)
   const busyRetry = snapshot.status === 'starting' && failed
+  const startRecovery = () => {
+    if (recoveryInFlight) {
+      return
+    }
+    setRecoveryInFlight(true)
+    void reconnectLocalRuntime().finally(() => setRecoveryInFlight(false))
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -188,13 +253,22 @@ export function LocalHostSetupScreen() {
               void retryLocalRuntime()
             }}
           />
+        ) : stoppedRecoverable && !recoveryInFlight ? (
+          <SheetPrimaryButton
+            icon={RetryIcon}
+            label={t('orcam.setup.start', 'Start local engine')}
+            busy={recoveryInFlight}
+            onPress={startRecovery}
+          />
         ) : (
           <View style={styles.phasePill}>
             <View style={styles.phaseDot} />
             <Text style={styles.phaseText}>
               {state.phase === 'ready'
                 ? t('orcam.setup.phaseConnecting', 'Connecting to local engine')
-                : t('orcam.setup.phaseRunning', 'Preparing this device')}
+                : state.phase === 'uninitialized' && snapshot.hostSynced
+                  ? t('orcam.setup.startingTitle', 'Starting local engine')
+                  : t('orcam.setup.phaseRunning', 'Preparing this device')}
             </Text>
           </View>
         )}

@@ -75,4 +75,45 @@ class LocalHostBackgroundPolicyTest {
       LocalHostBackgroundPolicy.notificationPhase(LocalHostPhase.READY),
     )
   }
+
+  @Test
+  fun `live notification updates stop while stopping, stopped, or unauthorized`() {
+    assertTrue(
+      LocalHostBackgroundPolicy.shouldUpdateLiveNotification(
+        phase = LocalHostPhase.READY,
+        authorized = true,
+        alive = true,
+      )
+    )
+    assertTrue(
+      LocalHostBackgroundPolicy.shouldUpdateLiveNotification(
+        phase = LocalHostPhase.STARTING_ORCAD,
+        authorized = true,
+        alive = true,
+      )
+    )
+    for (phase in listOf(LocalHostPhase.STOPPING, LocalHostPhase.UNINITIALIZED)) {
+      assertFalse(
+        LocalHostBackgroundPolicy.shouldUpdateLiveNotification(
+          phase = phase,
+          authorized = true,
+          alive = true,
+        )
+      )
+    }
+    assertFalse(
+      LocalHostBackgroundPolicy.shouldUpdateLiveNotification(
+        phase = LocalHostPhase.READY,
+        authorized = false,
+        alive = true,
+      )
+    )
+    assertFalse(
+      LocalHostBackgroundPolicy.shouldUpdateLiveNotification(
+        phase = LocalHostPhase.READY,
+        authorized = true,
+        alive = false,
+      )
+    )
+  }
 }

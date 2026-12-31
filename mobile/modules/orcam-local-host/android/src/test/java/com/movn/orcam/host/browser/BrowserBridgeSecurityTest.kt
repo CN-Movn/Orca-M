@@ -26,4 +26,11 @@ class BrowserBridgeSecurityTest {
     assertFalse(BrowserBridgeSecurity.isAuthorized(null, "Bearer $token"))
     assertFalse(BrowserBridgeSecurity.isAuthorized("", "Bearer "))
   }
+
+  @Test
+  fun `bridge maps unauthenticated errors to HTTP 401 unauthorized`() {
+    assertEquals(401 to "Unauthorized", BrowserBridgeSecurity.httpStatusForError("unauthorized"))
+    assertEquals(404 to "Not Found", BrowserBridgeSecurity.httpStatusForError("not_found"))
+    assertEquals(200 to "OK", BrowserBridgeSecurity.httpStatusForError("browser_error"))
+  }
 }

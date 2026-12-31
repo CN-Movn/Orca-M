@@ -19,4 +19,15 @@ object LocalHostBackgroundPolicy {
   /** A live foreground service must never display the initial idle copy in the shade. */
   fun notificationPhase(phase: LocalHostPhase): LocalHostPhase =
     if (phase == LocalHostPhase.UNINITIALIZED) LocalHostPhase.STARTING_ORCAD else phase
+
+  /** Never re-post a notification while stopping, stopped, or from a dead/unauthorized service. */
+  fun shouldUpdateLiveNotification(
+    phase: LocalHostPhase,
+    authorized: Boolean,
+    alive: Boolean,
+  ): Boolean =
+    alive &&
+      authorized &&
+      phase != LocalHostPhase.STOPPING &&
+      phase != LocalHostPhase.UNINITIALIZED
 }

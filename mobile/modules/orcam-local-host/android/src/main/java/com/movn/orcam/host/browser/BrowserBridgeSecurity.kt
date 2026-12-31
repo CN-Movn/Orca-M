@@ -20,4 +20,11 @@ object BrowserBridgeSecurity {
       provided.toByteArray(Charsets.UTF_8),
     )
   }
+
+  fun httpStatusForError(code: String): Pair<Int, String> =
+    when (code) {
+      "unauthorized" -> 401 to "Unauthorized"
+      "not_found" -> 404 to "Not Found"
+      else -> 200 to "OK"
+    }
 }

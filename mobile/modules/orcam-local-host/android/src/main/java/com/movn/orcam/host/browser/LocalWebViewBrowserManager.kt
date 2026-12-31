@@ -632,7 +632,12 @@ class LocalWebViewBrowserManager private constructor(private val appContext: Con
       val response = routeRequest(request)
       writeHttpResponse(socket.getOutputStream(), response)
     } catch (_: Throwable) {
-      runCatching { writeHttpResponse(socket.getOutputStream(), errorResponse("bridge_error", "Bad request")) }
+      runCatching {
+        writeHttpResponse(
+          socket.getOutputStream(),
+          HttpResponse(400, "Bad Request", errorBody("bridge_error", "Bad request")),
+        )
+      }
     } finally {
       runCatching { socket.close() }
     }
@@ -658,14 +663,20 @@ class LocalWebViewBrowserManager private constructor(private val appContext: Con
     return buffer.toByteArray()
   }
 
-  private fun routeRequest(request: HttpRequest): ByteArray {
+  private data class HttpResponse(
+    val status: Int,
+    val reason: String,
+    val body: ByteArray,
+  )
+
+  private fun routeRequest(request: HttpRequest): HttpResponse {
     val expected = token
     val auth = request.headers["authorization"]
     if (!BrowserBridgeSecurity.isAuthorized(expected, auth)) {
       return errorResponse("unauthorized", "Missing or invalid bridge token")
     }
     if (request.method == "GET" && request.path == "/v1/health") {
-      return okResponse(JSONObject().put("ok", true).put("version", 1))
+      return HttpResponse(200, "OK", okBody(JSONObject().put("ok", true).put("version", 1)))
     }
     if (request.method != "POST" || request.path != "/v1/command") {
       return errorResponse("not_found", "Unknown bridge route")
@@ -675,7 +686,7 @@ class LocalWebViewBrowserManager private constructor(private val appContext: Con
       val action = payload.getString("action")
       val params = payload.optJSONObject("params") ?: JSONObject()
       val result = execute(action, params)
-      okResponse(result)
+      HttpResponse(200, "OK", okBody(result))
     } catch (error: BrowserBridgeException) {
       errorResponse(error.code, error.message ?: error.code)
     } catch (error: Throwable) {
@@ -686,7 +697,7 @@ class LocalWebViewBrowserManager private constructor(private val appContext: Con
   private fun constantTimeEquals(a: String, b: String): Boolean =
     MessageDigest.isEqual(a.toByteArray(Charsets.UTF_8), b.toByteArray(Charsets.UTF_8))
 
-  private fun okResponse(result: Any?): ByteArray {
+  private fun okBody(result: Any?): ByteArray {
     val root =
       JSONObject()
         .put("ok", true)
@@ -694,21 +705,26 @@ class LocalWebViewBrowserManager private constructor(private val appContext: Con
     return root.toString().toByteArray(Charsets.UTF_8)
   }
 
-  private fun errorResponse(code: String, message: String): ByteArray =
+  private fun errorBody(code: String, message: String): ByteArray =
     JSONObject()
       .put("ok", false)
       .put("error", JSONObject().put("code", code).put("message", message))
       .toString()
       .toByteArray(Charsets.UTF_8)
 
-  private fun writeHttpResponse(output: java.io.OutputStream, body: ByteArray) {
+  private fun errorResponse(code: String, message: String): HttpResponse {
+    val (status, reason) = BrowserBridgeSecurity.httpStatusForError(code)
+    return HttpResponse(status, reason, errorBody(code, message))
+  }
+
+  private fun writeHttpResponse(output: java.io.OutputStream, response: HttpResponse) {
     val header =
-      "HTTP/1.1 200 OK\r\n" +
+      "HTTP/1.1 ${response.status} ${response.reason}\r\n" +
         "Content-Type: application/json; charset=utf-8\r\n" +
-        "Content-Length: ${body.size}\r\n" +
+        "Content-Length: ${response.body.size}\r\n" +
         "Connection: close\r\n\r\n"
     output.write(header.toByteArray(Charsets.US_ASCII))
-    output.write(body)
+    output.write(response.body)
     output.flush()
   }
 

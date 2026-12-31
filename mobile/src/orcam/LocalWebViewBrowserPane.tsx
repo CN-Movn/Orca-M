@@ -125,7 +125,7 @@ export function LocalWebViewBrowserPane({
       return
     }
     void run(() => module.openTab('about:blank')).then(() => {
-      setTimeout(() => addressRef.current?.focus(), 120)
+      setTimeout(() => setAddressFocused(true), 120)
     })
   }
 
@@ -204,23 +204,41 @@ export function LocalWebViewBrowserPane({
         </Pressable>
         <View style={styles.addressBox}>
           <Globe size={15} color={colors.textMuted} />
-          <TextInput
-            ref={addressRef}
-            value={address}
-            onChangeText={setAddress}
-            onFocus={() => setAddressFocused(true)}
-            onBlur={() => setAddressFocused(false)}
-            onSubmitEditing={submitAddress}
-            placeholder={t('orcam.browser.addressPlaceholder', 'Search or enter address')}
-            placeholderTextColor={colors.textMuted}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            returnKeyType="go"
-            selectTextOnFocus
-            style={styles.addressInput}
-            accessibilityLabel={t('orcam.browser.address', 'Address')}
-          />
+          {addressFocused ? (
+            <TextInput
+              ref={addressRef}
+              autoFocus
+              value={address}
+              onChangeText={setAddress}
+              onFocus={() => setAddressFocused(true)}
+              onBlur={() => setAddressFocused(false)}
+              onSubmitEditing={submitAddress}
+              placeholder={t('orcam.browser.addressPlaceholder', 'Search or enter address')}
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              returnKeyType="go"
+              selectTextOnFocus
+              style={styles.addressInput}
+              accessibilityLabel={t('orcam.browser.address', 'Address')}
+            />
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('orcam.browser.address', 'Address')}
+              onPress={() => setAddressFocused(true)}
+              style={{ flex: 1, justifyContent: 'center', minWidth: 0 }}
+            >
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[styles.addressInput, { flex: 0 }, !address && { color: colors.textMuted }]}
+              >
+                {address || t('orcam.browser.addressPlaceholder', 'Search or enter address')}
+              </Text>
+            </Pressable>
+          )}
           {busy ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
         </View>
         <Pressable

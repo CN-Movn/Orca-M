@@ -38,10 +38,13 @@ internal fun localHostForegroundNotification(
 class LocalHostForegroundService : Service() {
   private lateinit var controller: LocalHostController
   private var stateListener: ((LocalHostState) -> Unit)? = null
-  private var inForeground = false
+  @Volatile private var inForeground = false
   private var authorized = false
-  private var selfStopping = false
-  private var taskRemoving = false
+  @Volatile private var selfStopping = false
+  @Volatile private var taskRemoving = false
+  @Volatile private var stopRequested = false
+  @Volatile private var destroyed = false
+  private val notificationLock = Any()
 
   override fun onCreate() {
     super.onCreate()
@@ -81,8 +84,23 @@ class LocalHostForegroundService : Service() {
       return
     }
     val listener: (LocalHostState) -> Unit = { state ->
-      runCatching {
-        getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildNotification(state))
+      synchronized(notificationLock) {
+        if (
+          !destroyed &&
+          inForeground &&
+          !selfStopping &&
+          !taskRemoving &&
+          !stopRequested &&
+          LocalHostBackgroundPolicy.shouldUpdateLiveNotification(
+            phase = state.phase,
+            authorized = controller.isServiceAuthorized(),
+            alive = true,
+          )
+        ) {
+          runCatching {
+            getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildNotification(state))
+          }
+        }
       }
     }
     stateListener = listener
@@ -96,6 +114,11 @@ class LocalHostForegroundService : Service() {
     startId: Int,
   ): Int {
     if (intent?.action == ACTION_STOP) {
+      selfStopping = true
+      synchronized(Companion) {
+        starting = false
+        wanted = false
+      }
       controller.onForegroundServiceStopRequested()
       stopSelf()
       return START_NOT_STICKY
@@ -134,17 +157,21 @@ class LocalHostForegroundService : Service() {
   }
 
   override fun onDestroy() {
+    destroyed = true
+    stateListener?.let(controller::removeStateListener)
+    stateListener = null
     val lost = synchronized(Companion) {
       if (activeService === this) activeService = null
       val unexpected = wanted && !starting && !selfStopping && !taskRemoving
       if (unexpected) wanted = false
       unexpected
     }
-    stateListener?.let(controller::removeStateListener)
-    stateListener = null
     if (inForeground) {
       runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
       inForeground = false
+    }
+    synchronized(notificationLock) {
+      runCatching { getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
     }
     if (lost) controller.onForegroundServiceDestroyed()
     super.onDestroy()
@@ -153,16 +180,30 @@ class LocalHostForegroundService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   internal fun postCurrentNotification(): Boolean {
-    if (!inForeground) {
-      return false
-    }
-    val manager = getSystemService(NotificationManager::class.java) ?: return false
-    return runCatching {
-      manager.notify(NOTIFICATION_ID, buildNotification(controller.snapshot()))
-      true
-    }.getOrElse { error ->
-      Log.w(TAG, "Unable to refresh foreground notification", error)
-      false
+    val state = controller.snapshot()
+    synchronized(notificationLock) {
+      if (
+        destroyed ||
+        !inForeground ||
+        selfStopping ||
+        taskRemoving ||
+        stopRequested ||
+        !LocalHostBackgroundPolicy.shouldUpdateLiveNotification(
+          phase = state.phase,
+          authorized = controller.isServiceAuthorized(),
+          alive = true,
+        )
+      ) {
+        return false
+      }
+      val manager = getSystemService(NotificationManager::class.java) ?: return false
+      return runCatching {
+        manager.notify(NOTIFICATION_ID, buildNotification(state))
+        true
+      }.getOrElse { error ->
+        Log.w(TAG, "Unable to refresh foreground notification", error)
+        false
+      }
     }
   }
 
@@ -257,7 +298,9 @@ class LocalHostForegroundService : Service() {
 
     @Synchronized fun stop(context: Context) {
       wanted = false
-      if (activeService != null && !starting) {
+      val service = activeService
+      service?.stopRequested = true
+      if (service != null && !starting) {
         runCatching { context.stopService(Intent(context, LocalHostForegroundService::class.java)) }
       }
     }
