@@ -36,6 +36,11 @@ import {
   type BridgePdfOpenParams
 } from './bridge-native-verbs'
 import { imageResultSchema, type BridgeImageRunParams } from './bridge-image-verbs'
+import {
+  BRIDGE_LOCAL_BROWSER_VERB,
+  localBrowserResultSchema,
+  type BridgeLocalBrowserState
+} from './bridge-local-browser-verbs'
 import { videoSaveResultSchema } from './bridge-video-save-verb'
 import {
   BRIDGE_SPEECH_VERB,
@@ -97,6 +102,13 @@ export type NativeVerbs = {
   canAnnounce: boolean
   // True when the shell spoke it.
   announce: (message: string) => Promise<boolean>
+  canUseLocalBrowser: boolean
+  localBrowserState: () => Promise<BridgeLocalBrowserState>
+  openLocalBrowser: () => Promise<BridgeLocalBrowserState>
+  openLocalBrowserTab: (url: string) => Promise<BridgeLocalBrowserState>
+  navigateLocalBrowser: (url: string) => Promise<BridgeLocalBrowserState>
+  switchLocalBrowserTab: (browserPageId: string) => Promise<BridgeLocalBrowserState>
+  closeLocalBrowserTab: (browserPageId: string) => Promise<BridgeLocalBrowserState>
 }
 
 // Expose stable reason codes, including local ungranted and frame refusals. Unknown newer-shell codes floor to unreported so caller switches remain exhaustive.
@@ -264,7 +276,28 @@ export function useNativeVerbs(): NativeVerbs {
       },
       canAnnounce: has('native.a11y.announce'),
       announce: async (message) =>
-        (await call('native.a11y.announce', { message }, a11yAnnounceResultSchema)).announced
+        (await call('native.a11y.announce', { message }, a11yAnnounceResultSchema)).announced,
+      canUseLocalBrowser: has(BRIDGE_LOCAL_BROWSER_VERB),
+      localBrowserState: () =>
+        call(BRIDGE_LOCAL_BROWSER_VERB, { action: 'state' }, localBrowserResultSchema),
+      openLocalBrowser: () =>
+        call(BRIDGE_LOCAL_BROWSER_VERB, { action: 'open' }, localBrowserResultSchema),
+      openLocalBrowserTab: (url) =>
+        call(BRIDGE_LOCAL_BROWSER_VERB, { action: 'openTab', url }, localBrowserResultSchema),
+      navigateLocalBrowser: (url) =>
+        call(BRIDGE_LOCAL_BROWSER_VERB, { action: 'navigate', url }, localBrowserResultSchema),
+      switchLocalBrowserTab: (browserPageId) =>
+        call(
+          BRIDGE_LOCAL_BROWSER_VERB,
+          { action: 'switch', browserPageId },
+          localBrowserResultSchema
+        ),
+      closeLocalBrowserTab: (browserPageId) =>
+        call(
+          BRIDGE_LOCAL_BROWSER_VERB,
+          { action: 'close', browserPageId },
+          localBrowserResultSchema
+        )
     }
   }, [client])
 }

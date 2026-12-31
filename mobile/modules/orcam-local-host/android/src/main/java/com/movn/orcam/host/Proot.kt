@@ -199,6 +199,7 @@ object ProotCommandBuilder {
     prootTmpDirectory: File,
     runtime: InstalledOrcadRuntime,
     defaultProjectsRoot: String = StoragePaths.DEFAULT_PROJECTS_ROOT,
+    extraEnvironment: Map<String, String> = emptyMap(),
   ): Map<String, String> {
     val nodeParent = runtime.nodeBinary.parentFile ?: runtime.slotDir
     val nodeDir = "$ORCAD_GUEST_DIR/" + nodeParent.relativeTo(runtime.slotDir).path.replace('\\', '/')
@@ -226,6 +227,6 @@ object ProotCommandBuilder {
         "SSH_CONNECTION" to "127.0.0.1 22 127.0.0.1 22",
         "SSH_CLIENT" to "127.0.0.1 22 22",
         "SSH_TTY" to "/dev/pts/0",
-      )
+      ) + extraEnvironment
   }
 }

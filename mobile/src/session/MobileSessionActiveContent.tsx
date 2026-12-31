@@ -10,6 +10,8 @@ import {
 import { Platform, Text, useWindowDimensions, View } from 'react-native'
 import { CircleAlert, MessageSquare } from 'lucide-react-native'
 import { MobileBrowserTabBody } from '../browser/MobileBrowserTabBody'
+import { LocalWebViewBrowserPane } from '../orcam/LocalWebViewBrowserPane'
+import { isLocalOnlyMode } from '../orcam/local-mode-config'
 import { TerminalPaneView } from '../terminal/session/pane-layout/TerminalPaneView'
 import { MountedTerminalPanes } from '../terminal/session/pane-layout/mounted-terminal-lru'
 import { MobileNativeChatOverlay } from './native-chat/MobileNativeChatOverlayVisibility'
@@ -229,19 +231,23 @@ export function MobileSessionActiveContent(props: {
       </View>
     ) : activeBrowserTab ? (
       <View style={styles.browserFrame}>
-        {/* Why: pane owns imperative frame refs; don't render a stale frame while the old stream effect cleans up. */}
-        <MobileBrowserTabBody
-          key={activeBrowserTab.browserPageId ?? activeBrowserTab.id}
-          // Starting the stream early can exhaust the guest registration timeout before create returns.
-          client={openingPage && activeBrowserTab.browserPageId === openingPage ? null : client}
-          worktreeId={worktreeId}
-          tab={activeBrowserTab}
-          screencastSupported={browserScreencastSupported}
-          hostSupport={controller.hostFeatures.browserHostSupport}
-          keyboardLift={keyboardLift}
-          bottomInset={controller.screenLayout.insets.bottom}
-          onToast={showToast}
-        />
+        {isLocalOnlyMode() ? (
+          <LocalWebViewBrowserPane worktreeId={worktreeId} />
+        ) : (
+          /* Why: pane owns imperative frame refs; don't render a stale frame while the old stream effect cleans up. */
+          <MobileBrowserTabBody
+            key={activeBrowserTab.browserPageId ?? activeBrowserTab.id}
+            // Starting the stream early can exhaust the guest registration timeout before create returns.
+            client={openingPage && activeBrowserTab.browserPageId === openingPage ? null : client}
+            worktreeId={worktreeId}
+            tab={activeBrowserTab}
+            screencastSupported={browserScreencastSupported}
+            hostSupport={controller.hostFeatures.browserHostSupport}
+            keyboardLift={keyboardLift}
+            bottomInset={controller.screenLayout.insets.bottom}
+            onToast={showToast}
+          />
+        )}
         {toast}
       </View>
     ) : activePendingTerminalTab ? (

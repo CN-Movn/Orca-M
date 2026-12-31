@@ -14,6 +14,7 @@ import type { ExternalChromiumLaunch } from './chromium/external-chromium-browse
 import { windowsRegisteredInstallDirectories } from '../../windows/windows-registered-install-directories'
 import { resolveOrcadAgentBrowserBinary } from './orcad-agent-browser-binary'
 import { ElectronServeBrowserProcess } from './electron/electron-serve-browser-process'
+import { AndroidWebViewBrowserProcess } from './android-webview/android-webview-browser-process'
 import { electronSidecarIdentity } from './electron/electron-sidecar-identity'
 import {
   openWindowsBrowserInstallPark,
@@ -28,9 +29,11 @@ import { errorMessage } from '../../../shared/errors/error-message'
 import { ORCA_SERVE_APPIMAGE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 
 export type OrcadBrowserProvider = {
-  kind: 'electron' | 'chromium'
+  kind: 'electron' | 'chromium' | 'android-webview'
   factory: RuntimeBrowserCommandsFactory
   isAvailable(): boolean
+  /** Engine tabs are visible in the Orca-M app's native WebView view rather than screencast. */
+  tabsVisibleToClients?: boolean
   /** Engine-served capabilities, such as the cookie clears, that an older browser engine lacks. */
   supportsEngineCapability?(capability: string): boolean
   /** Configured non-default profile on the engine for new tabs, or null for Default. */
@@ -180,6 +183,25 @@ async function startProvider(
   }
 }
 
+async function startAndroidWebViewProvider(
+  bridgeUrl: string,
+  bridgeToken: string,
+  signal?: AbortSignal
+): Promise<OrcadBrowserProvider> {
+  const processHandle = new AndroidWebViewBrowserProcess(bridgeUrl, bridgeToken)
+  await processHandle.start(signal)
+  return {
+    kind: 'android-webview',
+    tabsVisibleToClients: true,
+    factory: (host) => processHandle.createCommands(host),
+    getWorktreeIdForTab: (browserPageId) => processHandle.getWorktreeIdForTab(browserPageId),
+    listEngineSessionTabs: (worktreeId) => processHandle.listEngineSessionTabs(worktreeId),
+    createEngineSessionTabsReader: () => processHandle.createEngineSessionTabsReader(),
+    isAvailable: () => processHandle.isAvailable(),
+    stop: () => processHandle.stop()
+  }
+}
+
 async function startElectronServeProvider(
   executablePath: string,
   userDataPath: string,
@@ -248,6 +270,27 @@ export async function resolveOrcadBrowserProvider(
   const declined = (cause: RuntimeBrowserUnavailableCause): null => {
     setRuntimeBrowserUnavailableCause(cause)
     return null
+  }
+
+  // Orca-M's Android WebView bridge outranks Electron/Chromium discovery on phones.
+  const bridgeUrl = environment.ORCAM_BROWSER_BRIDGE_URL?.trim()
+  const bridgeToken = environment.ORCAM_BROWSER_BRIDGE_TOKEN?.trim()
+  if (bridgeUrl && bridgeToken) {
+    try {
+      const started = await startAndroidWebViewProvider(bridgeUrl, bridgeToken, options.signal)
+      if (options.signal?.aborted) {
+        await started.stop().catch(() => undefined)
+        return null
+      }
+      setRuntimeBrowserUnavailableCause(null)
+      return started
+    } catch (error) {
+      if (options.signal?.aborted) {
+        return null
+      }
+      console.warn('[orcad] Android WebView browser provider unavailable:', error)
+      return declined({ reason: 'chromium_start_failed', detail: errorMessage(error) })
+    }
   }
 
   const installedElectronExecutable = await (

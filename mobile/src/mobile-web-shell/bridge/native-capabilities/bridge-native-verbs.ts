@@ -29,6 +29,11 @@ import {
 import { BRIDGE_SPEECH_VERB, speechParamsSchema, speechResultSchema } from './bridge-speech-verbs'
 import { BRIDGE_STORE_VERB, storeParamsSchema, storeResultSchema } from './bridge-store-verb'
 import {
+  BRIDGE_LOCAL_BROWSER_VERB,
+  localBrowserParamsSchema,
+  localBrowserResultSchema
+} from './bridge-local-browser-verbs'
+import {
   BRIDGE_SHARED_AGENTS_VERB,
   sharedAgentsParamsSchema,
   sharedAgentsResultSchema
@@ -69,6 +74,7 @@ export const BRIDGE_NATIVE_VERB_NAMES = [
   'native.image.act',
   BRIDGE_SPEECH_VERB,
   BRIDGE_STORE_VERB,
+  BRIDGE_LOCAL_BROWSER_VERB,
   'native.a11y.announce',
   'native.link.open',
   BRIDGE_SHARED_AGENTS_VERB,
@@ -273,6 +279,10 @@ export const BRIDGE_NATIVE_VERBS: Readonly<Record<BridgeNativeVerb, BridgeNative
   [BRIDGE_STORE_VERB]: {
     params: storeParamsSchema,
     result: storeResultSchema
+  },
+  [BRIDGE_LOCAL_BROWSER_VERB]: {
+    params: localBrowserParamsSchema,
+    result: localBrowserResultSchema
   },
   'native.a11y.announce': {
     params: a11yAnnounceParamsSchema,

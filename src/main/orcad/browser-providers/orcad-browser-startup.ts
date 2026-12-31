@@ -107,8 +107,9 @@ export function startOrcadBrowserProvider(options: OrcadBrowserProviderOptions):
   const engineAvailable = (): boolean => !controller.signal.aborted && !!provider?.isAvailable()
   const engineCanStream = (): boolean =>
     engineAvailable() &&
-    provider?.supportsEngineCapability?.(BROWSER_SCREENCAST_LOCAL_STREAM_RUNTIME_CAPABILITY) ===
-      true
+    (provider?.tabsVisibleToClients === true ||
+      provider?.supportsEngineCapability?.(BROWSER_SCREENCAST_LOCAL_STREAM_RUNTIME_CAPABILITY) ===
+        true)
   setRuntimeBrowserCommandsFactory(
     (host) => {
       let commands: RuntimeBrowserCommands | undefined

@@ -8,6 +8,7 @@ import { SettingsSection } from '../settings/settings-screen-frame'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalHostStoragePaths, LocalHostState } from './local-host-bridge'
 import { getLocalRuntimeBridge, useLocalRuntimeSnapshot } from './local-runtime'
+import { BackgroundSwitch } from './BackgroundSwitch'
 import { resolveDefaultProjectsRoot } from './orcam-project-path'
 import { OrcaMAppLogo, OrcaMIcon } from './ui/orcam-icon-adapter'
 
@@ -84,16 +85,18 @@ export function LocalRuntimeCard({
   const snapshot = useLocalRuntimeSnapshot()
   const state = snapshot.hostState
   const [restarting, setRestarting] = useState(false)
+  const [stopping, setStopping] = useState(false)
   const paths = useLocalStoragePaths()
   const defaultProjectsRoot = resolveDefaultProjectsRoot(
     paths ?? { defaultProjectsRoot: undefined }
   )
-  const busy = restarting
+  const busy = restarting || stopping
   const locale = useMobileUiLocale()
   const attempt = useRef(0)
   useFocusEffect(
     useCallback(() => {
       setRestarting(false)
+      setStopping(false)
       return () => {
         attempt.current++
       }
@@ -110,8 +113,41 @@ export function LocalRuntimeCard({
     ? new Date(timestamp).toLocaleTimeString(locale, { hour12: !locale.startsWith('zh') })
     : null
 
+  const stopEngine = async () => {
+    if (busy) {
+      return
+    }
+    const id = ++attempt.current
+    setStopping(true)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([
+        getLocalRuntimeBridge().stopOrcad(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(t('orcam.stopTimeout', 'Stop timed out. Try again.'))),
+            30000
+          )
+        })
+      ])
+    } catch (error) {
+      if (attempt.current === id) {
+        Alert.alert(
+          t('orcam.runtime.stopFailed', 'Could not stop local engine'),
+          error instanceof Error ? error.message : String(error),
+          [{ text: t('common.ok', 'OK') }]
+        )
+      }
+    } finally {
+      clearTimeout(timer)
+      if (attempt.current === id) {
+        setStopping(false)
+      }
+    }
+  }
+
   const restartEngine = async () => {
-    if (restarting) {
+    if (busy) {
       return
     }
     const id = ++attempt.current
@@ -158,6 +194,7 @@ export function LocalRuntimeCard({
             : undefined
         }
       >
+        <BackgroundSwitch />
         <ListRow
           title={t('orcam.localDevice', 'This device')}
           subtitle={status}
@@ -190,6 +227,18 @@ export function LocalRuntimeCard({
           disabled={busy}
           busy={restarting}
           onPress={() => void restartEngine()}
+        />
+        <ListRow
+          title={t('orcam.runtime.stop', 'Stop local engine')}
+          subtitle={t(
+            'orcam.runtime.stopHint',
+            'Stops the engine now, removes the notification and releases background resources.'
+          )}
+          wrapTitle
+          leading={<OrcaMIcon name="engine" size={18} color={colors.textSecondary} />}
+          disabled={busy}
+          busy={stopping}
+          onPress={() => void stopEngine()}
         />
       </SettingsSection>
 

@@ -1,6 +1,9 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["com.movn.orcam.host.OrcaMLocalHostModule"]
+    "modules": [
+      "com.movn.orcam.host.OrcaMLocalHostModule",
+      "com.movn.orcam.host.browser.OrcaMLocalBrowserModule"
+    ]
   }
 }

@@ -13,7 +13,16 @@ export function BackgroundSwitch() {
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [saving, setSaving] = useState(false)
   const t = useMobileTranslation()
-  const title = t('orcam.agents.keepAwake', 'Keep running in background')
+  const title = t('orcam.agents.keepAwake', 'Allow background keep-alive and auto-restart')
+  const subtitle = enabled
+    ? t(
+        'orcam.agents.keepAwakeOnHint',
+        'The engine can keep running in the background after you close the app and restarts after an unexpected exit.'
+      )
+    : t(
+        'orcam.agents.keepAwakeOffHint',
+        'Closing or removing the app from recents stops the local engine; it will not come back on its own.'
+      )
   useEffect(() => {
     void background
       ?.backgroundEnabled?.()
@@ -26,6 +35,8 @@ export function BackgroundSwitch() {
   return (
     <ListRow
       title={title}
+      subtitle={subtitle}
+      wrapTitle
       accessory={
         <MobileSwitch
           accessibilityLabel={title}

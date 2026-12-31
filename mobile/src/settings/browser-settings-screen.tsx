@@ -23,8 +23,15 @@ function linkModeOptions(
     },
     {
       value: 'orca-browser',
-      label: t('settings.browserSettingsScreen.desktopBrowser', 'Orca browser on desktop'),
-      subtitle: t('settings.browserSettingsScreen.desktopHint', 'Streamed from your computer')
+      label: isLocalOnlyMode()
+        ? t('settings.browserSettingsScreen.builtInBrowser', 'Orca-M built-in browser')
+        : t('settings.browserSettingsScreen.desktopBrowser', 'Orca browser on desktop'),
+      subtitle: isLocalOnlyMode()
+        ? t(
+            'settings.browserSettingsScreen.builtInHint',
+            'Opens pages inside Orca-M; bots can operate them and you can take over'
+          )
+        : t('settings.browserSettingsScreen.desktopHint', 'Streamed from your computer')
     },
     {
       value: 'phone-browser',
@@ -43,9 +50,7 @@ export default function BrowserSettingsScreen({
   const router = useRouteHandoff()
   const [linkMode, setLinkMode] = useState<MobileLinkOpenMode>(DEFAULT_LINK_OPEN_MODE)
   const [error, setError] = useState<'load' | 'save' | null>(null)
-  const options = linkModeOptions(t).filter(
-    (option) => !isLocalOnlyMode() || option.value !== 'orca-browser'
-  )
+  const options = linkModeOptions(t)
   const selectionRevision = useRef(0)
   const failedSelectionRevision = useRef<number | null>(null)
   const savedMode = useRef<MobileLinkOpenMode>(DEFAULT_LINK_OPEN_MODE)
@@ -126,11 +131,20 @@ export default function BrowserSettingsScreen({
             key={option.value}
             title={option.label}
             subtitle={option.subtitle}
+            wrapTitle
             selected={linkMode === option.value}
             onPress={() => selectLinkMode(option.value)}
           />
         ))}
       </SettingsSection>
+      {isLocalOnlyMode() ? (
+        <SettingsNote>
+          {t(
+            'settings.browserSettingsScreen.builtInNote',
+            'Ordinary web pages open in the built-in browser and bots can operate them while you watch and take over. Some sites, such as Google sign-in, may block embedded WebViews; switch to the phone browser for those.'
+          )}
+        </SettingsNote>
+      ) : null}
     </SettingsScreen>
   )
 }

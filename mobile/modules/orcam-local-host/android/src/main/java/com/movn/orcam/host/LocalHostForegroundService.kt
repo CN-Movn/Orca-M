@@ -39,10 +39,14 @@ class LocalHostForegroundService : Service() {
   private lateinit var controller: LocalHostController
   private var stateListener: ((LocalHostState) -> Unit)? = null
   private var inForeground = false
+  private var authorized = false
+  private var selfStopping = false
+  private var taskRemoving = false
 
   override fun onCreate() {
     super.onCreate()
     controller = LocalHostController.get(applicationContext)
+    authorized = controller.isServiceAuthorized()
     val manager = getSystemService(NotificationManager::class.java)
     NotificationChannels.ensureChannels(manager)
     inForeground = try {
@@ -58,7 +62,21 @@ class LocalHostForegroundService : Service() {
       false
     }
     if (!inForeground) {
-      synchronized(Companion) { starting = false }
+      synchronized(Companion) {
+        starting = false
+        wanted = false
+      }
+      stopSelf()
+      return
+    }
+    if (!authorized) {
+      // The Android 5-second startForeground contract is already satisfied; leave no idle ghost.
+      Log.i(TAG, "Stopping unauthorized orcam local-host foreground service")
+      selfStopping = true
+      synchronized(Companion) {
+        starting = false
+        wanted = false
+      }
       stopSelf()
       return
     }
@@ -77,24 +95,48 @@ class LocalHostForegroundService : Service() {
     flags: Int,
     startId: Int,
   ): Int {
-    synchronized(Companion) {
-      if (intent?.getLongExtra("generation", -1) == generation) {
-        starting = false
-        if (!wanted) stopSelfResult(startId)
-      }
-    }
     if (intent?.action == ACTION_STOP) {
       controller.onForegroundServiceStopRequested()
       stopSelf()
       return START_NOT_STICKY
     }
+    if (!authorized || selfStopping || intent == null) {
+      if (intent == null && authorized && !selfStopping) {
+        // OEM/service recreation with a persisted permission: recover the real engine, never idle.
+        controller.onForegroundServiceRecreated()
+        return START_NOT_STICKY
+      }
+      if (!authorized) {
+        selfStopping = true
+        synchronized(Companion) {
+          starting = false
+          wanted = false
+        }
+        stopSelf()
+      }
+      return START_NOT_STICKY
+    }
+    synchronized(Companion) {
+      if (intent.getLongExtra("generation", -1) == generation) {
+        starting = false
+        if (!wanted) stopSelfResult(startId)
+      }
+    }
     return START_NOT_STICKY
+  }
+
+  override fun onTaskRemoved(rootIntent: Intent?) {
+    if (LocalHostBackgroundPolicy.shouldStopOnTaskRemoved(controller.isBackgroundEnabledBlocking())) {
+      taskRemoving = true
+      controller.onForegroundServiceTaskRemoved { runCatching { stopSelf() } }
+    }
+    super.onTaskRemoved(rootIntent)
   }
 
   override fun onDestroy() {
     val lost = synchronized(Companion) {
       if (activeService === this) activeService = null
-      val unexpected = wanted && !starting
+      val unexpected = wanted && !starting && !selfStopping && !taskRemoving
       if (unexpected) wanted = false
       unexpected
     }
@@ -136,7 +178,16 @@ class LocalHostForegroundService : Service() {
         )
       }
     val zh = resources.configuration.locales[0].language == "zh"
-    val copy = localHostForegroundNotification(state, zh)
+    // Never show the initial idle copy in the shade; a live service is starting or running.
+    val displayState = state.copy(phase = LocalHostBackgroundPolicy.notificationPhase(state.phase))
+    val copy = localHostForegroundNotification(displayState, zh)
+    val stopIntent =
+      PendingIntent.getService(
+        this,
+        1,
+        Intent(this, LocalHostForegroundService::class.java).setAction(ACTION_STOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
     val builder =
       NotificationCompat.Builder(this, NotificationChannels.LOCAL_HOST_CHANNEL_ID)
         .setSmallIcon(
@@ -151,9 +202,10 @@ class LocalHostForegroundService : Service() {
         .setSilent(true)
         .setShowWhen(false)
         .setCategory(NotificationCompat.CATEGORY_SERVICE)
+        .addAction(0, if (zh) "停止" else "Stop", stopIntent)
     contentIntent?.let(builder::setContentIntent)
-    val progress = state.progress
-    if (state.phase == LocalHostPhase.INSTALLING_RUNTIME && progress != null) {
+    val progress = displayState.progress
+    if (displayState.phase == LocalHostPhase.INSTALLING_RUNTIME && progress != null) {
       builder.setProgress(100, (progress.coerceIn(0.0, 1.0) * 100).toInt(), false)
     }
     return builder.build()

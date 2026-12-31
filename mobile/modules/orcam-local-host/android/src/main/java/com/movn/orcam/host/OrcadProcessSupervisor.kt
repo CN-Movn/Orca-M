@@ -86,7 +86,7 @@ class OrcadProcessSupervisor(
     val session = current ?: return
     stopRequestedGeneration = session.generation
     current = null
-    ProcessTree.terminate(session.process)
+    ProcessTree.terminateGracefully(session.process, GRACEFUL_STOP_MILLIS)
     runCatching { session.process.outputStream.close() }
     runCatching { session.process.errorStream.close() }
     runCatching { session.process.inputStream.close() }
@@ -152,5 +152,6 @@ class OrcadProcessSupervisor(
 
   companion object {
     private const val MAX_LOG_BYTES = 2L * 1024L * 1024L
+    private const val GRACEFUL_STOP_MILLIS = 10_000L
   }
 }

@@ -202,6 +202,7 @@ const DECLARED_PAGE_ROUTES = [
       'native.speech.act',
       'native.a11y.announce',
       'native.link.open',
+      'native.localbrowser.act',
       'terminalKeyRail',
       DEVICE_STORE_GRANT
     ]

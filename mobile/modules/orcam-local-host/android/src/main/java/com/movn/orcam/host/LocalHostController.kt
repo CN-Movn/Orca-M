@@ -1,8 +1,14 @@
 package com.movn.orcam.host
 
+import android.app.Activity
+import android.app.Application
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import com.movn.orcam.host.browser.LocalWebViewBrowserManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,19 +47,88 @@ class LocalHostController private constructor(context: Context) {
   private var installActive = false
   private var hostActive = false
   private val preferences by lazy { appContext.getSharedPreferences("local-host", 0) }
+  private val browser by lazy { LocalWebViewBrowserManager.get(appContext) }
+
+  @Volatile private var appInForeground = false
+  private var startedActivityCount = 0
+
+  init {
+    val app = appContext as? Application
+    if (app != null) {
+      app.registerActivityLifecycleCallbacks(
+        object : Application.ActivityLifecycleCallbacks {
+          override fun onActivityStarted(activity: Activity) {
+            startedActivityCount++
+            appInForeground = true
+          }
+
+          override fun onActivityStopped(activity: Activity) {
+            startedActivityCount = (startedActivityCount - 1).coerceAtLeast(0)
+            if (startedActivityCount == 0) appInForeground = false
+          }
+
+          override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+          override fun onActivityResumed(activity: Activity) {}
+          override fun onActivityPaused(activity: Activity) {}
+          override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+          override fun onActivityDestroyed(activity: Activity) {}
+        },
+      )
+    }
+  }
 
   suspend fun backgroundEnabled(): Boolean = withContext(Dispatchers.IO) {
-    preferences.getBoolean("keepBackground", true)
+    preferences.getBoolean("keepBackground", LocalHostBackgroundPolicy.DEFAULT_KEEP_BACKGROUND)
+  }
+
+  private fun backgroundEnabledBlocking(): Boolean =
+    preferences.getBoolean("keepBackground", LocalHostBackgroundPolicy.DEFAULT_KEEP_BACKGROUND)
+
+  private fun engineWantedBlocking(): Boolean = preferences.getBoolean("engineWanted", false)
+
+  private fun persistEngineWanted(wanted: Boolean) {
+    preferences.edit().putBoolean("engineWanted", wanted).apply()
+  }
+
+  /** A service created without a live engine or explicit keep-alive permission must not idle in the shade. */
+  fun isServiceAuthorized(): Boolean =
+    LocalHostBackgroundPolicy.isServiceAuthorized(
+      engineWanted = engineWantedBlocking(),
+      backgroundEnabled = backgroundEnabledBlocking(),
+      hostActive = hostActive,
+      installActive = installActive,
+    )
+
+  fun isBackgroundEnabledBlocking(): Boolean = backgroundEnabledBlocking()
+
+  fun browserManager(): LocalWebViewBrowserManager = browser
+
+  fun onForegroundServiceRecreated() {
+    if (!engineWantedBlocking() || !backgroundEnabledBlocking()) return
+    if (hostActive || supervisor.isRunning()) return
+    scope.launch { runCatching { ensureRuntimeAndStart() } }
+  }
+
+  fun onForegroundServiceTaskRemoved(onDone: () -> Unit) {
+    if (backgroundEnabledBlocking()) {
+      onDone()
+      return
+    }
+    scope.launch {
+      try {
+        runCatching { stopOrcad() }
+      } finally {
+        Handler(Looper.getMainLooper()).post { onDone() }
+      }
+    }
   }
 
   suspend fun setBackgroundEnabled(enabled: Boolean) = withContext(Dispatchers.IO) {
     serviceMutex.withLock {
-      val previous = backgroundEnabled()
-      syncForeground(enabled)
       if (!preferences.edit().putBoolean("keepBackground", enabled).commit()) {
-        syncForeground(previous)
         error("Unable to save background setting")
       }
+      syncForeground()
       enabled
     }
   }
@@ -61,12 +136,12 @@ class LocalHostController private constructor(context: Context) {
   private suspend fun setInstallActive(active: Boolean) {
     serviceMutex.withLock {
       installActive = active
-      syncForeground(backgroundEnabled())
+      syncForeground()
     }
   }
 
-  private fun syncForeground(enabled: Boolean) {
-    if (installActive || (hostActive && enabled)) {
+  private fun syncForeground() {
+    if (installActive || hostActive) {
       if (!serviceRequested) {
         LocalHostForegroundService.start(appContext)
         serviceRequested = true
@@ -270,9 +345,11 @@ class LocalHostController private constructor(context: Context) {
       shouldKeepRunning = false
       withContext(Dispatchers.IO) {
         stateStore.setStopping("Restarting orcad")
-        supervisor.stop()
-        crashCounter = 0
         lifecycleGeneration++
+        supervisor.stop()
+        browser.shutdown()
+        crashCounter = 0
+        persistEngineWanted(true)
         ensureLocked(isRestart = true)
       }
     }
@@ -282,11 +359,13 @@ class LocalHostController private constructor(context: Context) {
     return ensureMutex.withLock {
       shouldKeepRunning = false
       withContext(Dispatchers.IO) {
+        persistEngineWanted(false)
         crashCounter = 0
         lifecycleGeneration++
         unregisterNetwork()
         stateStore.setStopping("Stopping orcad")
         supervisor.stop()
+        browser.shutdown()
         stopForegroundService()
         stateStore.markStopped("Stopped")
         snapshotMap()
@@ -586,11 +665,13 @@ class LocalHostController private constructor(context: Context) {
         serviceMutex.withLock {
           if (!serviceRequested || LocalHostForegroundService.requested()) return@launch
           serviceRequested = false
-          if (shouldKeepRunning && backgroundEnabled()) {
+          if (shouldKeepRunning) {
             hostActive = false
             shouldKeepRunning = false
+            persistEngineWanted(false)
             unregisterNetwork()
             supervisor.stop()
+            browser.shutdown()
             stateStore.markError("foreground_service_lost", "Local host foreground service stopped")
           }
         }
@@ -635,9 +716,10 @@ class LocalHostController private constructor(context: Context) {
         refreshAgentsInternal()
 
         stateStore.setStartingOrcad(message = if (isRestart) "Restarting orcad" else "Starting orcad")
+        persistEngineWanted(true)
         serviceMutex.withLock {
           hostActive = true
-          syncForeground(backgroundEnabled())
+          syncForeground()
         }
         val started = startOrcadWithAutoRollback(proot, rootfsManager, runtimeSlots, rootfs, runtime)
         val pairing =
@@ -656,8 +738,10 @@ class LocalHostController private constructor(context: Context) {
         snapshotMap()
       } catch (error: Throwable) {
         shouldKeepRunning = false
+        persistEngineWanted(false)
         unregisterNetwork()
         supervisor.stop()
+        browser.shutdown()
         stopForegroundService()
         val local =
           error as? LocalHostException
@@ -730,6 +814,8 @@ class LocalHostController private constructor(context: Context) {
   ): OrcadReadiness {
     val readiness = CompletableDeferred<OrcadReadiness>()
     val logFile = File(storage.logsDir, "orcad.log")
+    val downloadsDir = File(rootfs, "root/Downloads").also { it.mkdirs() }
+    val bridgeEndpoint = browser.startForEngine(downloadsDir)
     val spec =
       OrcadLaunchSpec(
         command =
@@ -748,6 +834,12 @@ class LocalHostController private constructor(context: Context) {
             prootTmpDirectory = storage.prootTmpDir,
             runtime = runtime,
             defaultProjectsRoot = storage.storagePathsMap().getValue("defaultProjectsRoot"),
+            extraEnvironment =
+              mapOf(
+                "ORCAM_BROWSER_BRIDGE_URL" to bridgeEndpoint.url,
+                "ORCAM_BROWSER_BRIDGE_TOKEN" to bridgeEndpoint.token,
+                "XDG_DOWNLOAD_DIR" to "/root/Downloads",
+              ),
           ),
         workingDirectory = storage.privateDataDir,
         logFile = logFile,
@@ -781,6 +873,9 @@ class LocalHostController private constructor(context: Context) {
     }
   }
 
+  private fun mayAutoRestart(): Boolean =
+    LocalHostBackgroundPolicy.mayAutoRestart(backgroundEnabledBlocking(), appInForeground)
+
   private fun handleUnexpectedExit(
     exitCode: Int,
     ranForMillis: Long,
@@ -790,6 +885,15 @@ class LocalHostController private constructor(context: Context) {
       val (generation, waitMillis) = ensureMutex.withLock {
         if (!shouldKeepRunning || supervisor.isRunning()) return@launch
         if (stateStore.snapshot().phase != LocalHostPhase.READY) return@launch
+        if (!mayAutoRestart()) {
+          shouldKeepRunning = false
+          persistEngineWanted(false)
+          unregisterNetwork()
+          browser.shutdown()
+          stopForegroundService()
+          stateStore.markStopped("Stopped in background")
+          return@launch
+        }
         val attempt =
           if (ranForMillis >= STABLE_RUN_MILLIS) {
             crashCounter = 1
@@ -799,7 +903,9 @@ class LocalHostController private constructor(context: Context) {
           }
         if (attempt > 5) {
           shouldKeepRunning = false
+          persistEngineWanted(false)
           unregisterNetwork()
+          browser.shutdown()
           stopForegroundService()
           stateStore.markError("orcad_restart_limit", "Repeated orcad exits. Restart manually to retry.")
           return@launch
@@ -815,6 +921,15 @@ class LocalHostController private constructor(context: Context) {
       delay(waitMillis)
       ensureMutex.withLock {
         if (!shouldKeepRunning || generation != lifecycleGeneration || supervisor.isRunning()) return@withLock
+        if (!mayAutoRestart()) {
+          shouldKeepRunning = false
+          persistEngineWanted(false)
+          unregisterNetwork()
+          browser.shutdown()
+          stopForegroundService()
+          stateStore.markStopped("Stopped in background")
+          return@withLock
+        }
         try {
           val proot = prootPaths()
           val rootfsManager = rootfsManager(proot)
@@ -839,8 +954,10 @@ class LocalHostController private constructor(context: Context) {
           }
         } catch (error: Throwable) {
           shouldKeepRunning = false
+          persistEngineWanted(false)
           unregisterNetwork()
           supervisor.stop()
+          browser.shutdown()
           stopForegroundService()
           val local =
             error as? LocalHostException
@@ -914,7 +1031,7 @@ class LocalHostController private constructor(context: Context) {
   private suspend fun stopForegroundService() {
     serviceMutex.withLock {
       hostActive = false
-      if (!installActive) syncForeground(false)
+      if (!installActive) syncForeground()
     }
   }
 

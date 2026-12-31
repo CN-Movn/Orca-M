@@ -25,6 +25,7 @@ import { OrcaMAppLogo } from '../src/orcam/ui/orcam-icon-adapter'
 import { RpcClientProvider } from '../src/transport/connection/client-context'
 import { OrcaQueryProvider } from '../src/query/orca-query-provider'
 import { LocalHostBootstrap } from '../src/orcam/LocalHostBootstrap'
+import { LocalBrowserFocusOverlay } from '../src/orcam/LocalBrowserFocusOverlay'
 import { isRemoteOnlyFeatureHidden } from '../src/orcam/local-mode-config'
 import { getNotificationNavigationTarget } from '../src/notifications/navigation/notification-routing'
 import { useOpenNotificationRoute } from '../src/notifications/navigation/use-open-notification-route'
@@ -281,6 +282,7 @@ export default function RootLayout() {
   return (
     <RpcClientProvider>
       <LocalHostBootstrap />
+      <LocalBrowserFocusOverlay />
       <OrcaQueryProvider>
         <NotificationViewingTracker />
         <LaunchPlaceRestore stored={storedLaunchPlace} />
