@@ -16,13 +16,13 @@
 内核同步升级至上游 <code>stablyai/orca v1.4.327</code>，采用全新「黑底白 M」掠影品牌图标与开屏视觉。</p>
 
 <p>
-  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.2.0"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.2.0"></a>
+  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.2.1"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.2.1"></a>
   <img src="https://img.shields.io/badge/Android-arm64--v8a%20%7C%20x86__64-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android arm64-v8a and x86_64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-0E1116?style=flat" alt="License: MITNC-1.1"></a>
   <img src="https://img.shields.io/badge/GitHub%20Store-verified%20signing-24292F?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub Store · verified signing">
 </p>
 
-<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-arm64-v8a.apk"><ins>下载 v0.2.0 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">更新日志</a> &nbsp;·&nbsp; <a href="PRIVACY.md">隐私说明</a> &nbsp;·&nbsp; <a href="README.en.md">English</a></h3>
+<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.2.1/Orca-M-v0.2.1-arm64-v8a.apk"><ins>下载 v0.2.1 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">更新日志</a> &nbsp;·&nbsp; <a href="PRIVACY.md">隐私说明</a> &nbsp;·&nbsp; <a href="README.en.md">English</a></h3>
 
 </div>
 
@@ -84,6 +84,22 @@ GitHub Store 规范正式签名；基于 302 跳转检查新版本，不消耗 G
 
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+
+### 可控后台保活与优雅停机
+
+默认关闭的保活总开关，可按需让引擎在后台持续运行；显式「停止本机引擎」、通知栏停止或划掉任务时优雅 `SIGTERM` 退出并清零通知。
+
+</td>
+<td width="50%" valign="top">
+
+### Android 原生内置浏览器
+
+一期零包体增长的 Android 原生 WebView 浏览器，经本机 `127.0.0.1` + Bearer Token 鉴权 Bridge 完整打通 `orca browser` 核心命令，App 内可视化可接管页面。
+
+</td>
+</tr>
 </table>
 
 <p align="center">
@@ -95,7 +111,7 @@ GitHub Store 规范正式签名；基于 302 跳转检查新版本，不消耗 G
 
 ## 安装
 
-**1. 下载 APK** — 推荐 [`Orca-M-v0.2.0-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-arm64-v8a.apk)（186.73 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/Orca-M-v0.2.0-x86_64.apk)（190.87 MiB）。
+**1. 下载 APK** — 推荐 [`Orca-M-v0.2.1-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.1/Orca-M-v0.2.1-arm64-v8a.apk)（186.80 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.1/Orca-M-v0.2.1-x86_64.apk)（190.94 MiB）。
 
 **2. 首次启动** — 按系统提示允许当前来源安装应用，打开后等待本机运行时解压完成。离线底座无需联网即可初始化。
 
@@ -108,20 +124,20 @@ GitHub Store 规范正式签名；基于 302 跳转检查新版本，不消耗 G
 
 <br>
 
-**SHA-256**（亦见 [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.0/SHA256SUMS.txt)）
+**SHA-256**（亦见 [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.1/SHA256SUMS.txt)）
 
 ```text
-d41127dba36edfd4dff8c90f159ba79e5ddded7e96f510d85cc26611743babfa  Orca-M-v0.2.0-arm64-v8a.apk
-d3d5d57abe2d49c49c2e6674756b11da7bf049cac1a9bcaf696fdacb59b25295  Orca-M-v0.2.0-x86_64.apk
+e26134f6cbb5cc53caea439a2577e3e4ff8c8bd498113e15f8de4f1af35aea90  Orca-M-v0.2.1-arm64-v8a.apk
+00d9f8084e82e758d125a478770f871e5e95e0952e671dfe70064863392df4a7  Orca-M-v0.2.1-x86_64.apk
 ```
 
-在下载目录执行 `sha256sum Orca-M-v0.2.0-arm64-v8a.apk`，与上方数值或 `SHA256SUMS.txt` 逐字比对；若不一致请重新下载。
+在下载目录执行 `sha256sum Orca-M-v0.2.1-arm64-v8a.apk`，与上方数值或 `SHA256SUMS.txt` 逐字比对；若不一致请重新下载。
 
 **正式签名证书**（永久固定）
 
 - SHA-256：`B43B673ECE2DD178F7216075F578D20F813192C59CE059F001AD1F24D20CA858`
 - DN：`CN=Orca-M, O=CN-Movn`
-- 支持从 `v0.1.0` / `v0.1.1` 无缝原地覆盖升级；曾安装过其他签名测试版的设备，请先导出项目与重要数据，卸载旧版后再安装 `v0.2.0`。
+- 支持从 `v0.1.0` / `v0.1.1` / `v0.2.0` 无缝原地覆盖升级；曾安装过其他签名测试版的设备，请先导出项目与重要数据，卸载旧版后再安装 `v0.2.1`。
 
 </details>
 
