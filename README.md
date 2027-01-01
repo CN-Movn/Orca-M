@@ -16,13 +16,13 @@
 内核同步升级至上游 <code>stablyai/orca v1.4.327</code>，采用全新「黑底白 M」掠影品牌图标与开屏视觉。</p>
 
 <p>
-  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.2.2"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.2.2"></a>
+  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.2.3"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.2.3"></a>
   <img src="https://img.shields.io/badge/Android-arm64--v8a%20%7C%20x86__64-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android arm64-v8a and x86_64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-0E1116?style=flat" alt="License: MITNC-1.1"></a>
   <img src="https://img.shields.io/badge/GitHub%20Store-verified%20signing-24292F?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub Store · verified signing">
 </p>
 
-<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.2.2/Orca-M-v0.2.2-arm64-v8a.apk"><ins>下载 v0.2.2 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">更新日志</a> &nbsp;·&nbsp; <a href="PRIVACY.md">隐私说明</a> &nbsp;·&nbsp; <a href="README.en.md">English</a></h3>
+<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.2.3/Orca-M-v0.2.3-arm64-v8a.apk"><ins>下载 v0.2.3 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">更新日志</a> &nbsp;·&nbsp; <a href="PRIVACY.md">隐私说明</a> &nbsp;·&nbsp; <a href="README.en.md">English</a></h3>
 
 </div>
 
@@ -111,33 +111,33 @@ GitHub Store 规范正式签名；基于 302 跳转检查新版本，不消耗 G
 
 ## 安装
 
-**1. 下载 APK** — 推荐 [`Orca-M-v0.2.2-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.2/Orca-M-v0.2.2-arm64-v8a.apk)（192.77 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.2/Orca-M-v0.2.2-x86_64.apk)（196.92 MiB）。
+**1. 下载 APK** — 推荐 [`Orca-M-v0.2.3-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.3/Orca-M-v0.2.3-arm64-v8a.apk)（192.76 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.3/Orca-M-v0.2.3-x86_64.apk)（196.91 MiB）。
 
 **2. 首次启动** — 按系统提示允许当前来源安装应用，打开后等待本机运行时解压完成。离线底座无需联网即可初始化。
 
 **3. 选装智能体** — 在「设置 → 智能体」中按需安装 OpenCode、Codex 或 Antigravity，并登录自己的账号或模型服务。下载智能体、调用在线模型和检查更新需要网络。
 
-也可以在 [GitHub Store](https://github.com/komi-store/komi-store) 搜索 `CN-Movn/Orca-M` 订阅更新。正式版使用永久固定签名，后续版本可直接覆盖安装。
+也可以在 [GitHub Store](https://github.com/komi-store/komi-store) 搜索 `CN-Movn/Orca-M` 订阅更新。正式版使用永久固定签名，可直接覆盖安装 `v0.2.2` 及更早正式版。
 
 <details>
 <summary>校验和与正式签名指纹</summary>
 
 <br>
 
-**SHA-256**（亦见 [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.2/SHA256SUMS.txt)）
+**SHA-256**（亦见 [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.3/SHA256SUMS.txt)）
 
 ```text
-e9665c6a32335909e5063075c5a2ead49bcbd91ebc58737eb3d0d21f53dda16a  Orca-M-v0.2.2-arm64-v8a.apk
-a4175602156e839fde25843bf9bebedca9e239c2eac9756f4a733e5e227e7b67  Orca-M-v0.2.2-x86_64.apk
+ce61f7fc42f2463867e5e3eb9695a7da11370c8b8a0699fc37034e743d800df8  Orca-M-v0.2.3-arm64-v8a.apk
+eee90f1518d2fb2e2ec4d806163ad4aa8760fa6740ea39fb804cd1baa781d1b5  Orca-M-v0.2.3-x86_64.apk
 ```
 
-在下载目录执行 `sha256sum Orca-M-v0.2.2-arm64-v8a.apk`，与上方数值或 `SHA256SUMS.txt` 逐字比对；若不一致请重新下载。
+在下载目录执行 `sha256sum Orca-M-v0.2.3-arm64-v8a.apk`，与上方数值或 `SHA256SUMS.txt` 逐字比对；若不一致请重新下载。
 
 **正式签名证书**（永久固定）
 
 - SHA-256：`B43B673ECE2DD178F7216075F578D20F813192C59CE059F001AD1F24D20CA858`
 - DN：`CN=Orca-M, O=CN-Movn`
-- 支持从 `v0.1.0` / `v0.1.1` / `v0.2.0` / `v0.2.1` 无缝原地覆盖升级；曾安装过其他签名测试版的设备，请先导出项目与重要数据，卸载旧版后再安装 `v0.2.2`。
+- 支持从 `v0.1.0` / `v0.1.1` / `v0.2.0` / `v0.2.1` / `v0.2.2` 无缝原地覆盖升级；曾安装过其他签名测试版的设备，请先导出项目与重要数据，卸载旧版后再安装 `v0.2.3`。
 
 </details>
 
