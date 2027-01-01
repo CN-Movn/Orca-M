@@ -8962,8 +8962,6 @@
     },
     "picture": {
       "invalid": "無法使用該圖片。請選擇 PNG 或 JPG 圖片。",
-      "permissionDenied": "照片存取權限遭拒",
-      "unreadable": "Orca 無法讀取該圖片。請嘗試 PNG 或 JPEG。",
       "colorSky": "天藍",
       "colorWhite": "白色",
       "colorPink": "粉色的",
@@ -8980,8 +8978,6 @@
       "outfitScientist": "科學家",
       "outfitParty": "派對",
       "outfitSecurity": "保全",
-      "tooBig": "該圖片超過 10 MB。",
-      "tooSmall": "太小了。請使用至少 128 px 的圖片。",
       "color": "顏色",
       "colorLavender": "薰衣草紫",
       "colorPeach": "蜜桃色",
@@ -8993,7 +8989,6 @@
       "colorInk": "墨黑",
       "title": "名稱和圖片",
       "mascot": "吉祥物",
-      "choosePhoto": "從「照片」選擇",
       "slackToo": "也會更改你的 bot 在 Slack 中的圖片。",
       "profile": "Bot 資料"
     },

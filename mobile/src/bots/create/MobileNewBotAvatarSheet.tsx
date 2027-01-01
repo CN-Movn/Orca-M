@@ -4,34 +4,28 @@ import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { BotAvatarStudio, type BotAvatarChoice } from '../avatars/bot-avatar-studio'
 
-/** New bot's avatar studio in a drawer; covers native presets, Orca-M marks and letter badges. */
+/** New bot's native Orca avatar studio: mascot presets, tile color and outfits. */
 export function MobileNewBotAvatarSheet(props: {
   visible: boolean
   value: BotAvatarChoice
   onChange: (next: BotAvatarChoice) => void
   disabled: boolean
-  photoBusy: boolean
   onClose: () => void
-  onPickPhoto: () => void
 }) {
   const t = useMobileTranslation()
   return (
-    <BottomDrawer
-      visible={props.visible}
-      dismissible={!props.disabled && !props.photoBusy}
-      onClose={props.onClose}
-    >
+    <BottomDrawer visible={props.visible} dismissible={!props.disabled} onClose={props.onClose}>
       <SheetHeader
         title={t('bots.picture.chooseAvatar', 'Choose avatar')}
         leading={{
           label: t('common.cancel', 'Cancel'),
           onPress: props.onClose,
-          disabled: props.photoBusy
+          disabled: props.disabled
         }}
         trailing={{
           label: t('common.done', 'Done'),
           onPress: props.onClose,
-          disabled: props.photoBusy
+          disabled: props.disabled
         }}
       />
       <ScrollView
@@ -45,8 +39,6 @@ export function MobileNewBotAvatarSheet(props: {
           disabled={props.disabled}
           takesColor
           takesOutfit
-          photoBusy={props.photoBusy}
-          onPickPhoto={props.onPickPhoto}
         />
       </ScrollView>
     </BottomDrawer>

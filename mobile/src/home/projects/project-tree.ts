@@ -13,6 +13,7 @@ export type ProjectTreeWorktree = {
   repoId?: string
   path?: string
   workspaceKind?: string
+  isMainWorktree?: boolean
   botHome?: boolean
   botOwner?: boolean
 }
@@ -34,13 +35,19 @@ export type ProjectTreeRow =
       depth: number
       childCount: number
       collapsed: boolean
+      primary: boolean
     }
   | {
       type: 'empty'
       key: string
       repo: ProjectTreeRepo
       depth: 1
+      canRestorePrimary: boolean
     }
+
+export type ProjectTreeOptions = {
+  hiddenPrimaryRepoIds?: ReadonlySet<string>
+}
 
 const BOT_PRIVATE_PATH = /(?:^|\/)(?:\.orca\/bots|orca-data\/bots)(?:\/|$)/
 
@@ -58,12 +65,72 @@ export function isBotPrivateWorkspace(source: {
   return normalized ? BOT_PRIVATE_PATH.test(`/${normalized.replace(/^\/+/, '')}`) : false
 }
 
+function normalizedBranch(branch: string | undefined): string {
+  return (branch ?? '').trim().replace(/^refs\/heads\//, '')
+}
+
+/** The repo row's primary worktree: marked main, else main/master, else the first root worktree. */
+export function projectPrimaryWorktree(
+  worktrees: readonly ProjectTreeWorktree[],
+  repoId: string
+): ProjectTreeWorktree | null {
+  const own = worktrees.filter(
+    (worktree) => worktree.repoId === repoId && !isBotPrivateWorkspace(worktree)
+  )
+  if (own.length === 0) {
+    return null
+  }
+  const flagged = own.find((worktree) => worktree.isMainWorktree === true)
+  if (flagged) {
+    return flagged
+  }
+  const ids = new Set(own.map((worktree) => worktree.worktreeId))
+  return (
+    own.find((worktree) => normalizedBranch(worktree.branch) === 'main') ??
+    own.find((worktree) => normalizedBranch(worktree.branch) === 'master') ??
+    own.find((worktree) => !worktree.parentWorktreeId || !ids.has(worktree.parentWorktreeId)) ??
+    null
+  )
+}
+
+export function hiddenPrimaryWorktreeIds(
+  worktrees: readonly ProjectTreeWorktree[],
+  hiddenRepoIds: ReadonlySet<string> | undefined
+): ReadonlySet<string> {
+  const hidden = new Set<string>()
+  if (!hiddenRepoIds || hiddenRepoIds.size === 0) {
+    return hidden
+  }
+  for (const repoId of hiddenRepoIds) {
+    const primary = projectPrimaryWorktree(worktrees, repoId)
+    if (primary) {
+      hidden.add(primary.worktreeId)
+    }
+  }
+  return hidden
+}
+
+export function visibleProjectWorktrees(
+  worktrees: readonly ProjectTreeWorktree[],
+  hiddenRepoIds?: ReadonlySet<string>
+): ProjectTreeWorktree[] {
+  const hidden = hiddenPrimaryWorktreeIds(worktrees, hiddenRepoIds)
+  return worktrees.filter(
+    (worktree) => !isBotPrivateWorkspace(worktree) && !hidden.has(worktree.worktreeId)
+  )
+}
+
 export function buildProjectTree(
   repos: readonly ProjectTreeRepo[],
   worktrees: readonly ProjectTreeWorktree[],
-  collapsed: ReadonlySet<string>
+  collapsed: ReadonlySet<string>,
+  options: ProjectTreeOptions = {}
 ): ProjectTreeRow[] {
-  const visibleWorktrees = worktrees.filter((worktree) => !isBotPrivateWorkspace(worktree))
+  const hiddenRepoIds = options.hiddenPrimaryRepoIds
+  const hiddenIds = hiddenPrimaryWorktreeIds(worktrees, hiddenRepoIds)
+  const visibleWorktrees = worktrees.filter(
+    (worktree) => !isBotPrivateWorkspace(worktree) && !hiddenIds.has(worktree.worktreeId)
+  )
   const repoById = new Map(
     repos.filter((repo) => !isBotPrivateWorkspace(repo)).map((repo) => [repo.id, repo])
   )
@@ -85,6 +152,7 @@ export function buildProjectTree(
   const rows: ProjectTreeRow[] = []
   for (const repo of allRepos) {
     const repoWorktrees = (byRepo.get(repo.id) ?? []).slice()
+    const primaryId = projectPrimaryWorktree(worktrees, repo.id)?.worktreeId ?? null
     const ids = new Set(repoWorktrees.map((item) => item.worktreeId))
     const childrenById = new Map<string, ProjectTreeWorktree[]>()
     const roots: ProjectTreeWorktree[] = []
@@ -112,7 +180,13 @@ export function buildProjectTree(
       continue
     }
     if (roots.length === 0) {
-      rows.push({ type: 'empty', key: `empty:${repo.id}`, repo, depth: 1 })
+      rows.push({
+        type: 'empty',
+        key: `empty:${repo.id}`,
+        repo,
+        depth: 1,
+        canRestorePrimary: primaryId !== null && hiddenRepoIds?.has(repo.id) === true
+      })
       continue
     }
     const visited = new Set<string>()
@@ -131,7 +205,8 @@ export function buildProjectTree(
         worktree,
         depth,
         childCount: children.length,
-        collapsed: isCollapsed
+        collapsed: isCollapsed,
+        primary: worktree.worktreeId === primaryId
       })
       if (isCollapsed) {
         return
@@ -155,22 +230,4 @@ export function toggleCollapsedKey(collapsed: ReadonlySet<string>, key: string):
     next.add(key)
   }
   return next
-}
-
-/** The repo row's primary worktree: main/master, else the first root worktree. */
-export function projectPrimaryWorktree(
-  worktrees: readonly ProjectTreeWorktree[],
-  repoId: string
-): ProjectTreeWorktree | null {
-  const own = worktrees.filter((worktree) => worktree.repoId === repoId)
-  return (
-    own.find((worktree) => worktree.branch?.trim() === 'main') ??
-    own.find((worktree) => worktree.branch?.trim() === 'master') ??
-    own.find(
-      (worktree) =>
-        !worktree.parentWorktreeId ||
-        !own.some((item) => item.worktreeId === worktree.parentWorktreeId)
-    ) ??
-    null
-  )
 }

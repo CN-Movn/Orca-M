@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import { PICKABLE_BOT_MASCOT_IDS } from '../../../../src/shared/bot-avatar'
+import {
+  proposalCreateParams,
+  templateProposal
+} from '../../../../src/shared/bots/create/bot-proposal'
+import {
+  BOT_TEMPLATE_CATEGORIES,
+  botTemplate
+} from '../../../../src/shared/bots/create/bot-templates'
+import { botTemplateGroups } from '../../../../src/shared/bots/create/bot-template-view'
+
+const NEW_PERSONAL_IDS = [
+  'all-round-assistant',
+  'private-secretary',
+  'life-manager',
+  'learning-companion'
+] as const
+
+describe('Bot templates catalog', () => {
+  it('puts personal assistant before coding', () => {
+    expect(BOT_TEMPLATE_CATEGORIES[0]).toBe('personal')
+    expect(BOT_TEMPLATE_CATEGORIES.indexOf('personal')).toBeLessThan(
+      BOT_TEMPLATE_CATEGORIES.indexOf('coding')
+    )
+    const groups = botTemplateGroups(() => true)
+    expect(groups[0]?.category).toBe('personal')
+    expect(groups.map((group) => group.category)).toEqual(BOT_TEMPLATE_CATEGORIES)
+  })
+
+  it('leads the personal assistant category with the four broad everyday roles', () => {
+    const personal = botTemplateGroups(() => true)[0]?.templates ?? []
+    expect(personal.slice(0, 4).map((template) => template.id)).toEqual([...NEW_PERSONAL_IDS])
+    for (const id of NEW_PERSONAL_IDS) {
+      const template = botTemplate(id)
+      expect(template?.category, id).toBe('personal')
+      expect(template?.name.length, id).toBeGreaterThan(0)
+      expect(template?.line.length, id).toBeGreaterThan(20)
+      expect(template?.firstChat.length, id).toBeGreaterThan(120)
+      expect(template?.does.length, id).toBeLessThanOrEqual(500)
+      expect(template?.watches.length, id).toBeLessThanOrEqual(300)
+      expect(template?.reports.length, id).toBeLessThanOrEqual(200)
+      expect(template?.example, id).toHaveLength(2)
+      expect(PICKABLE_BOT_MASCOT_IDS, id).toContain(template?.mascot)
+      expect(template?.skills.length, id).toBeGreaterThanOrEqual(0)
+      expect(template?.connectors.length, id).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('prefills the name, native mascot avatar and persona when a new template is chosen', () => {
+    for (const id of NEW_PERSONAL_IDS) {
+      const template = botTemplate(id)!
+      const proposal = templateProposal(template)
+      expect(proposal.name).toBe(template.name)
+      expect(proposal.mascot).toBe(template.mascot)
+      expect(proposal.purpose).toBe(template.line)
+      expect(proposal.does).toBe(template.does)
+      const params = proposalCreateParams(proposal, 'codex', { templatePackages: true })
+      expect(params.avatar).toBe(`mascot:${template.mascot}`)
+      expect(params.fromTemplate?.id).toBe(id)
+      expect(params.seed?.purpose).toBe(template.line)
+    }
+  })
+})

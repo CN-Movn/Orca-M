@@ -13,6 +13,7 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
+import type { ProjectWorktreeActionTarget } from '../projects/project-menus'
 import type { ProjectWorktreeActivity } from '../projects/project-activity'
 import { projectSpinnerGlyph } from '../projects/project-activity'
 import type { ProjectTreeRepo, ProjectTreeRow, ProjectTreeWorktree } from '../projects/project-tree'
@@ -26,10 +27,9 @@ export function ProjectTreeRows(props: {
   activities: ReadonlyMap<string, ProjectWorktreeActivity>
   onToggle: (key: string) => void
   onOpenWorktree: (target: WorktreeTarget) => void
-  onOpenWorktreeMenu: (target: WorktreeTarget) => void
+  onOpenWorktreeMenu: (target: ProjectWorktreeActionTarget) => void
   onOpenRepoMenu: (repo: ProjectTreeRepo) => void
-  onNewRepoBranch: (repo: ProjectTreeRepo) => void
-  onNewBranch: (repo: ProjectTreeRepo, worktree: ProjectTreeWorktree) => void
+  onRestorePrimary: (repo: ProjectTreeRepo) => void
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -100,20 +100,8 @@ export function ProjectTreeRows(props: {
                 ) : null}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={t('orcam.projects.newChildBranch', 'New child branch')}
-                  hitSlop={8}
-                  onPress={(event) => {
-                    event.stopPropagation()
-                    props.onNewRepoBranch(row.repo)
-                  }}
-                  style={({ pressed }) => [styles.rowQuickAction, pressed && styles.pressed]}
-                >
-                  <GitBranchPlus size={17} color={colors.textSecondary} />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
                   accessibilityLabel={t('orcam.projects.repoActions', 'Project actions')}
-                  hitSlop={8}
+                  hitSlop={10}
                   onPress={(event) => {
                     event.stopPropagation()
                     props.onOpenRepoMenu(row.repo)
@@ -133,6 +121,20 @@ export function ProjectTreeRows(props: {
               <Text style={styles.emptyProjectText}>
                 {t('orcam.projects.noWorktrees', 'No workspaces')}
               </Text>
+              {row.canRestorePrimary ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('orcam.projects.addMainBranch', 'Add main branch')}
+                  hitSlop={8}
+                  onPress={() => props.onRestorePrimary(row.repo)}
+                  style={({ pressed }) => [styles.emptyProjectAction, pressed && styles.pressed]}
+                >
+                  <GitBranchPlus size={15} color={colors.accentBlue} />
+                  <Text style={styles.emptyProjectActionText}>
+                    {t('orcam.projects.addMainBranch', 'Add main branch')}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           )
         }
@@ -152,7 +154,13 @@ export function ProjectTreeRows(props: {
                 accessibilityRole="button"
                 accessibilityLabel={row.worktree.displayName}
                 onPress={() => props.onOpenWorktree(row)}
-                onLongPress={() => props.onOpenWorktreeMenu(row)}
+                onLongPress={() =>
+                  props.onOpenWorktreeMenu({
+                    repo: row.repo,
+                    worktree: row.worktree,
+                    primary: row.primary
+                  })
+                }
                 delayLongPress={350}
                 style={({ pressed }) => [
                   styles.worktreeMain,
@@ -202,18 +210,16 @@ export function ProjectTreeRows(props: {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('orcam.projects.newChildBranch', 'New child branch')}
-                hitSlop={8}
-                onPress={() => props.onNewBranch(row.repo, row.worktree)}
-                style={({ pressed }) => [styles.rowQuickAction, pressed && styles.pressed]}
-              >
-                <GitBranchPlus size={17} color={colors.textSecondary} />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
                 accessibilityLabel={t('orcam.projects.worktreeActions', 'Workspace actions')}
-                hitSlop={8}
-                onPress={() => props.onOpenWorktreeMenu(row)}
+                hitSlop={10}
+                onPress={(event) => {
+                  event.stopPropagation()
+                  props.onOpenWorktreeMenu({
+                    repo: row.repo,
+                    worktree: row.worktree,
+                    primary: row.primary
+                  })
+                }}
                 style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
               >
                 <Ellipsis size={18} color={colors.textMuted} />

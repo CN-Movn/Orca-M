@@ -5,8 +5,6 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { describe, expect, it, vi } from 'vitest'
 import {
   ORCAM_ASSET_SPEC,
-  ORCAM_AVATAR_PRESETS,
-  ORCAM_AVATARS,
   ORCAM_BRAND_IDS,
   ORCAM_BRANDS,
   ORCAM_CUSTOM_ICONS,
@@ -19,7 +17,6 @@ import {
   ORCAM_LOGO_DARK,
   ORCAM_SETTINGS_ENTRIES,
   OrcaMAppLogo,
-  OrcaMBotAvatar,
   OrcaMBrandMark,
   OrcaMEmptyIllustration,
   OrcaMIcon,
@@ -493,20 +490,55 @@ describe('icon registries', () => {
     }
   })
 
-  it('uses restrained active treatments: solid core glyphs and 12% fills', () => {
-    const feed = render(createElement(OrcaMIcon, { name: 'feed', color: '#111317', active: true }))
-    const feedPaths = feed.root.findAll((node) => typeOf(node) === 'Path')
+  it('fills every bottom tab glyph solid when active in light and dark colors', () => {
+    const tabGlyphs = [
+      'feed',
+      'bots',
+      'projects',
+      'sessions',
+      'usage',
+      'skills',
+      'more',
+      'activity',
+      'automations',
+      'tasks',
+      'artifacts'
+    ] as const
+    for (const color of ['#111317', '#F4F5F7']) {
+      for (const name of tabGlyphs) {
+        const active = render(createElement(OrcaMIcon, { name, color, active: true }))
+        const nodes = active.root.findAll(
+          (node) => typeOf(node) !== 'Svg' && typeOf(node) !== 'svg'
+        )
+        expect(
+          nodes.some((node) => node.props.fill === color && node.props.fillOpacity !== 0.12),
+          `${name} active ${color}`
+        ).toBe(true)
+      }
+    }
+
+    const projects = render(
+      createElement(OrcaMIcon, { name: 'projects', color: '#111317', active: true })
+    )
+    const projectPaths = projects.root.findAll((node) => typeOf(node) === 'Path')
     expect(
-      feedPaths.some((path) => path.props.fill === '#111317' && path.props.stroke === 'none')
+      projectPaths.some(
+        (path) =>
+          path.props.fill === '#111317' &&
+          path.props.stroke === 'none' &&
+          path.props.fillOpacity === 1
+      )
     ).toBe(true)
 
     const activity = render(
       createElement(OrcaMIcon, { name: 'activity', color: '#111317', active: true })
     )
-    const activityPaths = activity.root.findAll(
+    const activityNodes = activity.root.findAll(
       (node) => typeOf(node) !== 'Svg' && typeOf(node) !== 'svg'
     )
-    expect(activityPaths.some((path) => path.props.fillOpacity === 0.12)).toBe(true)
+    expect(
+      activityNodes.some((node) => node.props.fill === '#111317' && node.props.fillOpacity !== 0.12)
+    ).toBe(true)
 
     const statusError = render(createElement(OrcaMIcon, { name: 'status-error' }))
     expect(statusError.root.findAll((node) => typeOf(node) === 'Path')[0].props.fill).toBe(
@@ -578,49 +610,6 @@ describe('brand marks', () => {
   })
 })
 
-describe('bot avatar presets', () => {
-  it('offers ten unique paper-and-ink presets with valid 48-grid paths', () => {
-    expect(ORCAM_AVATAR_PRESETS).toHaveLength(10)
-    expect(new Set(ORCAM_AVATAR_PRESETS).size).toBe(10)
-    expect(new Set(Object.keys(ORCAM_AVATARS))).toEqual(new Set(ORCAM_AVATAR_PRESETS))
-    for (const preset of ORCAM_AVATAR_PRESETS) {
-      const def = ORCAM_AVATARS[preset]
-      expect(def.id).toBe(preset)
-      expect(def.label.length).toBeGreaterThan(0)
-      expect(def.labelZh.length).toBeGreaterThan(0)
-      expect(def.background.light).toMatch(/^#[0-9A-F]{6}$/)
-      expect(def.background.dark).toMatch(/^#[0-9A-F]{6}$/)
-      expect(def.shapes.length).toBeGreaterThan(0)
-      for (const shape of def.shapes) {
-        expectInside(shape.d, 4, 44)
-      }
-    }
-  })
-
-  it('renders every preset in light and dark modes', () => {
-    for (const preset of ORCAM_AVATAR_PRESETS) {
-      for (const dark of [false, true]) {
-        const tree = render(createElement(OrcaMBotAvatar, { preset, size: 40, dark }))
-        const svg = tree.root.findAll((node) => typeOf(node) === 'Svg')[0]
-        expect(svg.props.viewBox).toBe('0 0 48 48')
-        const rect = tree.root.findAll((node) => typeOf(node) === 'Rect')[0]
-        expect(rect.props.fill).toBe(
-          dark ? ORCAM_AVATARS[preset].background.dark : ORCAM_AVATARS[preset].background.light
-        )
-        const paths = tree.root.findAll((node) => typeOf(node) === 'Path')
-        expect(paths.length).toBe(ORCAM_AVATARS[preset].shapes.length)
-        for (const path of paths) {
-          if (path.props.fill === 'none') {
-            expect(path.props.strokeWidth).toBe(ORCAM_ASSET_SPEC.avatar.strokeWidth)
-            expect(path.props.strokeLinecap).toBe('round')
-            expect(path.props.strokeLinejoin).toBe('round')
-          }
-        }
-      }
-    }
-  })
-})
-
 describe('empty-state illustrations', () => {
   it('covers the seven quiet line illustrations on a valid 64 grid', () => {
     expect(ORCAM_EMPTY_KINDS).toEqual([
@@ -675,7 +664,6 @@ describe('hygiene and export completeness', () => {
     const serialized = JSON.stringify([
       ORCAM_ICON_NAMES,
       ORCAM_BRANDS,
-      ORCAM_AVATARS,
       ORCAM_EMPTY_ILLUSTRATIONS,
       ORCAM_LOGO
     ])
@@ -686,11 +674,9 @@ describe('hygiene and export completeness', () => {
     expect(typeof OrcaMAppLogo).toBe('function')
     expect(typeof OrcaMIcon).toBe('function')
     expect(typeof OrcaMBrandMark).toBe('function')
-    expect(typeof OrcaMBotAvatar).toBe('function')
     expect(typeof OrcaMEmptyIllustration).toBe('function')
     expect(ORCAM_ICON_NAMES.length).toBeGreaterThan(0)
     expect(ORCAM_BRAND_IDS.length).toBe(8)
-    expect(ORCAM_AVATAR_PRESETS.length).toBe(10)
     expect(ORCAM_EMPTY_KINDS.length).toBe(7)
 
     const brandIds: readonly OrcaMBrandId[] = ORCAM_BRAND_IDS

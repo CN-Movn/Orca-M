@@ -39,13 +39,6 @@ export const projectsStylesSheet = themedStyleSheet((colors) => ({
     maxWidth: 118
   },
   activityLabel: { ...type.meta, color: colors.textSecondary, flexShrink: 1 },
-  rowQuickAction: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill
-  },
   railVertical: {
     position: 'absolute',
     top: 0,
@@ -92,8 +85,24 @@ export const projectsStylesSheet = themedStyleSheet((colors) => ({
     justifyContent: 'center',
     borderRadius: radii.pill
   },
-  emptyProjectRow: { paddingLeft: 52, paddingVertical: spacing.sm },
+  emptyProjectRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingLeft: 52,
+    paddingRight: spacing.md,
+    paddingVertical: spacing.sm
+  },
   emptyProjectText: { ...type.footnote, color: colors.textMuted },
+  emptyProjectAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 32,
+    paddingHorizontal: spacing.xs
+  },
+  emptyProjectActionText: { ...type.footnote, color: colors.accentBlue, fontWeight: '600' },
   separator: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.separator,

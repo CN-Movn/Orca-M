@@ -19,7 +19,7 @@ export function ProjectDeleteConfirmModal(props: {
   target: ProjectTreeRepo | null
   client: RpcClient | null
   onClose: () => void
-  onRemoved: () => void | Promise<void>
+  onRemoved: (repo: ProjectTreeRepo) => void | Promise<void>
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -76,7 +76,7 @@ export function ProjectDeleteConfirmModal(props: {
         }
       }
       props.onClose()
-      await props.onRemoved()
+      await props.onRemoved(target)
     } catch (reason) {
       Alert.alert(
         t('orcam.projects.deleteFailed', 'Could not delete project'),

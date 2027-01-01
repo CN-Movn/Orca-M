@@ -32,16 +32,6 @@ export const botConnectionSet = bindDeferredRpcOperation(
   })
 )
 
-export const botAvatarUpload = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'bots.avatar.upload',
-    method: 'bots.avatar.upload',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('bot-avatar-uploaded', phoneBotReply)
-  })
-)
-
 /** Its folder, soul and memory stay: the phone never sends deleteFolder, as the desktop never does. */
 export const botDelete = bindDeferredRpcOperation(
   defineRpcOperation({

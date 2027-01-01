@@ -8942,8 +8942,6 @@
     },
     "picture": {
       "invalid": "その画像は使用できませんでした。PNG または JPG の画像を選んでください。",
-      "permissionDenied": "写真へのアクセスが拒否されました。",
-      "unreadable": "Orca はこの画像を読み込めません。PNG または JPEG を試してください。",
       "colorSky": "空色",
       "colorWhite": "白",
       "colorPink": "ピンク",
@@ -8960,8 +8958,6 @@
       "outfitScientist": "科学者",
       "outfitParty": "パーティー",
       "outfitSecurity": "セキュリティ",
-      "tooBig": "この画像は 10 MB を超えています。",
-      "tooSmall": "小さすぎます。128 px 以上の画像を使ってください。",
       "color": "色",
       "colorLavender": "ラベンダー",
       "colorPeach": "ピーチ",
@@ -8973,7 +8969,6 @@
       "colorInk": "インク",
       "title": "名前と画像",
       "mascot": "マスコット",
-      "choosePhoto": "写真から選択",
       "slackToo": "Slack 上のボットの画像も変更されます。",
       "profile": "ボットの情報"
     },

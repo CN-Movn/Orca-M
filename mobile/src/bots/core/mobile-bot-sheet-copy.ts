@@ -177,10 +177,7 @@ export function botSaveErrorMessage(error: unknown, hostName: string): string {
     : error instanceof Error && error.message === 'bot_name_taken'
       ? translate('bots.settings.nameTaken', 'Another bot already has that name.')
       : error instanceof Error && error.message === 'bot_avatar_invalid'
-        ? translate(
-            'bots.picture.invalid',
-            'That picture could not be used. Pick a PNG or JPG image.'
-          )
+        ? translate('bots.picture.invalid', 'That avatar could not be used.')
         : error instanceof Error
           ? error.message
           : translate('bots.saveFailed', 'Couldn’t save')

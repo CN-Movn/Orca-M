@@ -16,8 +16,6 @@ export function sameAvatarSource(a: MobileBotAvatarSource, b: MobileBotAvatarSou
   switch (a.kind) {
     case 'mascot':
       return b.kind === 'mascot' && a.id === b.id && a.color === b.color && a.outfit === b.outfit
-    case 'orcam':
-      return b.kind === 'orcam' && a.preset === b.preset
     case 'image':
       return b.kind === 'image' && a.uri === b.uri
     case 'upload':

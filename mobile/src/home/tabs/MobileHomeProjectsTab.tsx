@@ -1,12 +1,13 @@
 import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import * as Clipboard from 'expo-clipboard'
 import { Plus } from 'lucide-react-native'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ActionSheetModal } from '../../components/sheets/ActionSheetModal'
 import { ProjectDeleteConfirmModal } from './ProjectDeleteConfirmModal'
+import { ProjectWorktreeDeleteModal, type WorktreeDeleteTarget } from './ProjectWorktreeDeleteModal'
 import { ListGroup } from '../../components/list/ListGroup'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useOpenMobileSession } from '../../session/use-open-mobile-session'
@@ -37,8 +38,8 @@ import { useWhileActive } from './use-while-active'
 import {
   buildProjectTree,
   isBotPrivateWorkspace,
-  projectPrimaryWorktree,
   toggleCollapsedKey,
+  visibleProjectWorktrees,
   type ProjectTreeRepo,
   type ProjectTreeRow,
   type ProjectTreeWorktree
@@ -46,8 +47,16 @@ import {
 import { projectWorktreeActivities } from '../projects/project-activity'
 import { buildChildBranchCreateParams } from '../projects/child-branch-create'
 import { ChildBranchDrawer, type ChildBranchDraft } from '../projects/ChildBranchDrawer'
+import { ProjectMenuSheets } from '../projects/ProjectMenuSheets'
+import type { ProjectWorktreeActionTarget } from '../projects/project-menus'
+import {
+  clearHiddenPrimary,
+  setPrimaryBranchHidden,
+  useHiddenPrimaryRepos
+} from '../projects/hidden-primary'
 
 type WorktreeTarget = Extract<ProjectTreeRow, { type: 'worktree' }>
+type WorktreeLike = Pick<ProjectWorktreeActionTarget, 'repo' | 'worktree'>
 
 /** The Projects tab: user projects and their worktree tree, live activity and child branches. */
 export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boolean }) {
@@ -60,12 +69,16 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
   const router = data.router
   const openMobileSession = useOpenMobileSession()
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
+  const hiddenPrimary = useHiddenPrimaryRepos()
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const [chooserOpen, setChooserOpen] = useState(false)
   const pendingWay = useRef<AddProjectWay | null>(null)
-  const [menuTarget, setMenuTarget] = useState<WorktreeTarget | null>(null)
+  const [menuWorktree, setMenuWorktree] = useState<ProjectWorktreeActionTarget | null>(null)
   const [menuRepo, setMenuRepo] = useState<ProjectTreeRepo | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ProjectTreeRepo | null>(null)
+  const [deleteWorktreeTarget, setDeleteWorktreeTarget] = useState<WorktreeDeleteTarget | null>(
+    null
+  )
   const [branchDraft, setBranchDraft] = useState<ChildBranchDraft | null>(null)
   const [creatingBranch, setCreatingBranch] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -133,15 +146,23 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
           repoId: row.repoId,
           path: row.path,
           ...(row.workspaceKind ? { workspaceKind: row.workspaceKind } : {}),
+          isMainWorktree: row.isMainWorktree === true,
           botHome: row.botHome === true || botHomeIds.has(row.worktreeId),
           botOwner: row.botOwner != null
         }))
         .filter((row) => !isBotPrivateWorkspace(row)),
     [botHomeIds, worktreeRows]
   )
+  const visibleWorktrees = useMemo(
+    () => visibleProjectWorktrees(worktrees, hiddenPrimary.repoIds),
+    [hiddenPrimary.repoIds, worktrees]
+  )
   const shownTree = useMemo(
-    () => buildProjectTree(repos, worktrees, collapsed),
-    [collapsed, repos, worktrees]
+    () =>
+      buildProjectTree(repos, worktrees, collapsed, {
+        hiddenPrimaryRepoIds: hiddenPrimary.repoIds
+      }),
+    [collapsed, hiddenPrimary.repoIds, repos, worktrees]
   )
   const activities = useMemo(
     () => projectWorktreeActivities(hostInfo, data.agentList.now),
@@ -158,7 +179,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
   }
 
   const openWorktree = useCallback(
-    (target: WorktreeTarget, destination: 'session' | 'files' | 'diff') => {
+    (target: WorktreeLike, destination: 'session' | 'files' | 'diff') => {
       const worktreeId = target.worktree.worktreeId
       const name =
         target.worktree.displayName.trim() || target.worktree.branch || target.repo.displayName
@@ -186,7 +207,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
 
   const startChildBranch = useCallback(
     (repo: ProjectTreeRepo, parent: ProjectTreeWorktree | null) => {
-      setMenuTarget(null)
+      setMenuWorktree(null)
       setMenuRepo(null)
       setBranchDraft({
         repo,
@@ -197,13 +218,26 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
     []
   )
 
-  const startChildBranchFromRepo = useCallback(
-    (repo: ProjectTreeRepo) => {
-      const main = projectPrimaryWorktree(worktrees, repo.id)
-      startChildBranch(repo, main)
-    },
-    [startChildBranch, worktrees]
-  )
+  const restorePrimaryBranch = useCallback((repo: ProjectTreeRepo) => {
+    setPrimaryBranchHidden(repo.id, false)
+    setMenuRepo(null)
+  }, [])
+
+  const copyRepoPath = useCallback((repo: ProjectTreeRepo) => {
+    if (repo.path) {
+      void Clipboard.setStringAsync(repo.path)
+    }
+  }, [])
+
+  const deleteProject = useCallback((repo: ProjectTreeRepo) => {
+    setDeleteTarget(repo)
+    setMenuRepo(null)
+  }, [])
+
+  const deleteWorktree = useCallback((target: ProjectWorktreeActionTarget) => {
+    setDeleteWorktreeTarget(target)
+    setMenuWorktree(null)
+  }, [])
 
   const submitChildBranch = async () => {
     if (!branchDraft || !host.client || creatingBranch) {
@@ -244,7 +278,9 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
   )
 
   const loading =
-    !data.hostCatalogLoaded || (connected && repoQuery.isLoading && repoQuery.data === undefined)
+    !data.hostCatalogLoaded ||
+    (connected && repoQuery.isLoading && repoQuery.data === undefined) ||
+    (connected && !hiddenPrimary.loaded)
   const loadError =
     repoQuery.error instanceof Error
       ? repoQuery.error.message
@@ -339,14 +375,13 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
       >
         <ProjectTreeRows
           shownTree={shownTree}
-          worktrees={worktrees}
+          worktrees={visibleWorktrees}
           activities={activities}
           onToggle={toggle}
-          onOpenWorktree={(target) => openWorktree(target, 'session')}
-          onOpenWorktreeMenu={setMenuTarget}
+          onOpenWorktree={(target: WorktreeTarget) => openWorktree(target, 'session')}
+          onOpenWorktreeMenu={setMenuWorktree}
           onOpenRepoMenu={setMenuRepo}
-          onNewRepoBranch={startChildBranchFromRepo}
-          onNewBranch={startChildBranch}
+          onRestorePrimary={restorePrimaryBranch}
         />
       </ScrollView>
     )
@@ -391,68 +426,38 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
       >
         <AddProjectView flow={flow} />
       </BottomDrawer>
-      <ActionSheetModal
-        visible={menuTarget !== null}
-        title={menuTarget?.worktree.displayName}
-        onClose={() => setMenuTarget(null)}
-        actions={[
-          {
-            id: 'new-child-branch',
-            label: t('orcam.projects.newChildBranch', 'New child branch'),
-            onPress: () => {
-              if (menuTarget) {
-                startChildBranch(menuTarget.repo, menuTarget.worktree)
-              }
-            }
-          },
-          {
-            id: 'session',
-            label: t('orcam.projects.openSession', 'Open session'),
-            onPress: () => menuTarget && openWorktree(menuTarget, 'session')
-          },
-          {
-            id: 'files',
-            label: t('orcam.projects.openFiles', 'View files'),
-            onPress: () => menuTarget && openWorktree(menuTarget, 'files')
-          },
-          {
-            id: 'diff',
-            label: t('orcam.projects.openDiff', 'View changes'),
-            onPress: () => menuTarget && openWorktree(menuTarget, 'diff')
-          }
-        ]}
-      />
-      <ActionSheetModal
-        visible={menuRepo !== null}
-        title={menuRepo?.displayName}
-        onClose={() => setMenuRepo(null)}
-        actions={[
-          {
-            id: 'new-child-branch',
-            label: t('orcam.projects.newChildBranch', 'New child branch'),
-            onPress: () => {
-              if (menuRepo) {
-                startChildBranchFromRepo(menuRepo)
-              }
-            }
-          },
-          {
-            id: 'delete',
-            label: t('orcam.projects.delete', 'Delete project'),
-            onPress: () => {
-              if (menuRepo) {
-                setDeleteTarget(menuRepo)
-              }
-              setMenuRepo(null)
-            }
-          }
-        ]}
+      <ProjectMenuSheets
+        repoMenu={menuRepo}
+        repoMenuHasPrimary={menuRepo ? !hiddenPrimary.repoIds.has(menuRepo.id) : true}
+        worktreeMenu={menuWorktree}
+        onCloseRepo={() => setMenuRepo(null)}
+        onCloseWorktree={() => setMenuWorktree(null)}
+        onAddMainBranch={restorePrimaryBranch}
+        onCopyRepoPath={copyRepoPath}
+        onDeleteProject={deleteProject}
+        onNewChildBranch={startChildBranch}
+        onOpenWorktree={(target, destination) => openWorktree(target, destination)}
+        onDeleteWorktree={deleteWorktree}
       />
       <ProjectDeleteConfirmModal
         key={deleteTarget?.id ?? 'none'}
         target={deleteTarget}
         client={host.client}
         onClose={() => setDeleteTarget(null)}
+        onRemoved={(repo) => {
+          clearHiddenPrimary(repo.id)
+          return Promise.all([repoQuery.refetch(), data.refreshFeed()]).then(() => {})
+        }}
+      />
+      <ProjectWorktreeDeleteModal
+        key={
+          deleteWorktreeTarget
+            ? `${deleteWorktreeTarget.repo.id}:${deleteWorktreeTarget.worktree.worktreeId}`
+            : 'none'
+        }
+        target={deleteWorktreeTarget}
+        client={host.client}
+        onClose={() => setDeleteWorktreeTarget(null)}
         onRemoved={() => Promise.all([repoQuery.refetch(), data.refreshFeed()]).then(() => {})}
       />
       <ChildBranchDrawer

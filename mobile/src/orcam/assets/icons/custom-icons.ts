@@ -57,7 +57,7 @@ export const ORCAM_CUSTOM_ICONS = {
   },
   projects: {
     idle: [{ d: FOLDER }],
-    active: [{ d: FOLDER, fill: 'soft' }]
+    active: [{ d: FOLDER, fill: 'solid' }, { d: FOLDER }]
   },
   more: {
     idle: [
@@ -89,7 +89,7 @@ export const ORCAM_CUSTOM_ICONS = {
       { d: 'M4 15.4 12 19.8 20 15.4' }
     ],
     active: [
-      { d: 'M12 3.8 20 8.2 12 12.6 4 8.2Z', fill: 'soft' },
+      { d: 'M12 3.8 20 8.2 12 12.6 4 8.2Z', fill: 'solid' },
       { d: 'M4 11.9 12 16.3 20 11.9' },
       { d: 'M4 15.4 12 19.8 20 15.4' }
     ]

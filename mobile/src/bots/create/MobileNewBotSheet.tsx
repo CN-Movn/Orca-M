@@ -1,4 +1,3 @@
-import { useNewBotPhoto } from './use-new-bot-photo'
 import { useNewBotLaunch } from './use-new-bot-launch'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -34,7 +33,7 @@ import { MobileBotImportSheet, type BotImportFrom } from './MobileBotImportSheet
 import { MobileBotShareReceiveSheet } from '../sharing/MobileBotShareReceiveSheet'
 import { useBotImportSources } from './bot-import-host-reads'
 import { BOT_NAME_MAX_LENGTH, type BotAgent } from '../../../../src/shared/bot-types'
-import { botAvatarUpload, botCreate } from '../core/bot-sheet-operations'
+import { botCreate } from '../core/bot-sheet-operations'
 import { sendBotCreate } from '../core/send-bot-create'
 import type { ListedBot, PhoneBot } from '../core/host-bots-operations'
 import type { NewBotComputer } from './new-bot-computers'
@@ -144,7 +143,6 @@ function NewBotForm(props: NewBotSheetProps) {
       setPicking(next)
     }
   }
-  const { choosePhoto, photoBusy } = useNewBotPhoto(setAvatarChoice)
   // Import from another app stays under the computer and agent pickers it opens.
   const [importing, setImporting] = useState(false)
   // From a link stays under the computer and agent pickers it opens.
@@ -205,7 +203,6 @@ function NewBotForm(props: NewBotSheetProps) {
     // A typed purpose seeds SOUL.md as a template's does.
     const made = proposal ?? { name: trimmed, purpose: purpose.trim() }
     const fields = choiceToAvatarFields(avatarChoice)
-    const png = avatarChoice.kind === 'photo' ? avatarChoice.png : null
     try {
       const created = botCreate.interpret(
         await sendBotCreate(client, botCreate.operation.method, (host, clientWriteId) =>
@@ -241,24 +238,12 @@ function NewBotForm(props: NewBotSheetProps) {
           })
         )
       )
-      let madeBot = created.bot
-      if (png) {
-        try {
-          const uploaded = botAvatarUpload.interpret(
-            await botAvatarUpload.request(client, { botId: madeBot.id, png })
-          )
-          madeBot = uploaded.bot
-        } catch (uploadError) {
-          const message = uploadError instanceof Error ? uploadError.message : String(uploadError)
-          setError(t('bots.avatar.uploadFailed', 'Avatar upload failed: {{message}}', { message }))
-        }
-      }
       setTypedName(null)
       setPurpose('')
       setChoice(null)
       setDraftAvatarChoice(randomMascotChoice(avatarChoice))
       triggerSuccess()
-      props.onCreated(madeBot, computer)
+      props.onCreated(created.bot, computer)
     } catch (error) {
       triggerError()
       if (isOlderHostPurposeRefusal(error, made.purpose)) {
@@ -376,9 +361,7 @@ function NewBotForm(props: NewBotSheetProps) {
         value={avatarChoice}
         onChange={setAvatarChoice}
         disabled={creating}
-        photoBusy={photoBusy}
         onClose={() => setPicking(null)}
-        onPickPhoto={() => void choosePhoto()}
       />
       <MobileBotImportSheet
         // A folder or pick from one computer never goes to another.

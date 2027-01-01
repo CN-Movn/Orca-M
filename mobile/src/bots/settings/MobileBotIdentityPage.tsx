@@ -1,5 +1,4 @@
-// Name and picture: the desktop header's rename and picture picker on one page. Everything, a picked
-// photo included, saves on Done, so Cancel keeps the picture: an upload overwrites the bot's only copy.
+// Name and picture: the desktop header's rename and native Orca picture studio on one page. Saves on Done, so Cancel keeps the picture.
 import { useState, type ReactNode } from 'react'
 import { BOT_NAME_MAX_LENGTH } from '../../../../src/shared/bot-types'
 import { wornBotOutfit } from '../../../../src/shared/bots/avatars/bot-avatar-outfit'
@@ -7,12 +6,9 @@ import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-p
 import { TextField } from '../../components/composer-input/TextField'
 import { MobileBotFormHeader } from '../core/MobileBotFormHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { ImageLibraryPermissionError } from '../../platform/media-picking/media-picker-contract'
-import { useMediaPicker } from '../../platform/media-picking/media-picker'
 import { SettingsNote } from '../../settings/settings-screen-frame'
 import { spacing } from '../../theme/mobile-theme'
 import { useBotDraftBack } from './use-bot-draft-back'
-import { BotAvatarPhotoError, botAvatarPngFromPhoto } from '../avatars/bot-avatar-photo'
 import type { SheetBot } from '../core/bot-sheet-operations'
 import type { MobileBotAvatarSource } from '../host-bot-row-facts'
 import {
@@ -41,12 +37,8 @@ export function MobileBotIdentityPage(props: {
   onCancel: () => void
   /** Saves the changed fields; resolves true once the host took them. */
   onSave: (updates: IdentityUpdates) => Promise<boolean>
-  /** Uploads a square 512 px PNG; resolves true once the host took it. */
-  onUpload: (png: string) => Promise<boolean>
-  showToast: (message: string) => void
 }) {
   const t = useMobileTranslation()
-  const picker = useMediaPicker()
   const { bot } = props
   const [opened] = useState(() => ({
     name: bot.name,
@@ -60,14 +52,12 @@ export function MobileBotIdentityPage(props: {
   const [name, setName] = useState(opened.name)
   const [choice, setChoice] = useState<BotAvatarChoice>(opened.choice)
   const [busy, setBusy] = useState(false)
-  const [photoBusy, setPhotoBusy] = useState(false)
 
   const trimmed = name.trim()
   const locked = props.disabled || busy
   const avatarChanged = !sameAvatarChoice(choice, opened.choice)
-  const png = choice.kind === 'photo' ? choice.png : null
   const guard = useBotDraftBack(
-    Boolean(name !== opened.name || avatarChanged || png),
+    Boolean(name !== opened.name || avatarChanged),
     busy,
     t('bots.picture.profile', 'Bot profile'),
     props.onCancel
@@ -81,43 +71,22 @@ export function MobileBotIdentityPage(props: {
     if (trimmed !== opened.name) {
       updates.name = trimmed
     }
-    if (avatarChanged && choice.kind !== 'photo') {
+    if (avatarChanged) {
       const fields = choiceToAvatarFields(choice)
       updates.avatar = fields.avatar
       updates.avatarColor = fields.avatarColor
       updates.avatarOutfit = fields.avatarOutfit
     }
     const edits = Object.keys(updates).length > 0
-    if (!edits && !png) {
+    if (!edits) {
       props.onCancel()
       return
     }
     setBusy(true)
-    const ok = (!edits || (await props.onSave(updates))) && (!png || (await props.onUpload(png)))
+    const ok = await props.onSave(updates)
     setBusy(false)
     if (ok) {
       props.onCancel()
-    }
-  }
-
-  const choosePhoto = async () => {
-    setPhotoBusy(true)
-    try {
-      const picked = await picker.pickImage('library')
-      if (!picked) {
-        return
-      }
-      setChoice({ kind: 'photo', png: await botAvatarPngFromPhoto(picked) })
-    } catch (error) {
-      props.showToast(
-        error instanceof BotAvatarPhotoError
-          ? error.message
-          : error instanceof ImageLibraryPermissionError
-            ? t('bots.picture.permissionDenied', 'Photo permission denied')
-            : t('bots.picture.unreadable', "Orca can't read that image. Try PNG or JPEG.")
-      )
-    } finally {
-      setPhotoBusy(false)
     }
   }
 
@@ -139,12 +108,9 @@ export function MobileBotIdentityPage(props: {
       <BotAvatarStudio
         value={choice}
         onChange={setChoice}
-        fallbackPreview={props.avatar}
         disabled={locked}
         takesColor={props.takesColor}
         takesOutfit={props.takesOutfit}
-        photoBusy={photoBusy}
-        onPickPhoto={() => void choosePhoto()}
         onRandom={() => setChoice(randomMascotChoice(choice))}
         afterHero={
           <TextField

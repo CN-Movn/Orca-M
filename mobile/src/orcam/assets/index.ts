@@ -37,15 +37,6 @@ export type {
 } from './brands/brand-marks'
 export { OrcaMBrandMark } from './brands/OrcaMBrandMark'
 
-export { ORCAM_AVATAR_PRESETS, ORCAM_AVATARS } from './avatars/avatar-presets'
-export type {
-  OrcaMAvatarDef,
-  OrcaMAvatarPreset,
-  OrcaMAvatarShape,
-  OrcaMBotAvatarProps
-} from './avatars/avatar-presets'
-export { OrcaMBotAvatar } from './avatars/OrcaMBotAvatar'
-
 export { ORCAM_EMPTY_ILLUSTRATIONS, ORCAM_EMPTY_KINDS } from './empty-states/empty-illustrations'
 export type {
   OrcaMEmptyDef,

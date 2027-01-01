@@ -9145,8 +9145,6 @@
     },
     "picture": {
       "invalid": "Não foi possível usar essa imagem. Escolha uma imagem PNG ou JPG.",
-      "permissionDenied": "Permissão de acesso às fotos negada",
-      "unreadable": "O Orca não consegue ler essa imagem. Tente PNG ou JPEG.",
       "colorSky": "Céu",
       "colorWhite": "Branco",
       "colorPink": "Rosa",
@@ -9163,8 +9161,6 @@
       "outfitScientist": "Cientista",
       "outfitParty": "Festa",
       "outfitSecurity": "Segurança",
-      "tooBig": "Essa imagem tem mais de 10 MB.",
-      "tooSmall": "Muito pequena. Use uma imagem com pelo menos 128 px.",
       "color": "Cor",
       "colorLavender": "Lavanda",
       "colorPeach": "Pêssego",
@@ -9176,7 +9172,6 @@
       "colorInk": "Tinta",
       "title": "Nome e imagem",
       "mascot": "Mascote",
-      "choosePhoto": "Escolher em Fotos",
       "slackToo": "Também altera a imagem do seu bot no Slack.",
       "profile": "Perfil do bot"
     },

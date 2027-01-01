@@ -14,7 +14,7 @@ import { ConfirmContent } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { triggerError, triggerMediumImpact } from '../../platform/haptics/haptics'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import { botAvatarUpload, botDelete, botUpdate } from '../core/bot-sheet-operations'
+import { botDelete, botUpdate } from '../core/bot-sheet-operations'
 import { MobileBotSettingsOffline } from './MobileBotSettingsOffline'
 import { phoneAccessHost } from '../access/bot-access-request-copy'
 import type { BotAccessRequests } from '../access/use-bot-access-requests'
@@ -184,26 +184,6 @@ export function MobileBotSettingsTab(props: {
   const sharedFrom = useBotSharedFromSettings(props, { banner: offlineBanner, page, setPage })
   const features = [sharedFrom, schedule, connectors, whoCanAsk, knows, sharing]
 
-  const upload = async (png: string): Promise<boolean> => {
-    if (!props.client) {
-      return false
-    }
-    try {
-      const reply = botAvatarUpload.interpret(
-        await botAvatarUpload.request(
-          props.client,
-          { botId: bot.id, png },
-          { failWhenDisconnected: true }
-        )
-      )
-      applyBot(reply.bot)
-      return true
-    } catch (error) {
-      props.showToast(errorMessage(error), 1800)
-      return false
-    }
-  }
-
   const deleteBot = async (client: RpcClient) => {
     setSaving(true)
     // The destructive confirm press is also the send's start: one buzz, the confirm kind.
@@ -267,8 +247,6 @@ export function MobileBotSettingsTab(props: {
           banner={offlineBanner}
           onCancel={closePage}
           onSave={save}
-          onUpload={upload}
-          showToast={props.showToast}
         />
       )
     }

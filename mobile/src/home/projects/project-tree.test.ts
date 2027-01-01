@@ -4,6 +4,7 @@ import {
   isBotPrivateWorkspace,
   projectPrimaryWorktree,
   toggleCollapsedKey,
+  visibleProjectWorktrees,
   type ProjectTreeWorktree
 } from './project-tree'
 
@@ -142,6 +143,58 @@ describe('Home projects tree', () => {
     const primary = projectPrimaryWorktree(worktrees, 'repo-a')
     expect(primary?.worktreeId).toBe('main-a')
     expect(primary?.branch).toBe('main')
+    const flagged = projectPrimaryWorktree(
+      [
+        {
+          repoId: 'repo-a',
+          worktreeId: 'main-a',
+          displayName: 'main',
+          branch: 'main',
+          isMainWorktree: true
+        },
+        {
+          repoId: 'repo-a',
+          worktreeId: 'child-a',
+          displayName: 'feature',
+          branch: 'feature',
+          parentWorktreeId: 'main-a'
+        }
+      ],
+      'repo-a'
+    )
+    expect(flagged?.worktreeId).toBe('main-a')
+    expect(flagged?.isMainWorktree).toBe(true)
+  })
+
+  it('hides only the main branch while keeping child branches visible and restorable', () => {
+    const hidden = new Set(['repo-a'])
+    const rows = buildProjectTree(repos, worktrees, new Set(), { hiddenPrimaryRepoIds: hidden })
+    expect(rows.map((row) => `${row.type}:${row.depth}:${row.key}`)).toEqual([
+      'repo:0:repo:repo-a',
+      'worktree:1:worktree:child-a',
+      'worktree:2:worktree:grand-a',
+      'worktree:1:worktree:sibling-a',
+      'repo:0:repo:repo-b',
+      'empty:1:empty:repo-b'
+    ])
+    const child = rows.find((row) => row.key === 'worktree:child-a')
+    expect(child?.type === 'worktree' && child.primary).toBe(false)
+    const visible = visibleProjectWorktrees(worktrees, hidden)
+    expect(visible.map((worktree) => worktree.worktreeId)).toEqual([
+      'child-a',
+      'grand-a',
+      'sibling-a'
+    ])
+
+    const onlyMainRows = buildProjectTree([repos[0]!], [worktrees[0]!], new Set(), {
+      hiddenPrimaryRepoIds: hidden
+    })
+    const empty = onlyMainRows.find((row) => row.type === 'empty')
+    expect(empty?.type === 'empty' && empty.canRestorePrimary).toBe(true)
+    expect(buildProjectTree([repos[0]!], [worktrees[0]!], new Set())[1]).toMatchObject({
+      type: 'worktree',
+      primary: true
+    })
   })
 
   it('toggles a collapse key without mutating the previous set', () => {

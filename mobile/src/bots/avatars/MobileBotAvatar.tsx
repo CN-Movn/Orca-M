@@ -1,7 +1,5 @@
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
-import { OrcaMBotAvatar } from '../../orcam/assets/avatars/OrcaMBotAvatar'
 import type { MobileBotAvatarSource } from '../host-bot-row-facts'
 import { useBotAvatarUpload } from './bot-avatar-uploads'
 import { mobileBotMascotAsset, mobileBotMascotRimAsset } from './mobile-bot-mascot-assets'
@@ -33,7 +31,6 @@ export function MobileBotAvatar({
   circular?: boolean
 }) {
   const styles = useThemedStyles(stylesSheet)
-  const colorScheme = useMobileColorScheme()
   const upload = useBotAvatarUpload(
     avatar.kind === 'upload' ? avatar.botId : null,
     avatar.kind === 'upload' ? avatar.avatar : null,
@@ -46,19 +43,12 @@ export function MobileBotAvatar({
   if (avatar.kind === 'image') {
     return picture(avatar.uri)
   }
-  if (avatar.kind === 'orcam') {
-    return (
-      <View style={[styles.tile, frame]}>
-        <OrcaMBotAvatar preset={avatar.preset} size={size} dark={colorScheme === 'dark'} />
-      </View>
-    )
-  }
-  if (upload) {
+  if (avatar.kind === 'upload' && upload) {
     return picture(upload)
   }
-  if (avatar.kind === 'text' || avatar.kind === 'upload') {
+  if (avatar.kind === 'text') {
     const text = avatar.text
-    const color = avatar.kind === 'text' ? avatar.color : undefined
+    const color = avatar.color
     const dark = color !== undefined && isDarkBotAvatarColor(color)
     const letterColor = color === undefined ? undefined : dark ? '#FFFFFF' : '#111317'
     return (
@@ -78,28 +68,28 @@ export function MobileBotAvatar({
       </View>
     )
   }
-  // The mascot pictures are transparent: their tile color goes behind, on a dark one the light rim, and
-  // any outfit on top.
-  const color = avatar.color ?? DEFAULT_BOT_AVATAR_COLOR
+  const mascot: Extract<MobileBotAvatarSource, { kind: 'mascot' }> =
+    avatar.kind === 'mascot' ? avatar : { kind: 'mascot', id: 'A1' }
+  const color = mascot.color ?? DEFAULT_BOT_AVATAR_COLOR
   // A bundled picture keeps its own pixel size unless told otherwise.
   const layer = { width: size, height: size }
   return (
     <View style={[styles.tile, frame, { backgroundColor: color }]}>
       {isDarkBotAvatarColor(color) ? (
         <Image
-          source={mobileBotMascotRimAsset(avatar.id)}
+          source={mobileBotMascotRimAsset(mascot.id)}
           style={[StyleSheet.absoluteFill, layer]}
           accessibilityIgnoresInvertColors
         />
       ) : null}
-      {avatar.outfit && mobileBotOutfitReplacesPicture(avatar.outfit) ? null : (
+      {mascot.outfit && mobileBotOutfitReplacesPicture(mascot.outfit) ? null : (
         <Image
-          source={mobileBotMascotAsset(avatar.id)}
+          source={mobileBotMascotAsset(mascot.id)}
           style={[StyleSheet.absoluteFill, layer]}
           accessibilityIgnoresInvertColors
         />
       )}
-      {avatar.outfit ? <OutfitLayer outfit={avatar.outfit} id={avatar.id} size={size} /> : null}
+      {mascot.outfit ? <OutfitLayer outfit={mascot.outfit} id={mascot.id} size={size} /> : null}
     </View>
   )
 }

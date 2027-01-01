@@ -1,6 +1,5 @@
 import { parseBotAvatar, type BotMascotId } from '../../../src/shared/bot-avatar'
 import type { Bot } from '../../../src/shared/bot-types'
-import { ORCAM_AVATARS, type OrcaMAvatarPreset } from '../orcam/assets/avatars/avatar-presets'
 import {
   wornBotOutfit,
   type BotAvatarOutfit
@@ -33,46 +32,13 @@ import { hostKeyOfBot } from './core/host-bot-store'
 export type MobileBotAvatarSource =
   /** `color` is its tile's, drawn behind the transparent picture; absent, the mascots' own sky blue. */
   | { kind: 'mascot'; id: BotMascotId; color?: string; outfit?: BotAvatarOutfit }
-  /** One of Orca-M's quiet geometric or animal marks, stored as `orcam:<preset>`. */
-  | { kind: 'orcam'; preset: OrcaMAvatarPreset }
   /** A picture in hand, such as one just picked. */
   | { kind: 'image'; uri: string }
-  /** A bot's uploaded picture, drawn once read; until then, `text`. */
+  /** A bot's uploaded picture, drawn once read; until then, the default mascot. */
   | { kind: 'upload'; hostKey: string; botId: string; avatar: string; text: string }
   | { kind: 'text'; text: string; color?: string }
 
-export const ORCAM_AVATAR_PREFIX = 'orcam:'
-export const LETTER_AVATAR_PREFIX = 'letter:'
-export const MAX_LETTER_AVATAR_LENGTH = 4
-
-export function orcamPresetAvatar(preset: OrcaMAvatarPreset): string {
-  return `${ORCAM_AVATAR_PREFIX}${preset}`
-}
-
-export function letterAvatar(text: string): string {
-  const normalized = cleanLetterAvatarText(text)
-  return normalized ? `${LETTER_AVATAR_PREFIX}${normalized}` : `${LETTER_AVATAR_PREFIX}A`
-}
-
-export function cleanLetterAvatarText(value: string): string {
-  return Array.from(value.trim()).slice(0, MAX_LETTER_AVATAR_LENGTH).join('').toUpperCase()
-}
-
-export function parseOrcamPresetAvatar(value: string | null | undefined): OrcaMAvatarPreset | null {
-  if (!value?.startsWith(ORCAM_AVATAR_PREFIX)) {
-    return null
-  }
-  const id = value.slice(ORCAM_AVATAR_PREFIX.length)
-  return id in ORCAM_AVATARS ? (id as OrcaMAvatarPreset) : null
-}
-
-export function parseLetterAvatarText(value: string | null | undefined): string | null {
-  if (!value?.startsWith(LETTER_AVATAR_PREFIX)) {
-    return null
-  }
-  const text = cleanLetterAvatarText(value.slice(LETTER_AVATAR_PREFIX.length))
-  return text.length > 0 ? text : null
-}
+const DEFAULT_MASCOT_AVATAR: MobileBotAvatarSource = { kind: 'mascot', id: 'A1' }
 
 /** What a bot's row draws over its home folder's row. */
 export type MobileBotRowFacts = {
@@ -138,19 +104,25 @@ export type MobileBotChatLineFacts = {
   note?: BotSidebarLineNote
 }
 
+/** Legacy minimal, letter and local-image avatars fall back to the default mascot. */
+function isRetiredAvatarValue(value: string | null | undefined): boolean {
+  return (
+    value?.startsWith('orcam:') === true ||
+    value?.startsWith('letter:') === true ||
+    value?.startsWith('data:image/') === true ||
+    value?.startsWith('file:') === true ||
+    value?.startsWith('content:') === true
+  )
+}
+
 /** The bot's mascot, its upload, or its emoji or initial, as the desktop draws it. */
 export function mobileBotAvatarSource(
   /** No id: a draft, whose upload no host can answer yet. */
   bot: Pick<Bot, 'name' | 'avatar' | 'avatarColor' | 'avatarOutfit'> & { id?: string },
   hostKey?: string
 ): MobileBotAvatarSource {
-  const orcam = parseOrcamPresetAvatar(bot.avatar)
-  if (orcam) {
-    return { kind: 'orcam', preset: orcam }
-  }
-  const letter = parseLetterAvatarText(bot.avatar)
-  if (letter) {
-    return { kind: 'text', text: letter, ...(bot.avatarColor ? { color: bot.avatarColor } : {}) }
+  if (isRetiredAvatarValue(bot.avatar)) {
+    return DEFAULT_MASCOT_AVATAR
   }
   const parsed = parseBotAvatar(bot.avatar)
   const outfit = wornBotOutfit(bot.avatarOutfit)
@@ -162,19 +134,22 @@ export function mobileBotAvatarSource(
       ...(outfit ? { outfit } : {})
     }
   }
-  if (parsed?.kind === 'upload' && bot.avatar && bot.id) {
-    const resolvedHostKey = hostKey ?? hostKeyOfBot(bot)
-    if (resolvedHostKey) {
-      return {
-        kind: 'upload',
-        hostKey: resolvedHostKey,
-        botId: bot.id,
-        avatar: bot.avatar,
-        text: botFallback(bot)
+  if (parsed?.kind === 'upload') {
+    if (bot.avatar && bot.id) {
+      const resolvedHostKey = hostKey ?? hostKeyOfBot(bot)
+      if (resolvedHostKey) {
+        return {
+          kind: 'upload',
+          hostKey: resolvedHostKey,
+          botId: bot.id,
+          avatar: bot.avatar,
+          text: botFallback(bot)
+        }
       }
     }
+    return DEFAULT_MASCOT_AVATAR
   }
-  if (parsed?.kind === 'emoji') {
+  if (parsed?.kind === 'emoji' && !/^(?:data:|blob:|file:|content:)/i.test(parsed.emoji)) {
     return {
       kind: 'text',
       text: parsed.emoji,

@@ -16,12 +16,12 @@ import { BOT_TEMPLATES_SUPPORT } from '../bot-template-catalog/support'
 const LEGACY_BOT_TEMPLATE_IDS = ['support', 'release', 'followup', 'feedback', 'briefing'] as const
 
 export const BOT_TEMPLATE_CATEGORIES = [
+  'personal',
   'coding',
   'releases',
   'support',
   'planning',
-  'ops',
-  'personal'
+  'ops'
 ] as const
 export type BotTemplateCategory = (typeof BOT_TEMPLATE_CATEGORIES)[number]
 
@@ -97,12 +97,12 @@ export const BOT_CONNECTOR_NAMES: Record<BotPackageConnector, string> = {
 }
 
 export const BOT_TEMPLATES: readonly BotTemplate[] = [
+  ...BOT_TEMPLATES_PERSONAL,
   ...BOT_TEMPLATES_CODING,
   ...BOT_TEMPLATES_RELEASES,
   ...BOT_TEMPLATES_SUPPORT,
   ...BOT_TEMPLATES_PLANNING,
-  ...BOT_TEMPLATES_OPS,
-  ...BOT_TEMPLATES_PERSONAL
+  ...BOT_TEMPLATES_OPS
 ]
 
 export function botTemplate(id: string | undefined): BotTemplate | null {

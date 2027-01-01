@@ -5,14 +5,11 @@ import { OrcaMIcon as OrcaMAssetIcon, type OrcaMIconName } from '../assets'
 // dedicated art worker's unified vector system from mobile/src/orcam/assets.
 export {
   OrcaMAppLogo,
-  OrcaMBotAvatar,
   OrcaMBrandMark,
   OrcaMEmptyIllustration,
   OrcaMIcon,
   ORCAM_ASSET_SPEC,
   ORCAM_ASSET_SPEC as ORCAM_ICON_SPEC,
-  ORCAM_AVATAR_PRESETS,
-  ORCAM_AVATARS,
   ORCAM_BRAND_IDS,
   ORCAM_BRANDS,
   ORCAM_CUSTOM_ICONS,
@@ -29,9 +26,6 @@ export {
 export type {
   OrcaMAppLogoProps,
   OrcaMAppLogoVariant,
-  OrcaMAvatarDef,
-  OrcaMAvatarPreset,
-  OrcaMBotAvatarProps,
   OrcaMBrandDef,
   OrcaMBrandId,
   OrcaMBrandMarkProps,

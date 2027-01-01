@@ -39,7 +39,6 @@ export function OrcaMIcon({
         color={resolvedColor}
         strokeWidth={strokeWidth}
         fill={active ? resolvedColor : 'none'}
-        fillOpacity={active ? ORCAM_ASSET_SPEC.activeFillOpacity : undefined}
         absoluteStrokeWidth={false}
       />
     )
