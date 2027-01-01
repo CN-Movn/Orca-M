@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PICKABLE_BOT_MASCOT_IDS } from '../../../../src/shared/bot-avatar'
 import {
@@ -16,6 +18,23 @@ const NEW_PERSONAL_IDS = [
   'life-manager',
   'learning-companion'
 ] as const
+
+const TEMPLATE_FIELDS = [
+  'name',
+  'line',
+  'firstChat',
+  'watches',
+  'does',
+  'reports',
+  'example1',
+  'example2'
+] as const
+
+function templateCatalog(file: string) {
+  return JSON.parse(readFileSync(join(__dirname, file), 'utf8')) as {
+    bots: { templates: Record<string, Record<(typeof TEMPLATE_FIELDS)[number], string>> }
+  }
+}
 
 describe('Bot templates catalog', () => {
   it('puts personal assistant before coding', () => {
@@ -59,6 +78,40 @@ describe('Bot templates catalog', () => {
       expect(params.avatar).toBe(`mascot:${template.mascot}`)
       expect(params.fromTemplate?.id).toBe(id)
       expect(params.seed?.purpose).toBe(template.line)
+    }
+  })
+
+  it('keeps the four new personal template translations intact in both zh catalogs', () => {
+    for (const file of [
+      '../../i18n/locales/zh.json',
+      '../../../../src/renderer/src/i18n/locales/zh.json'
+    ]) {
+      const catalog = templateCatalog(file)
+      for (const id of NEW_PERSONAL_IDS) {
+        const template = catalog.bots.templates[id]
+        expect(template, `${file} ${id}`).toBeDefined()
+        for (const field of TEMPLATE_FIELDS) {
+          const value = template?.[field] ?? ''
+          expect(value, `${file} ${id}.${field}`).toMatch(/[\u3400-\u9fff]/)
+          expect(value, `${file} ${id}.${field}`).not.toContain('??')
+        }
+      }
+    }
+  })
+
+  it('keeps the four new personal template English strings free of corrupted question marks', () => {
+    for (const file of [
+      '../../i18n/locales/en.json',
+      '../../../../src/renderer/src/i18n/locales/en.json'
+    ]) {
+      const catalog = templateCatalog(file)
+      for (const id of NEW_PERSONAL_IDS) {
+        const template = catalog.bots.templates[id]
+        expect(template, `${file} ${id}`).toBeDefined()
+        for (const field of TEMPLATE_FIELDS) {
+          expect(template?.[field] ?? '', `${file} ${id}.${field}`).not.toContain('?')
+        }
+      }
     }
   })
 })

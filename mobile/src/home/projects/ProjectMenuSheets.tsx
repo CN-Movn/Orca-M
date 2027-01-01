@@ -55,7 +55,7 @@ export function ProjectMenuSheets(props: RepoMenuProps & WorktreeMenuProps) {
         if (id === 'copy-path') {
           return {
             id,
-            label: t('sheets.copyPath', 'Copy path'),
+            label: t('session.sheets.copyPath', 'Copy path'),
             icon: Copy,
             onPress: () => props.onCopyRepoPath(repo)
           }
