@@ -1,8 +1,8 @@
 // The desktop's "Give access" confirm on the phone: who would get access and where, the warning in its
-// tone, and what they would reach. As the Items page's own page, Decline answers here too; Back leaves the
+// tone, and what they would reach. As a bottom ConfirmModal over the page that asked; Back leaves the
 // request waiting.
 import { useEffect, useState, type ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Laptop, Mail, ShieldAlert, ShieldOff, type LucideIcon } from 'lucide-react-native'
 import type { ConnectorAccessRequest } from '../../../../src/shared/connector-bot-access-contract'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
@@ -13,7 +13,7 @@ import {
   ListRow,
   SectionHeader
 } from '../../components/list/ListGroup'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -55,19 +55,25 @@ function RowIcon({ row }: { row: AccessDecisionRow }) {
   )
 }
 
-export function MobileBotAccessDecisionContent({
+export function MobileBotAccessDecisionModal({
+  visible,
   grant,
   bot,
+  busy = false,
   onGrant,
   onDecline,
-  onClose
+  onClose,
+  footerDetails
 }: {
+  visible: boolean
   grant: PhoneAccessGrant
   bot: PhoneAccessBot
+  busy?: boolean
   onGrant: () => void
   /** Decline in place of Cancel, where nothing else beside the confirm declines. */
   onDecline?: () => void
   onClose: () => void
+  footerDetails?: ReactNode
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -75,7 +81,9 @@ export function MobileBotAccessDecisionContent({
   const copy = accessDecisionCopy(grant, bot, t, intlLocaleFor(useMobileUiLocale()))
   const tone = copy.tone === 'high' ? colors.statusRed : colors.statusAmber
   return (
-    <ConfirmContent
+    <ConfirmModal
+      visible={visible}
+      dismissible={!busy}
       media={
         <View style={styles.tile}>
           <View style={[styles.tileWash, { backgroundColor: tone }]} />
@@ -95,6 +103,7 @@ export function MobileBotAccessDecisionContent({
           </ListGroup>
           {copy.scope ? <SettingsNote>{copy.scope}</SettingsNote> : null}
           <SettingsNote>{mobileBotAccessCopy(t, 'removeAnyTime')}</SettingsNote>
+          {footerDetails}
         </>
       }
       {...(onDecline
@@ -102,14 +111,14 @@ export function MobileBotAccessDecisionContent({
         : {})}
       confirmLabel={mobileBotAccessCopy(t, 'confirm')}
       destructive
+      confirmInSheet={{ ready: !busy, busy }}
       onConfirm={onGrant}
       onCancel={onClose}
     />
   )
 }
 
-/** The decision as a page pushed over the Items page, with Decline beside Give access; `review` opens it
- *  on a request. */
+/** The decision as a bottom sheet over the page that asked; `review` opens it on a request. */
 export function useBotAccessDecisionPage(
   {
     accessRequests: access,
@@ -124,11 +133,10 @@ export function useBotAccessDecisionPage(
     pager: { page: string | null; open: (page: 'access') => void; close: () => void }
   },
   bot: Omit<PhoneAccessBot, 'accessHost'>,
-  showToast: (message: string) => void
-): { review: (request: ConnectorAccessRequest) => void; page: ReactNode } {
+  _showToast: (message: string) => void
+): { review: (request: ConnectorAccessRequest) => void; page: ReactNode; overlay: ReactNode } {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  // Each review pushes the page, the same request again too.
   const [review, setReview] = useState<{ request: ConnectorAccessRequest; opens: number } | null>(
     null
   )
@@ -156,30 +164,49 @@ export function useBotAccessDecisionPage(
   }
   useEffect(() => {
     if (missing && !('only' in missing && missing.only)) {
-      showToast(accessRequestExpiredLine(t))
+      _showToast(accessRequestExpiredLine(t))
     }
-  }, [missing, showToast, t])
+  }, [missing, _showToast, t])
   const direct = 'access' in open && open.only
-  const { page: pagerPage, open: openPage, close: closePage } = pager
-  useEffect(() => {
-    if (review && !direct) {
-      openPage('access')
+  const { page: pagerPage, close: closePage } = pager
+  const dismiss = () => {
+    if (direct) {
+      closePage()
+    } else {
+      setReview(null)
     }
-  }, [review, openPage, direct])
-  // Answered elsewhere, or no longer read: nothing is left to decide. The last request stays drawn
-  // while its page slides away.
+  }
+  // Answered elsewhere, or no longer read: nothing is left to decide.
   const gone =
     reviewing !== null &&
     !access?.requests.some((request) => request.requestId === reviewing.requestId)
   useEffect(() => {
-    if (gone && pagerPage === 'access') {
-      closePage()
+    if (!gone) {
+      return
     }
-  }, [gone, pagerPage, closePage])
-  const page =
-    direct && !reviewing ? (
-      <View style={styles.page}>
-        <SheetHeader title="" onBack={{ label: t('common.back', 'Back'), onPress: closePage }} />
+    if (direct && pagerPage === 'access') {
+      closePage()
+    } else if (!direct) {
+      setReview(null)
+    }
+  }, [gone, direct, pagerPage, closePage])
+  const answer = (decision: 'granted' | 'declined') => {
+    if (!reviewing || !access || access.deciding) {
+      return
+    }
+    const request = reviewing
+    void access.decide(request, decision).finally(() => {
+      if (direct) {
+        closePage()
+      } else {
+        setReview((current) => (current?.request === request ? null : current))
+      }
+    })
+  }
+  const page = direct ? (
+    <View style={styles.page}>
+      <SheetHeader title="" onBack={{ label: t('common.back', 'Back'), onPress: dismiss }} />
+      {!reviewing ? (
         <MobileStateView
           loading={!missing && !access?.readFailed}
           title={
@@ -190,25 +217,25 @@ export function useBotAccessDecisionPage(
                 : t('session.routeScreen.openingItem', 'Opening item')
           }
         />
-      </View>
-    ) : access && reviewing ? (
-      <View style={styles.page}>
-        <SheetHeader title="" onBack={{ label: t('common.back', 'Back'), onPress: closePage }} />
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <MobileBotAccessDecisionContent
-            grant={accessRequestGrant(reviewing)}
-            bot={{
-              ...bot,
-              accessHost: phoneAccessHost(client ? readConnectionStatusProbe(client) : undefined)
-            }}
-            onGrant={() => void access.decide(reviewing, 'granted')}
-            onDecline={() => void access.decide(reviewing, 'declined')}
-            onClose={closePage}
-          />
-        </ScrollView>
-      </View>
+      ) : null}
+    </View>
+  ) : null
+  const overlay =
+    reviewing && access ? (
+      <MobileBotAccessDecisionModal
+        visible
+        grant={accessRequestGrant(reviewing)}
+        bot={{
+          ...bot,
+          accessHost: phoneAccessHost(client ? readConnectionStatusProbe(client) : undefined)
+        }}
+        busy={access.deciding}
+        onGrant={() => answer('granted')}
+        onDecline={() => answer('declined')}
+        onClose={dismiss}
+      />
     ) : null
-  return { review: start, page }
+  return { review: start, page, overlay }
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({

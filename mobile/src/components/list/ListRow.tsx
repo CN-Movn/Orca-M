@@ -343,20 +343,20 @@ function WithIcon({
 
 const listRowStylesSheet = themedStyleSheet((colors) => ({
   row: {
-    minHeight: 48,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: LIST_ROW_PADDING,
-    paddingVertical: spacing.sm
+    paddingVertical: spacing.sm + 2
   },
-  rowTwoLine: { minHeight: 60 },
+  rowTwoLine: { minHeight: 68 },
   // A translucent wash: bgRaised matches sheetGroup in dark, so it would not show.
   pressed: { backgroundColor: colors.translucentFill },
   disabled: { opacity: feedback.disabledOpacity },
   leading: { minWidth: LIST_LEADING_SLOT, alignItems: 'center', justifyContent: 'center' },
   leadingTop: { alignSelf: 'flex-start', height: type.rowTitle.lineHeight },
-  main: { flex: 1, minWidth: 0, gap: 2 },
+  main: { flex: 1, minWidth: 0, gap: spacing.xs },
   marked: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start' },
   marker: {
     minWidth: 48,

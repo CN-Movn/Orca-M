@@ -360,7 +360,10 @@ function ActivityEmpty(props: { title: string; message?: string }) {
 const stylesSheet = themedStyleSheet((colors) => ({
   list: { flex: 1 },
   // The last row scrolls clear of the floating toggle.
-  content: { paddingBottom: ACTIVITY_UNREAD_TOGGLE_HEIGHT + spacing.lg * 2 },
+  content: {
+    paddingTop: spacing.md,
+    paddingBottom: ACTIVITY_UNREAD_TOGGLE_HEIGHT + spacing.lg * 2
+  },
   inset: { paddingHorizontal: spacing.lg },
   separator: {
     height: StyleSheet.hairlineWidth,

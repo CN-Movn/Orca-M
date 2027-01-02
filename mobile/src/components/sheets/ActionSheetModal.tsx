@@ -295,7 +295,7 @@ export function ActionSheetModal({
 const stylesSheet = themedStyleSheet((colors) => ({
   header: {
     paddingHorizontal: LIST_ROW_PADDING,
-    paddingBottom: spacing.sm
+    paddingBottom: spacing.md
   },
   // Centred like an iOS action sheet's title.
   title: {

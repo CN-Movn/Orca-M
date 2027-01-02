@@ -10,7 +10,7 @@ import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-p
 import { UNSAVED_DRAFTS_REMOVAL_REFUSAL } from '../../../../src/shared/worktree/removal/removal'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { PushLevels } from '../../components/bottom-drawer/BottomDrawer'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { triggerError, triggerMediumImpact } from '../../platform/haptics/haptics'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
@@ -218,24 +218,6 @@ export function MobileBotSettingsTab(props: {
       return featurePage
     }
 
-    if (deleting) {
-      return (
-        <ConfirmContent
-          title={t('bots.settings.deleteTitle', 'Delete {{name}}?', { name: bot.name })}
-          message={botDeleteConfirmMessage({
-            localOnly: isLocalOnlyMode(),
-            folderPath: props.home.folderPath,
-            hostName: props.hostName,
-            t
-          })}
-          confirmLabel={t('bots.settings.deleteConfirm', 'Delete bot')}
-          destructive
-          onCancel={() => setDeleting(false)}
-          onConfirm={() => props.client && void deleteBot(props.client)}
-        />
-      )
-    }
-
     if (page === 'identity') {
       return (
         <MobileBotIdentityPage
@@ -342,8 +324,34 @@ export function MobileBotSettingsTab(props: {
   // Each page slides in over the list, and back off it, as the pages the Items page pushes do.
   const level = page ?? (featurePage ? 'feature' : null)
   return (
-    <PushLevels level={level ?? 'list'} depth={level ? 1 : 0}>
-      {levelNode()}
-    </PushLevels>
+    <>
+      <PushLevels level={level ?? 'list'} depth={level ? 1 : 0}>
+        {levelNode()}
+      </PushLevels>
+      <ConfirmModal
+        visible={deleting}
+        dismissible={!saving}
+        title={t('bots.settings.deleteTitle', 'Delete {{name}}?', { name: bot.name })}
+        message={botDeleteConfirmMessage({
+          localOnly: isLocalOnlyMode(),
+          folderPath: props.home.folderPath,
+          hostName: props.hostName,
+          t
+        })}
+        confirmLabel={t('bots.settings.deleteConfirm', 'Delete bot')}
+        destructive
+        confirmInSheet={{ ready: !saving, busy: saving }}
+        onCancel={() => {
+          if (!saving) {
+            setDeleting(false)
+          }
+        }}
+        onConfirm={() => {
+          if (props.client && !saving && deleting) {
+            void deleteBot(props.client)
+          }
+        }}
+      />
+    </>
   )
 }

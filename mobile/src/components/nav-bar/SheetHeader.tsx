@@ -1,4 +1,4 @@
-import { Fragment, isValidElement, type ReactNode } from 'react'
+import { Fragment, isValidElement, useContext, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { ChevronLeft, X } from 'lucide-react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -6,7 +6,7 @@ import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { NAV_BAR_BUTTON_SIZE, NavBarButton, NavBarButtonOnSheetContext } from './NavBarButton'
-import { useSheetPageTop } from './sheet-page-scroll'
+import { SheetPageScrollContext, useSheetPageTop } from './sheet-page-scroll'
 
 type SheetTextAction = { label: string; onPress: () => void; disabled?: boolean; busy?: boolean }
 
@@ -66,6 +66,7 @@ export function SheetHeader({
 }: SheetHeaderProps) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const pageScroll = useContext(SheetPageScrollContext)
   useSheetPageTop(typeof title === 'string' ? title : (titleAccessibilityLabel ?? ''))
   const hasTextAction = Boolean(leading || trailing)
   // Sides as narrow as one round button when that's all either holds, so the title gets the room.
@@ -77,7 +78,7 @@ export function SheetHeader({
   const center = [styles.center, !hasTextAction && styles.centerFill]
   return (
     <NavBarButtonOnSheetContext value>
-      <View>
+      <View style={pageScroll ? styles.pageHeader : undefined}>
         {titleAboveActions ? (
           <View style={styles.heading}>
             <Text
@@ -217,6 +218,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     alignItems: 'center'
   },
+  // A page inside SheetPageScroll: the first group or title follows the header with one page gap.
+  pageHeader: { marginBottom: spacing.lg },
   side: {
     width: 84,
     flexDirection: 'row',

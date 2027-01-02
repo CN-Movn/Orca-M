@@ -3,7 +3,7 @@ import {
   botAccessAdvice,
   botStartingPermission
 } from '../../../../src/shared/bots/access/bot-access-reach'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { ListRow } from '../../components/list/ListGroup'
@@ -60,6 +60,7 @@ export function MobileBotWhoCanAskEnd(props: {
 
 /** The phone has no Undo, so each fix asks first; giving access back would ask again too. */
 export function MobileAccessFixConfirm(props: {
+  visible: boolean
   fix: 'only-me' | 'ask-for-approval'
   bot: PhoneAccessBot & { members: readonly { id: string; name: string }[] }
   onCancel: () => void
@@ -70,7 +71,8 @@ export function MobileAccessFixConfirm(props: {
   const { bot } = props
   const name = bot.name
   return props.fix === 'only-me' ? (
-    <ConfirmContent
+    <ConfirmModal
+      visible={props.visible}
       title={mobileBotAccessCopy(t, 'fixOnlyMeConfirm', { name })}
       message={mobileBotAccessCopy(t, 'fixOnlyMeConfirmDetail', {
         people: mobileBotAccessNames(
@@ -86,7 +88,8 @@ export function MobileAccessFixConfirm(props: {
       onConfirm={props.onConfirm}
     />
   ) : (
-    <ConfirmContent
+    <ConfirmModal
+      visible={props.visible}
       title={mobileBotAccessCopy(t, 'fixAskConfirm')}
       message={mobileBotAccessCopy(
         t,

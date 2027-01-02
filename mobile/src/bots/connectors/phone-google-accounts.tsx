@@ -4,7 +4,7 @@ import { useCallback, useEffect } from 'react'
 import { Share } from 'react-native'
 import { googleAppExportFileName } from '../../../../src/shared/google/google-console-setup'
 import { joinSentences } from '../../../../src/shared/text/sentence-joining'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
@@ -120,6 +120,7 @@ export function useGoogleAccountCalls(
 }
 
 export function GoogleDisconnectConfirm(props: {
+  visible: boolean
   client: RpcClient | null
   google: PhoneGoogle
   email: string
@@ -142,7 +143,8 @@ export function GoogleDisconnectConfirm(props: {
         })
       : ''
   return (
-    <ConfirmContent
+    <ConfirmModal
+      visible={props.visible}
       title={t('bots.google.disconnect.title', 'Disconnect {{email}}?', { email })}
       message={joinSentences([
         revoke
@@ -162,7 +164,6 @@ export function GoogleDisconnectConfirm(props: {
       destructive
       onCancel={props.onClose}
       onConfirm={() => {
-        props.onClose()
         props.onConfirmed?.()
         if (props.client) {
           void googleDisconnect

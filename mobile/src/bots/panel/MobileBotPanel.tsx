@@ -411,13 +411,17 @@ export function MobileBotPanel(props: {
           styles.root,
           styles.screen,
           // Docked, the session's bar is above the column.
-          { paddingTop: props.docked ? 0 : insets.top, paddingBottom: insets.bottom + keyboardLift }
+          {
+            paddingTop: props.docked ? 0 : insets.top,
+            paddingBottom: insets.bottom + keyboardLift + spacing.lg
+          }
         ]}
       >
         {direct ? detail : <OptionPager pager={pager} main={main} page={detail} fill />}
         <TransientToast message={message} action={action} bottomInset={shownItem ? boxHeight : 0} />
       </View>
       <BottomDrawerModalHost>
+        {access.overlay}
         <MobileBotItemSheets
           sheet={sheet}
           setSheet={setSheet}

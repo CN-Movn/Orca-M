@@ -6,7 +6,7 @@ import {
 } from '../../../../src/shared/orca-profiles/account-deletion'
 import { KeyedBottomDrawer } from '../../components/bottom-drawer/keyed-bottom-drawer'
 import { TextField } from '../../components/composer-input/TextField'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmSheetBody } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { spacing } from '../../theme/mobile-theme'
 import { AccountError } from './AccountError'
@@ -48,7 +48,7 @@ export function AccountDeleteSheet({
 function DeletionNotice({ notice, onClose }: { notice: AccountNotice; onClose: () => void }) {
   const t = useMobileTranslation()
   return (
-    <ConfirmContent
+    <ConfirmSheetBody
       {...notice}
       confirmLabel={t('common.ok', 'OK')}
       cancelLabel={null}
@@ -73,7 +73,7 @@ function DeletionQuestion({
   const [typed, setTyped] = useState('')
   const label = t('account.delete.confirmEmail', 'Type your email to confirm')
   return (
-    <ConfirmContent
+    <ConfirmSheetBody
       title={t('account.delete.title', 'Delete your Orca account?')}
       message={t(
         'account.delete.message',

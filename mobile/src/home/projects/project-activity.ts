@@ -1,17 +1,31 @@
 import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
-import { agentStatusGroup, type AgentStatusGroup } from '../../agents/agent-list-rows'
+import {
+  agentStatusGroup,
+  listedAgentVerdict,
+  type AgentStatusGroup
+} from '../../agents/agent-list-rows'
 import {
   agentDotState,
   agentRowTimeAt,
   type AgentDotState
 } from '../../worktree/agent-lineage/agent-row-display'
 import type { HomeAgentEntry, HostWorktreeInfo } from '../../worktree/catalog/home-worktree-info'
+import { resolveNotificationDot, type NotificationDotSignal } from '../../orcam/notification-dots'
+
+export type ProjectActivityAgent = {
+  key: string
+  agentType: string
+  group: AgentStatusGroup
+  dotState: AgentDotState
+  signal: NotificationDotSignal
+}
 
 export type ProjectWorktreeActivity = {
   worktreeId: string
   group: AgentStatusGroup
   dotState: AgentDotState
   agentTypes: readonly string[]
+  agents: readonly ProjectActivityAgent[]
   count: number
   updatedAt: number
 }
@@ -25,6 +39,17 @@ const GROUP_PRIORITY: Record<AgentStatusGroup, number> = {
 }
 
 const ACTIVE_GROUPS = new Set<AgentStatusGroup>(['needs-you', 'working'])
+
+export function agentNotificationSignal(
+  group: AgentStatusGroup,
+  unread: boolean
+): NotificationDotSignal {
+  return resolveNotificationDot({
+    problems: group === 'failed' ? 1 : 0,
+    needsYou: group === 'needs-you' ? 1 : 0,
+    unread: unread && group !== 'working' ? 1 : 0
+  })
+}
 
 export function groupLiveEntries(
   entries: readonly HomeAgentEntry[]
@@ -47,9 +72,20 @@ export function projectWorktreeActivities(
   for (const [worktreeId, entries] of groupLiveEntries(info?.agents ?? [])) {
     let best: { group: AgentStatusGroup; dotState: AgentDotState; at: number } | null = null
     let updatedAt = 0
-    for (const { agent } of entries) {
-      const dotState = agentDotState(agent, now)
+    const agents: ProjectActivityAgent[] = []
+    const groups: AgentStatusGroup[] = []
+    for (const [index, { agent }] of entries.entries()) {
+      const verdict = listedAgentVerdict(agent)
+      const dotState = verdict ? verdict.status : agentDotState(agent, now)
       const group = agentStatusGroup(dotState)
+      groups.push(group)
+      agents.push({
+        key: `${agent.paneKey || agent.agentType || 'agent'}:${index}`,
+        agentType: agent.agentType ?? 'unknown',
+        group,
+        dotState,
+        signal: agentNotificationSignal(group, verdict?.unread === true)
+      })
       updatedAt = Math.max(updatedAt, agentRowTimeAt(agent))
       if (
         !best ||
@@ -63,7 +99,7 @@ export function projectWorktreeActivities(
       continue
     }
     const activeTypes = entries
-      .filter(({ agent }) => ACTIVE_GROUPS.has(agentStatusGroup(agentDotState(agent, now))))
+      .filter((_entry, index) => ACTIVE_GROUPS.has(groups[index] ?? 'idle'))
       .map(({ agent }) => agent.agentType ?? '')
       .filter(Boolean)
     const allTypes = entries.map(({ agent }) => agent.agentType ?? '').filter(Boolean)
@@ -73,6 +109,7 @@ export function projectWorktreeActivities(
       group: best.group,
       dotState: best.dotState,
       agentTypes,
+      agents,
       count: entries.length,
       updatedAt
     })

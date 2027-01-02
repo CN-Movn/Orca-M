@@ -89,4 +89,64 @@ describe('Project worktree activity', () => {
     })
     expect(projectSpinnerGlyph(activities.get('idle')!).status).toBe('done')
   })
+
+  it('gives each agent its notification dot signal: red > yellow > green > none', () => {
+    const now = 10_000
+    const verdict = (status: 'failed' | 'waiting' | 'done' | 'working', unread = false) =>
+      ({
+        listed: true,
+        status,
+        unread,
+        clearable: false,
+        sortAt: now,
+        title: status
+      }) as const
+    const activities = projectWorktreeActivities(
+      {
+        hostId: 'orcam-local-host',
+        totalWorktrees: 1,
+        activeCount: 1,
+        agents: [
+          entry(
+            'main',
+            agent({
+              paneKey: 'red',
+              state: 'working',
+              agentType: 'codex',
+              activity: verdict('failed')
+            })
+          ),
+          entry('main', agent({ paneKey: 'yellow', state: 'waiting', agentType: 'claude' })),
+          entry(
+            'main',
+            agent({
+              paneKey: 'green',
+              state: 'done',
+              agentType: 'antigravity',
+              activity: verdict('done', true)
+            })
+          ),
+          entry(
+            'main',
+            agent({
+              paneKey: 'none',
+              state: 'working',
+              agentType: 'opencode',
+              activity: verdict('working', true)
+            })
+          )
+        ]
+      },
+      now
+    )
+    const signals = Object.fromEntries(
+      activities.get('main')!.agents.map((agent) => [agent.key.split(':')[0], agent.signal])
+    )
+    expect(signals).toEqual({
+      red: 'red',
+      yellow: 'yellow',
+      green: 'green',
+      none: 'none'
+    })
+  })
 })

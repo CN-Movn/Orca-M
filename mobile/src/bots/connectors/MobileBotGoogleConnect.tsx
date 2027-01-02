@@ -14,7 +14,7 @@ import { googleBotConnectState } from '../../../../src/shared/google/google-bot-
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { ListRow } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { useMediaPicker } from '../../platform/media-picking/media-picker'
@@ -185,24 +185,32 @@ export function MobileBotGoogleConnect(props: {
     }
   })
 
-  if (host === 'connected' && warning) {
-    return (
-      <ConfirmContent
-        title={t('bots.google.turnOn.title', 'Turn on Google for {{name}}?', { name: bot.name })}
-        message={warning}
-        confirmLabel={t('bots.google.turnOn.confirm', 'Turn on')}
-        destructive
-        onCancel={props.onClose}
-        onConfirm={turnOn}
-      />
-    )
-  }
   const cancelHeader = (
     <SheetHeader
       title={t('bots.google.connect', 'Connect Google')}
       leading={{ label: t('bots.google.cancel', 'Cancel'), onPress: props.onClose }}
     />
   )
+  if (host === 'connected' && warning) {
+    return (
+      <>
+        {cancelHeader}
+        {props.banner}
+        <MobileStateView loading title={t('bots.google.checking', 'Checking Google…')} />
+        <ConfirmModal
+          visible
+          title={t('bots.google.turnOn.title', 'Turn on Google for {{name}}?', {
+            name: bot.name
+          })}
+          message={warning}
+          confirmLabel={t('bots.google.turnOn.confirm', 'Turn on')}
+          destructive
+          onCancel={props.onClose}
+          onConfirm={turnOn}
+        />
+      </>
+    )
+  }
   if (host !== 'no-app') {
     return (
       <>

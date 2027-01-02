@@ -11,7 +11,7 @@ import { LoadingSpinner } from '../../components/feedback/LoadingSpinner'
 import { ListRow } from '../../components/list/ListGroup'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
@@ -131,34 +131,29 @@ export function MobileSharedLinks(props: {
   }, [client])
   useEffect(load, [load])
 
-  if (stopping) {
-    return (
-      <ConfirmContent
-        title={t('bots.share.stopTitle', 'Stop sharing {{name}}?', { name: stopping.name })}
-        message={t('bots.share.stopDescription', 'The link stops working.')}
-        confirmLabel={t('bots.share.stopSharing', 'Stop sharing')}
-        destructive
-        onCancel={() => setStopping(null)}
-        onConfirm={() => {
-          const { share, name } = stopping
-          setStopping(null)
-          if (!client) {
-            return
-          }
-          const bot = props.bots.find((entry) => botPackageName(entry.id) === share.name)
-          setBusy(true)
-          stopPhoneBotShare(client, share.id, bot?.id)
-            .then(
-              () => {
-                props.showToast(t('bots.share.stopped', 'Stopped sharing {{name}}', { name }))
-                load()
-              },
-              (cause: unknown) => props.showToast(botShareErrorMessage(cause), 2400)
-            )
-            .finally(() => setBusy(false))
-        }}
-      />
-    )
+  const stopLink = () => {
+    if (!stopping || busy) {
+      return
+    }
+    const { share, name } = stopping
+    if (!client) {
+      setStopping(null)
+      return
+    }
+    const bot = props.bots.find((entry) => botPackageName(entry.id) === share.name)
+    setBusy(true)
+    stopPhoneBotShare(client, share.id, bot?.id)
+      .then(
+        () => {
+          props.showToast(t('bots.share.stopped', 'Stopped sharing {{name}}', { name }))
+          load()
+        },
+        (cause: unknown) => props.showToast(botShareErrorMessage(cause), 2400)
+      )
+      .finally(() => {
+        setBusy(false)
+        setStopping(null)
+      })
   }
 
   const body = error ? (
@@ -210,6 +205,21 @@ export function MobileSharedLinks(props: {
           {t('settings.sharedLinks.description', 'Links you’ve published.')}
         </SettingsNote>
       ) : null}
+      <ConfirmModal
+        visible={stopping !== null}
+        dismissible={!busy}
+        title={t('bots.share.stopTitle', 'Stop sharing {{name}}?', { name: stopping?.name ?? '' })}
+        message={t('bots.share.stopDescription', 'The link stops working.')}
+        confirmLabel={t('bots.share.stopSharing', 'Stop sharing')}
+        destructive
+        confirmInSheet={{ ready: !busy, busy }}
+        onCancel={() => {
+          if (!busy) {
+            setStopping(null)
+          }
+        }}
+        onConfirm={stopLink}
+      />
     </>
   )
 }

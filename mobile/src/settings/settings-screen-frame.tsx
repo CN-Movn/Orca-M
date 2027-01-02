@@ -145,7 +145,7 @@ export function SettingsEmptyRow({ children }: { children: ReactNode }) {
 export const settingsScreenStylesSheet = themedStyleSheet((colors) => ({
   container: { flex: 1, backgroundColor: colors.groupedPage },
   bar: { backgroundColor: colors.groupedPage },
-  scrollContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  scrollContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
   fill: { flexGrow: 1 },
   untitledGap: { marginTop: spacing.lg },
   note: {

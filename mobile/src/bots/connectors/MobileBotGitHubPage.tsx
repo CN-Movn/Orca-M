@@ -24,7 +24,7 @@ import { ListRow } from '../../components/list/ListGroup'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { openConnectorLink, GITHUB_LINK_HOSTS } from './connector-link'
@@ -52,6 +52,8 @@ function RemoveGitHubConfirm(
     Parameters<typeof MobileBotGitHubPage>[0],
     'bot' | 'installation' | 'save' | 'setConnection' | 'onBack'
   > & {
+    visible: boolean
+    busy: boolean
     state: ConnectorGitHubState | null
     place: string
     onClose: () => void
@@ -69,7 +71,9 @@ function RemoveGitHubConfirm(
   const partial =
     installation && state?.installations.some((entry) => !removed.includes(entry.installationId))
   return (
-    <ConfirmContent
+    <ConfirmModal
+      visible={props.visible}
+      dismissible={!props.busy}
       title={t('bots.slack.connection.removeFromTitle', 'Remove {{name}} from {{place}}?', {
         name: bot.name,
         place
@@ -93,9 +97,12 @@ function RemoveGitHubConfirm(
       }
       confirmLabel={t('bots.github.connection.removeConfirm', 'Remove')}
       destructive
+      confirmInSheet={{ ready: !props.busy, busy: props.busy }}
       onCancel={props.onClose}
       onConfirm={() => {
-        props.onClose()
+        if (props.busy) {
+          return
+        }
         props.setBusy(true)
         void (
           teammate
@@ -118,6 +125,7 @@ function RemoveGitHubConfirm(
         ).then((saved) => {
           props.setBusy(false)
           if (saved) {
+            props.onClose()
             props.onBack()
           }
         })
@@ -199,9 +207,6 @@ export function MobileBotGitHubPage(props: {
     }
   }
 
-  if (people.overlay) {
-    return people.overlay
-  }
   if (picking) {
     return (
       <ConnectorDefaultBotPage
@@ -228,18 +233,6 @@ export function MobileBotGitHubPage(props: {
       />
     )
   }
-  if (confirmRemove) {
-    return (
-      <RemoveGitHubConfirm
-        {...props}
-        state={state}
-        place={place}
-        onClose={() => setConfirmRemove(false)}
-        setBusy={setBusy}
-      />
-    )
-  }
-
   const ready = account !== null && (state?.installations.length ?? 0) > 0
   const unlink = (userId: string) => {
     const client = props.client
@@ -380,6 +373,16 @@ export function MobileBotGitHubPage(props: {
         </SettingsNote>
       ) : null}
       {people.section}
+      {people.confirmModal}
+      <RemoveGitHubConfirm
+        {...props}
+        visible={confirmRemove}
+        busy={busy}
+        state={state}
+        place={place}
+        onClose={() => setConfirmRemove(false)}
+        setBusy={setBusy}
+      />
       {bot.github && (!teammate || (installation && setConnection)) ? (
         <SettingsSection>
           <ListRow

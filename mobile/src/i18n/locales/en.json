@@ -85,7 +85,8 @@
       "deleteLocalFailed": "Project was removed, but the phone folder could not be deleted",
       "storagePermissionTitle": "Storage permission needed",
       "storagePermissionMessage": "Allow all files access in Android settings to delete this folder, then try again.",
-      "openSettings": "Open settings"
+      "openSettings": "Open settings",
+      "mainRemoved": "Main branch removed"
     },
     "more": {
       "engineError": "Startup failed",

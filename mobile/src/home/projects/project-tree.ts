@@ -1,8 +1,12 @@
+import type { MobileRenderableRepoIcon } from '../../host-screen/host-screen-reply-schema'
+
 export type ProjectTreeRepo = {
   id: string
   displayName: string
   path?: string
   botPrivate?: boolean
+  repoIcon?: MobileRenderableRepoIcon | null
+  badgeColor?: string
 }
 
 export type ProjectTreeWorktree = {
@@ -16,6 +20,7 @@ export type ProjectTreeWorktree = {
   isMainWorktree?: boolean
   botHome?: boolean
   botOwner?: boolean
+  updatedAt?: number
 }
 
 export type ProjectTreeRow =
@@ -26,6 +31,7 @@ export type ProjectTreeRow =
       depth: 0
       childCount: number
       collapsed: boolean
+      primaryHidden: boolean
     }
   | {
       type: 'worktree'
@@ -174,7 +180,8 @@ export function buildProjectTree(
       repo,
       depth: 0,
       childCount: repoWorktrees.length,
-      collapsed: repoCollapsed
+      collapsed: repoCollapsed,
+      primaryHidden: primaryId !== null && hiddenIds.has(primaryId)
     })
     if (repoCollapsed) {
       continue

@@ -400,7 +400,7 @@ function PreviewTabBar({
 
 const stylesSheet = themedStyleSheet((colors) => ({
   shrink: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
-  content: { gap: spacing.md, paddingBottom: spacing.lg },
+  content: { gap: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.lg },
   // Lines up with the grips below it.
   lock: { width: 18, alignItems: 'center' },
   leadingWrap: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },

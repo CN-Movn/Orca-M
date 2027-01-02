@@ -149,7 +149,7 @@ export function MobileHomeFeedTab(
           {...tabTitle.scrollProps}
           {...orderHold.scrollProps}
           contentContainerStyle={[
-            { paddingBottom: props.bottomInset + props.barHeight },
+            { paddingTop: spacing.md, paddingBottom: props.bottomInset + props.barHeight },
             isWideLayout && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }
           ]}
           refreshControl={

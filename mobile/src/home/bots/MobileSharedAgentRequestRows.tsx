@@ -16,7 +16,7 @@ import {
 } from '../../../../src/shared/bots/shared-with-me/shared-bot-owner-name'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { ListGroup, ListRow } from '../../components/list/ListGroup'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmSheetBody } from '../../components/sheets/ConfirmModal'
 import { mobileBotAvatarSource } from '../../bots/host-bot-row-facts'
 import { MobileBotAvatar } from '../../bots/avatars/MobileBotAvatar'
 import {
@@ -95,7 +95,7 @@ function InviteSheetContent({
   const owner = ownerShortName(request.ownerName)
   const services = agentCardServices(request.agentCard)
   return (
-    <ConfirmContent
+    <ConfirmSheetBody
       media={<MobileBotAvatar avatar={requestAvatar(request)} size={56} />}
       title={request.botName}
       message={t('bots.share.invite.sharedWithYou', '{{owner}} shared it with you', {

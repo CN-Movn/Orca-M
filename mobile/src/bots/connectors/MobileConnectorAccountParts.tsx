@@ -7,13 +7,13 @@ import type { BotMember } from '../../../../src/shared/bot-types'
 import type { ConnectorAccessRequest } from '../../../../src/shared/connector-bot-access-contract'
 import { ListRow } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { SettingsSection } from '../../settings/settings-screen-frame'
 import { mobileBotAccessCopy } from '../access/mobile-bot-access-copy'
 import type { PhoneBot } from '../core/host-bots-operations'
-import type { MobileBotAccessDecisionContent } from '../access/MobileBotAccessDecision'
+import type { MobileBotAccessDecisionModal } from '../access/MobileBotAccessDecision'
 import {
   MobileWhoCanAskOwnerRow,
   MobileWhoCanAskPersonRow,
@@ -26,18 +26,18 @@ import type { BotAccessRequests } from '../access/use-bot-access-requests'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 /**
- * One workspace's Who can ask: its requests, then You and its people, each removable. `overlay` replaces
- * the page while a removal or a grant is confirmed; `dismiss` closes it, saying whether one was open.
+ * One workspace's Who can ask: its requests, then You and its people, each removable. `confirmModal`
+ * renders the bottom confirm sheets over the page; `dismiss` closes them, saying whether one was open.
  */
 export function useConnectorPeople(props: {
   bot: PhoneBot
-  accessBot: Parameters<typeof MobileBotAccessDecisionContent>[0]['bot']
+  accessBot: Parameters<typeof MobileBotAccessDecisionModal>[0]['bot']
   people: readonly BotMember[]
   requests: readonly ConnectorAccessRequest[]
   access: BotAccessRequests | null
   online: boolean
   removeMember: (member: BotMember) => void
-}): { overlay: ReactNode; section: ReactNode; dismiss: () => boolean } {
+}): { confirmModal: ReactNode; section: ReactNode; dismiss: () => boolean } {
   const t = useMobileTranslation()
   const { bot, access } = props
   const [removing, setRemoving] = useState<BotMember | null>(null)
@@ -48,34 +48,38 @@ export function useConnectorPeople(props: {
     setGranting(null)
     return open
   }
-  const overlay =
-    granting && access ? (
-      <MobileWhoCanAskReview
-        request={granting}
-        bot={props.accessBot}
-        busy={access.deciding || !props.online}
-        onDecide={(decision) => void access.decide(granting, decision)}
-        onClose={() => setGranting(null)}
-      />
-    ) : removing ? (
-      <ConfirmContent
+  const confirmModal = (
+    <>
+      {granting && access ? (
+        <MobileWhoCanAskReview
+          request={granting}
+          bot={props.accessBot}
+          busy={access.deciding || !props.online}
+          onDecide={(decision) => access.decide(granting, decision)}
+          onClose={() => setGranting(null)}
+        />
+      ) : null}
+      <ConfirmModal
+        visible={removing !== null}
         title={t('bots.settings.removeConfirmTitle', 'Remove {{name}}?', {
-          name: whoCanAskName(removing)
+          name: removing ? whoCanAskName(removing) : ''
         })}
         message={t(
           'bots.settings.removeConfirmMessage',
           '{{name}} can no longer ask {{botName}}.',
-          { name: whoCanAskName(removing), botName: bot.name }
+          { name: removing ? whoCanAskName(removing) : '', botName: bot.name }
         )}
         confirmLabel={t('bots.settings.remove', 'Remove')}
         destructive
         onCancel={() => setRemoving(null)}
         onConfirm={() => {
-          setRemoving(null)
-          props.removeMember(removing)
+          if (removing) {
+            props.removeMember(removing)
+          }
         }}
       />
-    ) : null
+    </>
+  )
   const deciding = access?.deciding === true || !props.online
   const section = (
     <>
@@ -108,7 +112,7 @@ export function useConnectorPeople(props: {
       </SettingsSection>
     </>
   )
-  return { overlay, section, dismiss }
+  return { confirmModal, section, dismiss }
 }
 
 // Following the host for a change made elsewhere (an install, an approval): often at first, then less,

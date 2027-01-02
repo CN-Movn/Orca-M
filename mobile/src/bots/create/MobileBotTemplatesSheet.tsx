@@ -98,6 +98,7 @@ export function MobileBotTemplatesSheet(props: {
     <View style={styles.page}>
       <SheetHeader title={t('bots.templates.title', 'Bot templates')} onClose={props.onClose} />
       <MobileSearchField
+        style={styles.search}
         value={query}
         onChangeText={setQuery}
         placeholder={t('bots.templates.search', 'Search templates')}
@@ -114,6 +115,7 @@ export function MobileBotTemplatesSheet(props: {
       </ScrollView>
       <ScrollView
         style={styles.page}
+        contentContainerStyle={styles.groups}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -197,7 +199,9 @@ export function MobileBotTemplatesSheet(props: {
 
 const stylesSheet = themedStyleSheet(() => ({
   page: { flex: 1 },
-  pills: { flexGrow: 0, marginTop: spacing.xs },
+  search: { marginTop: spacing.md },
+  pills: { flexGrow: 0, marginTop: spacing.sm },
   pillRow: { gap: spacing.sm },
+  groups: { paddingTop: spacing.lg },
   blank: { marginTop: spacing.lg }
 }))

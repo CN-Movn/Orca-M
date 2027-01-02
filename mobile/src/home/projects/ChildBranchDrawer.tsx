@@ -1,11 +1,10 @@
-import { ActivityIndicator, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { TextField } from '../../components/composer-input/TextField'
 import { ListGroup } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { SheetPrimaryButton } from '../../components/sheets/SheetPrimaryButton'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { suggestChildBranchName } from './child-branch-create'
 import type { ProjectTreeRepo, ProjectTreeWorktree } from './project-tree'
@@ -26,7 +25,6 @@ export function ChildBranchDrawer(props: {
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(projectsStylesSheet)
-  const colors = useMobileColors()
   const { draft } = props
   return (
     <BottomDrawer
@@ -78,9 +76,6 @@ export function ChildBranchDrawer(props: {
               disabled={props.creating}
               onPress={props.onSubmit}
             />
-            {props.creating ? (
-              <ActivityIndicator size="small" color={colors.textSecondary} />
-            ) : null}
           </View>
         </>
       ) : null}

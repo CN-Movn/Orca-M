@@ -18,7 +18,7 @@ import { radii, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { accessRequestGrant, accessRequestLine } from './bot-access-request-copy'
-import { MobileBotAccessDecisionContent } from './MobileBotAccessDecision'
+import { MobileBotAccessDecisionModal } from './MobileBotAccessDecision'
 import { SettingsSection } from '../../settings/settings-screen-frame'
 import { mobileBotAccessCopy } from './mobile-bot-access-copy'
 
@@ -268,32 +268,43 @@ export function MobileWhoCanAskRequestRow(props: {
  *  red row, so declining needs no swipe or long press. */
 export function MobileWhoCanAskReview(props: {
   request: ConnectorAccessRequest
-  bot: Parameters<typeof MobileBotAccessDecisionContent>[0]['bot']
+  bot: Parameters<typeof MobileBotAccessDecisionModal>[0]['bot']
   busy: boolean
-  onDecide: (decision: 'granted' | 'declined') => void
+  onDecide: (decision: 'granted' | 'declined') => void | Promise<unknown>
   onClose: () => void
 }) {
   const t = useMobileTranslation()
+  const [deciding, setDeciding] = useState(false)
+  const busy = props.busy || deciding
+  const decide = (decision: 'granted' | 'declined') => {
+    if (busy) {
+      return
+    }
+    setDeciding(true)
+    void Promise.resolve(props.onDecide(decision)).finally(() => {
+      setDeciding(false)
+      props.onClose()
+    })
+  }
   return (
-    <>
-      <MobileBotAccessDecisionContent
-        grant={accessRequestGrant(props.request)}
-        bot={props.bot}
-        onGrant={() => props.onDecide('granted')}
-        onClose={props.onClose}
-      />
-      <SettingsSection>
-        <ListRow
-          title={mobileBotAccessCopy(t, 'decline')}
-          destructive
-          disabled={props.busy}
-          onPress={() => {
-            props.onDecide('declined')
-            props.onClose()
-          }}
-        />
-      </SettingsSection>
-    </>
+    <MobileBotAccessDecisionModal
+      visible
+      grant={accessRequestGrant(props.request)}
+      bot={props.bot}
+      busy={busy}
+      onGrant={() => decide('granted')}
+      onClose={props.onClose}
+      footerDetails={
+        <SettingsSection>
+          <ListRow
+            title={mobileBotAccessCopy(t, 'decline')}
+            destructive
+            disabled={busy}
+            onPress={() => decide('declined')}
+          />
+        </SettingsSection>
+      }
+    />
   )
 }
 

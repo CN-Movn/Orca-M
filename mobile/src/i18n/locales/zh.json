@@ -85,7 +85,8 @@
       "deleteLocalFailed": "项目已移除，但无法删除手机上的文件夹",
       "storagePermissionTitle": "需要存储权限",
       "storagePermissionMessage": "请在 Android 设置中允许访问所有文件以删除此文件夹，然后重试。",
-      "openSettings": "打开设置"
+      "openSettings": "打开设置",
+      "mainRemoved": "主分支已移除"
     },
     "more": {
       "engineError": "启动失败",

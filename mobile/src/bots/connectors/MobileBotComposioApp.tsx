@@ -4,7 +4,7 @@ import { ExternalLink } from 'lucide-react-native'
 import { errorMessage } from '../../../../src/shared/errors/error-message'
 import { ListRow } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { openConnectorLink } from './connector-link'
@@ -30,7 +30,11 @@ export function MobileBotComposioApp(
   const t = useMobileTranslation()
   const { connection } = props
   const [confirm, setConfirm] = useState(false)
+  const [disconnecting, setDisconnecting] = useState(false)
   useBackClaim(() => {
+    if (disconnecting) {
+      return true
+    }
     if (!confirm) {
       props.onBack()
     }
@@ -38,37 +42,27 @@ export function MobileBotComposioApp(
     return true
   })
   const accountId = connection.id
-  if (confirm && accountId) {
-    return (
-      <ConfirmContent
-        title={t('bots.composio.disconnectTitle', 'Disconnect {{app}}?', { app: connection.name })}
-        message={t(
-          'bots.composio.disconnectNote',
-          '{{bot}} can no longer use {{app}}. You can connect it again any time.',
-          { bot: props.botName, app: connection.name }
-        )}
-        confirmLabel={t('bots.composio.disconnect', 'Disconnect')}
-        destructive
-        onCancel={() => setConfirm(false)}
-        onConfirm={() => {
+  const disconnect = () => {
+    const client = props.client
+    if (!client || !accountId || disconnecting) {
+      return
+    }
+    setDisconnecting(true)
+    void composioDisconnect
+      .request(client, { botId: props.botId, accountId }, { failWhenDisconnected: true })
+      .then((reply) => composioDisconnect.interpret(reply))
+      .then(
+        () => {
+          rereadMobileComposio(props.hostKey, props.botId)
           setConfirm(false)
-          const client = props.client
-          if (!client) {
-            return
-          }
-          void composioDisconnect
-            .request(client, { botId: props.botId, accountId }, { failWhenDisconnected: true })
-            .then((reply) => composioDisconnect.interpret(reply))
-            .then(
-              () => {
-                rereadMobileComposio(props.hostKey, props.botId)
-                props.onBack()
-              },
-              (caught: unknown) => props.showToast(errorMessage(caught), 2400)
-            )
-        }}
-      />
-    )
+          props.onBack()
+        },
+        (caught: unknown) => {
+          setDisconnecting(false)
+          props.showToast(errorMessage(caught), 2400)
+        }
+      )
+      .finally(() => setDisconnecting(false))
   }
   return (
     <>
@@ -144,6 +138,25 @@ export function MobileBotComposioApp(
           />
         </SettingsSection>
       ) : null}
+      <ConfirmModal
+        visible={confirm && Boolean(accountId)}
+        dismissible={!disconnecting}
+        title={t('bots.composio.disconnectTitle', 'Disconnect {{app}}?', { app: connection.name })}
+        message={t(
+          'bots.composio.disconnectNote',
+          '{{bot}} can no longer use {{app}}. You can connect it again any time.',
+          { bot: props.botName, app: connection.name }
+        )}
+        confirmLabel={t('bots.composio.disconnect', 'Disconnect')}
+        destructive
+        confirmInSheet={{ ready: !disconnecting, busy: disconnecting }}
+        onCancel={() => {
+          if (!disconnecting) {
+            setConfirm(false)
+          }
+        }}
+        onConfirm={disconnect}
+      />
     </>
   )
 }

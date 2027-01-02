@@ -26,7 +26,7 @@ export const FIELD_MIN_HEIGHT = 44
 export const COMPOSER_PILL_INSET = spacing.sm
 const COMPOSER_EDGE = 1
 /** A field is a row of a grouped list: ListRow's height, its text on the row's 16 pt inset. */
-export const FIELD_ROW_HEIGHT = 48
+export const FIELD_ROW_HEIGHT = 52
 const FIELD_ROW_INSET = spacing.lg
 // The message text pads itself 6 across and 2 down; its first line sits where a one-line row's does.
 const FIELD_ROWS_PADDING = {
@@ -256,5 +256,5 @@ export const groupFieldStylesSheet = themedStyleSheet(() => ({
   line: { ...unframed, minHeight: FIELD_ROW_HEIGHT, paddingHorizontal: FIELD_ROW_INSET },
   lines: { ...unframed, ...FIELD_ROWS_PADDING },
   // A form's first group under its SheetHeader.
-  underHeader: { marginTop: spacing.sm }
+  underHeader: { marginTop: spacing.md }
 }))

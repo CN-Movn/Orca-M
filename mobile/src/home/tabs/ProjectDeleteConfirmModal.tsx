@@ -146,7 +146,7 @@ export function ProjectDeleteConfirmModal(props: {
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  details: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
+  details: { paddingTop: spacing.sm, gap: spacing.sm },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   checkbox: {
     width: 20,

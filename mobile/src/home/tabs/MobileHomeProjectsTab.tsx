@@ -39,7 +39,6 @@ import {
   buildProjectTree,
   isBotPrivateWorkspace,
   toggleCollapsedKey,
-  visibleProjectWorktrees,
   type ProjectTreeRepo,
   type ProjectTreeRow,
   type ProjectTreeWorktree
@@ -131,31 +130,37 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
         .map((repo) => ({
           id: repo.id,
           displayName: repo.displayName,
-          ...(repo.path ? { path: repo.path } : {})
+          ...(repo.path ? { path: repo.path } : {}),
+          ...(repo.repoIcon ? { repoIcon: repo.repoIcon } : {}),
+          ...(repo.badgeColor ? { badgeColor: repo.badgeColor } : {})
         })),
     [repoQuery.data]
   )
   const worktrees = useMemo<ProjectTreeWorktree[]>(
     () =>
       worktreeRows
-        .map((row) => ({
-          worktreeId: row.worktreeId,
-          displayName: row.displayName || row.branch || row.path,
-          branch: row.branch,
-          parentWorktreeId: row.parentWorktreeId ?? null,
-          repoId: row.repoId,
-          path: row.path,
-          ...(row.workspaceKind ? { workspaceKind: row.workspaceKind } : {}),
-          isMainWorktree: row.isMainWorktree === true,
-          botHome: row.botHome === true || botHomeIds.has(row.worktreeId),
-          botOwner: row.botOwner != null
-        }))
+        .map((row) => {
+          const updatedAt = Math.max(
+            row.lastActivityAt ?? 0,
+            row.lastOutputAt ?? 0,
+            row.createdAt ?? 0
+          )
+          return {
+            worktreeId: row.worktreeId,
+            displayName: row.displayName || row.branch || row.path,
+            branch: row.branch,
+            parentWorktreeId: row.parentWorktreeId ?? null,
+            repoId: row.repoId,
+            path: row.path,
+            ...(row.workspaceKind ? { workspaceKind: row.workspaceKind } : {}),
+            isMainWorktree: row.isMainWorktree === true,
+            botHome: row.botHome === true || botHomeIds.has(row.worktreeId),
+            botOwner: row.botOwner != null,
+            ...(updatedAt > 0 ? { updatedAt } : {})
+          }
+        })
         .filter((row) => !isBotPrivateWorkspace(row)),
     [botHomeIds, worktreeRows]
-  )
-  const visibleWorktrees = useMemo(
-    () => visibleProjectWorktrees(worktrees, hiddenPrimary.repoIds),
-    [hiddenPrimary.repoIds, worktrees]
   )
   const shownTree = useMemo(
     () =>
@@ -375,8 +380,8 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
       >
         <ProjectTreeRows
           shownTree={shownTree}
-          worktrees={visibleWorktrees}
           activities={activities}
+          now={data.agentList.now}
           onToggle={toggle}
           onOpenWorktree={(target: WorktreeTarget) => openWorktree(target, 'session')}
           onOpenWorktreeMenu={setMenuWorktree}

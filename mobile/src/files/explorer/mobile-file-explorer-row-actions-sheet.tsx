@@ -14,7 +14,7 @@ import {
   ActionSheetContent,
   type ActionSheetAction
 } from '../../components/sheets/ActionSheetModal'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmSheetBody } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { triggerError, triggerSelection } from '../../platform/haptics/haptics'
@@ -229,7 +229,7 @@ export function useMobileFileExplorerRowActions(writes: ExplorerWrites) {
   } else if (view?.kind === 'delete') {
     const { node } = view
     content = (
-      <ConfirmContent
+      <ConfirmSheetBody
         title={t('files.fileExplorerRowActions.deleteTitle', 'Delete {{name}}?', {
           name: node.name
         })}

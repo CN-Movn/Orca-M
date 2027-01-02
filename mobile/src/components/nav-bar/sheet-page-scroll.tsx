@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { ScrollView, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
+import { spacing } from '../../theme/mobile-theme'
 
 /** One scroll view whose pages swap in place: each new page header starts it at the top. Drawers reset it. */
 export const SheetPageScrollContext = createContext<RefObject<ScrollViewInstance | null> | null>(
@@ -75,6 +76,7 @@ export function SheetPageScroll({
         ref={scroll}
         style={style}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
         // A search page's first tap on a result selects it, not just closes the keyboard.
         keyboardShouldPersistTaps="handled"
       >
@@ -88,3 +90,5 @@ export function SheetPageScroll({
     </>
   )
 }
+
+const styles = { content: { paddingBottom: spacing.xl } }

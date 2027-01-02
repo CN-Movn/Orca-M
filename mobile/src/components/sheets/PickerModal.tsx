@@ -188,7 +188,8 @@ function PickerModalContent<T extends string = string>({
 
 const stylesSheet = themedStyleSheet((colors) => ({
   content: {
-    gap: spacing.sm
+    gap: spacing.md,
+    paddingTop: spacing.md
   },
   status: { paddingVertical: spacing.lg },
   errorBlock: { alignItems: 'flex-start', paddingHorizontal: spacing.lg },

@@ -12,7 +12,7 @@ import { botToolSignInFace } from '../../../../src/shared/bots/tools/bot-tool-si
 import { LIST_ROW_PADDING, ListGroup, ListRow } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { SettingsNote, SettingsSection } from '../../settings/settings-screen-frame'
@@ -106,40 +106,6 @@ export function MobileBotToolPage(props: {
           disabled={!props.online}
           banner={props.banner}
           onClose={closeSignIn}
-        />
-      )
-    }
-    if (removing) {
-      return (
-        <ConfirmContent
-          title={t('bots.tools.removeTitle', 'Remove {{app}}?', { app: name })}
-          message={t(
-            'bots.tools.removeNote',
-            '{{bot}} can no longer use {{app}}. You can add it again any time.',
-            { bot: bot.name, app: name }
-          )}
-          confirmLabel={t('bots.tools.remove', 'Remove')}
-          destructive
-          onCancel={() => setRemoving(false)}
-          onConfirm={() => {
-            setRemoving(false)
-            if (!client) {
-              return
-            }
-            setBusy(true)
-            setError(null)
-            void botToolRemove
-              .request(client, { botId: bot.id, name: tool.name }, { failWhenDisconnected: true })
-              .then((response) => {
-                botToolRemove.interpret(response)
-                props.onChanged(false)
-                props.onBack()
-              })
-              .catch((caught: unknown) => {
-                setBusy(false)
-                setError(toolChangeErrorText(caught))
-              })
-          }}
         />
       )
     }
@@ -295,18 +261,59 @@ export function MobileBotToolPage(props: {
       </>
     )
   }
+  const remove = () => {
+    if (!client || busy || !removing) {
+      return
+    }
+    setBusy(true)
+    setError(null)
+    void botToolRemove
+      .request(client, { botId: bot.id, name: tool.name }, { failWhenDisconnected: true })
+      .then((response) => {
+        botToolRemove.interpret(response)
+        props.onChanged(false)
+        setRemoving(false)
+        props.onBack()
+      })
+      .catch((caught: unknown) => {
+        setError(toolChangeErrorText(caught))
+        setRemoving(false)
+      })
+      .finally(() => setBusy(false))
+  }
   return (
-    <PushLevels
-      level={signingIn ? 'sign-in' : readingProblem ? 'problem' : 'tool'}
-      depth={signingIn || readingProblem ? 1 : 0}
-    >
-      {levelNode()}
-    </PushLevels>
+    <>
+      <PushLevels
+        level={signingIn ? 'sign-in' : readingProblem ? 'problem' : 'tool'}
+        depth={signingIn || readingProblem ? 1 : 0}
+      >
+        {levelNode()}
+      </PushLevels>
+      <ConfirmModal
+        visible={removing}
+        dismissible={!busy}
+        title={t('bots.tools.removeTitle', 'Remove {{app}}?', { app: name })}
+        message={t(
+          'bots.tools.removeNote',
+          '{{bot}} can no longer use {{app}}. You can add it again any time.',
+          { bot: bot.name, app: name }
+        )}
+        confirmLabel={t('bots.tools.remove', 'Remove')}
+        destructive
+        confirmInSheet={{ ready: !busy, busy }}
+        onCancel={() => {
+          if (!busy) {
+            setRemoving(false)
+          }
+        }}
+        onConfirm={remove}
+      />
+    </>
   )
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  detail: { marginTop: spacing.sm },
+  detail: { marginTop: 0 },
   detailText: {
     fontFamily: typography.monoFamily,
     fontSize: 13,

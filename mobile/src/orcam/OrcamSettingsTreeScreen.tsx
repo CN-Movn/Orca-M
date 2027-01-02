@@ -135,7 +135,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     shadowOpacity: 0,
     elevation: 0
   },
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.lg },
+  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
   groupBlock: { gap: spacing.xs },
   groupTitle: {
     ...type.sectionHeader,

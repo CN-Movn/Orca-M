@@ -10,7 +10,7 @@ export const sectionHeaderStylesSheet = themedStyleSheet((colors) => ({
     // LIST_ROW_PADDING: headers line up with the row text.
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
-    paddingBottom: spacing.xsm
+    paddingBottom: spacing.sm
   },
   headerWrap: {
     flexWrap: 'wrap',
@@ -40,7 +40,7 @@ export const sectionHeaderStylesSheet = themedStyleSheet((colors) => ({
     marginRight: 'auto'
   },
   pairInline: { alignItems: 'center' },
-  first: { paddingTop: spacing.xs },
+  first: { paddingTop: 0 },
   pressed: { opacity: 0.6 },
   title: { ...type.sectionHeader, color: colors.textSecondary, flexShrink: 1 },
   lg: { ...type.sectionHeaderProminent, color: colors.textPrimary, flexShrink: 1 },

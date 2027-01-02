@@ -16,7 +16,7 @@ import { ListRow } from '../../components/list/ListGroup'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { SettingsNote, SettingsSection } from '../../settings/settings-screen-frame'
@@ -84,9 +84,6 @@ export function MobileBotLinearPage(props: {
   })
   const place = workspace.workspaceName
 
-  if (people.overlay) {
-    return people.overlay
-  }
   if (pickingDefault && linked) {
     return (
       <ConnectorDefaultBotPage
@@ -124,50 +121,31 @@ export function MobileBotLinearPage(props: {
       />
     )
   }
-  if (confirmRemove) {
-    return (
-      <ConfirmContent
-        title={t('bots.slack.connection.removeFromTitle', 'Remove {{name}} from {{place}}?', {
-          name: bot.name,
-          place
-        })}
-        message={t(
-          'bots.linear.connection.removeNote',
-          'People in {{workspace}} can no longer hand it issues, and its Linear people are cleared. Orca stays installed there.',
-          { workspace: linearWorkspaceLabel(workspace.workspaceName, workspace.urlKey) }
-        )}
-        confirmLabel={t('bots.linear.connection.removeConfirm', 'Remove')}
-        destructive
-        onCancel={() => setConfirmRemove(false)}
-        onConfirm={() => {
-          setConfirmRemove(false)
-          setBusy(true)
-          void (
-            bot.shareViewer
-              ? (setConnection?.({ source: 'linear', id: workspace.workspaceId, on: false }) ??
-                Promise.resolve(false))
-              : saveRemovingMembers(
-                  props.save,
-                  bot.members.filter(
-                    (member) =>
-                      botMemberSource(member) === 'linear' &&
-                      member.workspaceId === workspace.workspaceId
-                  ),
-                  {
-                    linearWorkspaces: botLinearWorkspaces(bot).filter(
-                      (entry) => entry.workspaceId !== workspace.workspaceId
-                    )
-                  }
-                )
-          ).then((saved) => {
-            setBusy(false)
-            if (saved) {
-              props.onBack()
-            }
-          })
-        }}
-      />
-    )
+  const remove = async () => {
+    if (busy) {
+      return
+    }
+    setBusy(true)
+    const saved = await (bot.shareViewer
+      ? (setConnection?.({ source: 'linear', id: workspace.workspaceId, on: false }) ??
+        Promise.resolve(false))
+      : saveRemovingMembers(
+          props.save,
+          bot.members.filter(
+            (member) =>
+              botMemberSource(member) === 'linear' && member.workspaceId === workspace.workspaceId
+          ),
+          {
+            linearWorkspaces: botLinearWorkspaces(bot).filter(
+              (entry) => entry.workspaceId !== workspace.workspaceId
+            )
+          }
+        ))
+    setBusy(false)
+    if (saved) {
+      setConfirmRemove(false)
+      props.onBack()
+    }
   }
 
   /** `reconnect`: a wrong user is fixed by signing in again as the right one, as the desktop's Reconnect. */
@@ -270,6 +248,29 @@ export function MobileBotLinearPage(props: {
         </SettingsSection>
       ) : null}
       {people.section}
+      {people.confirmModal}
+      <ConfirmModal
+        visible={confirmRemove}
+        dismissible={!busy}
+        title={t('bots.slack.connection.removeFromTitle', 'Remove {{name}} from {{place}}?', {
+          name: bot.name,
+          place
+        })}
+        message={t(
+          'bots.linear.connection.removeNote',
+          'People in {{workspace}} can no longer hand it issues, and its Linear people are cleared. Orca stays installed there.',
+          { workspace: linearWorkspaceLabel(workspace.workspaceName, workspace.urlKey) }
+        )}
+        confirmLabel={t('bots.linear.connection.removeConfirm', 'Remove')}
+        destructive
+        confirmInSheet={{ ready: !busy, busy }}
+        onCancel={() => {
+          if (!busy) {
+            setConfirmRemove(false)
+          }
+        }}
+        onConfirm={() => void remove()}
+      />
       {bot.shareViewer && !setConnection ? null : (
         <SettingsSection>
           <ListRow

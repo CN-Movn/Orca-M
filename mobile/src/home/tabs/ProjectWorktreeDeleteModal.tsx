@@ -172,7 +172,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
   path: {
     ...type.meta,
     color: colors.textSecondary,
-    paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     fontFamily: typography.monoFamily
   }

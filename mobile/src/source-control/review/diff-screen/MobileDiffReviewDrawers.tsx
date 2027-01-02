@@ -7,7 +7,7 @@ import { sendSheetMessage } from './mobile-diff-review-send-copy'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import type { ActionSheetAction } from '../../../components/sheets/ActionSheetModal'
 import { ActionSheetContent } from '../../../components/sheets/ActionSheetModal'
-import { ConfirmContent } from '../../../components/sheets/ConfirmModal'
+import { ConfirmSheetBody } from '../../../components/sheets/ConfirmModal'
 import { KeyedBottomDrawer } from '../../../components/bottom-drawer/keyed-bottom-drawer'
 import type { ComposerState, SendSheetState } from '../diff-state/mobile-diff-review-screen-model'
 import { reviewSheetKey, type ReviewSheet } from '../diff-actions/mobile-diff-review-sheets'
@@ -57,7 +57,7 @@ function ReviewSheetContent({ controller, sheet }: Props & { sheet: ReviewSheet 
       return <SendNotesContent controller={controller} load={sheet.load} only={sheet.only} />
     case 'discard':
       return (
-        <ConfirmContent
+        <ConfirmSheetBody
           title={t('components.diffReviewDrawers.discardTitle', 'Discard File')}
           message={t(
             'components.diffReviewDrawers.discardMessage',

@@ -342,7 +342,10 @@ export function MobileHomeBotsTab(props: {
   }
   const narrowed = listedRows.length > 0 && query.trim() !== ''
   const listStyle = [
-    { paddingBottom: searchable ? barHeight + spacing.sm : props.bottomInset },
+    {
+      paddingTop: spacing.md,
+      paddingBottom: searchable ? barHeight + spacing.sm : props.bottomInset
+    },
     isWideLayout && {
       maxWidth: contentMaxWidth,
       width: '100%' as const,

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmSheetBody } from '../../components/sheets/ConfirmModal'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -229,7 +229,7 @@ export function QuickCommandsSheet({
       ) : null}
 
       {view === 'delete' && deleting ? (
-        <ConfirmContent
+        <ConfirmSheetBody
           title={t('common.delete', 'Delete')}
           message={[
             deleting.label || t('session.quickCommandsSheet.untitled', 'Untitled'),

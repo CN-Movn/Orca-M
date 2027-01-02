@@ -6,7 +6,7 @@ import type { BotOwnedShare } from '../../../../src/shared/bots/sharing/bot-shar
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner'
 import { LIST_LEADING_INSET, ListRow } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
@@ -39,7 +39,6 @@ type SettingsContext = {
 type Step =
   | { kind: 'sharing' }
   | { kind: 'share' }
-  | { kind: 'stop' }
   | { kind: 'links' }
   | { kind: 'link'; bot: ListedBot; share: BotOwnedShare }
 
@@ -55,6 +54,7 @@ export function useMobileBotSharingSettings(
   )
   const linkState = usePhoneBotShareLink(settings.client, bot.id)
   const [steps, setSteps] = useState<Step[]>([])
+  const [stopping, setStopping] = useState(false)
   const push = (step: Step) => setSteps((current) => [...current, step])
   const back = () => {
     // Shared links may have stopped or moved this bot's link: Sharing reads it again.
@@ -112,7 +112,7 @@ export function useMobileBotSharingSettings(
             onBack={backTo(t('bots.lookAround.back', 'Back to Settings'))}
             onRetry={linkState.reread}
             onShare={() => push({ kind: 'share' })}
-            onStop={() => push({ kind: 'stop' })}
+            onStop={() => setStopping(true)}
             onManageLinks={() => push({ kind: 'links' })}
           />
         )
@@ -129,22 +129,6 @@ export function useMobileBotSharingSettings(
             banner={banner}
             showToast={settings.showToast}
             onBack={backTo(t('bots.share.backToSharing', 'Back to Sharing'))}
-          />
-        )
-      case 'stop':
-        return (
-          <StopConfirm
-            client={settings.client}
-            botId={bot.id}
-            name={bot.name}
-            shareId={link?.shareId ?? null}
-            showToast={settings.showToast}
-            onDone={(stopped) => {
-              if (stopped) {
-                linkState.setLink(null)
-              }
-              back()
-            }}
           />
         )
       case 'links':
@@ -179,19 +163,35 @@ export function useMobileBotSharingSettings(
         )
     }
   }
-  // Each step slides in over the one it opened from; Stop sharing is a confirm and swaps in place.
-  const levels = steps.filter((entry) => entry.kind !== 'stop')
+  // Each step slides in over the one it opened from; Stop sharing is a bottom confirm over the page.
   return {
     rows: [],
     page: (
-      <PushLevels
-        level={levels
-          .map((entry) => (entry.kind === 'link' ? `link:${entry.share.id}` : entry.kind))
-          .join('/')}
-        depth={levels.length}
-      >
-        {stepPage()}
-      </PushLevels>
+      <>
+        <PushLevels
+          level={steps
+            .map((entry) => (entry.kind === 'link' ? `link:${entry.share.id}` : entry.kind))
+            .join('/')}
+          depth={steps.length}
+        >
+          {stepPage()}
+        </PushLevels>
+        <StopConfirm
+          visible={stopping}
+          client={settings.client}
+          botId={bot.id}
+          name={bot.name}
+          shareId={link?.shareId ?? null}
+          showToast={settings.showToast}
+          onClose={() => setStopping(false)}
+          onDone={(stopped) => {
+            if (stopped) {
+              linkState.setLink(null)
+            }
+            setStopping(false)
+          }}
+        />
+      </>
     )
   }
 }
@@ -353,17 +353,21 @@ function SharingPage(props: {
 }
 
 function StopConfirm(props: {
+  visible: boolean
   client: RpcClient | null
   botId: string
   name: string
   shareId: string | null
   showToast: (message: string, durationMs?: number) => void
+  onClose: () => void
   onDone: (stopped: boolean) => void
 }) {
   const t = useMobileTranslation()
   const [stopping, setStopping] = useState(false)
   return (
-    <ConfirmContent
+    <ConfirmModal
+      visible={props.visible}
+      dismissible={!stopping}
       title={t('bots.share.stopTitle', 'Stop sharing {{name}}?', { name: props.name })}
       message={t('bots.share.stopDescription', 'The link stops working.')}
       confirmLabel={
@@ -372,7 +376,12 @@ function StopConfirm(props: {
           : t('bots.share.stopSharing', 'Stop sharing')
       }
       destructive
-      onCancel={() => props.onDone(false)}
+      confirmInSheet={{ ready: !stopping && Boolean(props.shareId), busy: stopping }}
+      onCancel={() => {
+        if (!stopping) {
+          props.onClose()
+        }
+      }}
       onConfirm={() => {
         if (!props.client || !props.shareId || stopping) {
           return
@@ -383,6 +392,7 @@ function StopConfirm(props: {
             props.showToast(
               t('bots.share.stopped', 'Stopped sharing {{name}}', { name: props.name })
             )
+            setStopping(false)
             props.onDone(true)
           },
           (cause: unknown) => {

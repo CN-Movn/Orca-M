@@ -5,7 +5,7 @@ import { Plus, Webhook } from 'lucide-react-native'
 import { webhookStatusFact } from '../../../../src/shared/bots/connectors/webhook-card-view'
 import { ListRow } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useNow } from '../../hooks/use-now'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -289,43 +289,6 @@ function HookPages(
   const operation = { hookId: hook.hookId }
   const once = () => ({ hookId: hook.hookId, operationId: randomV4Uuid() })
 
-  if (props.step === 'delete') {
-    return (
-      <ConfirmContent
-        {...(hook.deletesAutomation
-          ? {
-              title: t(
-                'bots.webhooks.delete.withAutomation.title',
-                'Delete “{{automation}}” and its webhook?',
-                { automation: hook.automationName }
-              ),
-              message: t(
-                'bots.webhooks.delete.withAutomation.note',
-                "Nothing else starts this automation, so it's deleted with its run history. The webhook's URL stops working, and calls still waiting are cancelled."
-              ),
-              confirmLabel: t('bots.webhooks.delete.withAutomation.confirm', 'Delete both')
-            }
-          : {
-              title: t('bots.webhooks.delete.title', 'Delete the webhook for “{{automation}}”?', {
-                automation: hook.automationName
-              }),
-              message: t(
-                'bots.webhooks.delete.note',
-                'Its URL stops working, and calls still waiting are cancelled. A new webhook gets a new URL.'
-              ),
-              confirmLabel: t('bots.webhooks.delete.confirm', 'Delete webhook')
-            })}
-        destructive
-        onCancel={back}
-        onConfirm={() =>
-          void act(
-            (c) => webhookDelete.request(c, operation, WEBHOOK_WRITE),
-            t('bots.webhooks.delete.done', 'Webhook deleted')
-          ).then((reply) => reply && props.setStep(null))
-        }
-      />
-    )
-  }
   if (props.step === 'rotate') {
     return (
       <MobileBotWebhookRotate
@@ -370,40 +333,87 @@ function HookPages(
       />
     )
   }
+  const deleting = props.step === 'delete'
   return (
-    <MobileBotWebhookDetail
-      client={client}
-      hook={hook}
-      botName={botName}
-      version={props.version}
-      banner={props.banner}
-      hostLine={hostLine}
-      hostNeedsUpdate={hostNeedsUpdate}
-      ready={ready}
-      busy={busy}
-      showToast={props.showToast}
-      onAskInChat={props.onAskInChat}
-      onBack={() => props.setStep(null)}
-      onOpen={props.setStep}
-      onPause={() =>
-        void act(
-          (c) =>
-            webhookPause.request(
-              c,
-              { ...operation, paused: hook.state !== 'paused' },
-              WEBHOOK_WRITE
-            ),
-          hook.state === 'paused'
-            ? t('bots.webhooks.resumed', 'Webhook resumed')
-            : t('bots.webhooks.paused', 'Webhook paused')
-        )
-      }
-      onSample={() =>
-        void act(
-          (c) => webhookSample.request(c, once(), WEBHOOK_WRITE),
-          t('bots.webhooks.sample.sent', 'Sample call sent')
-        )
-      }
-    />
+    <>
+      <MobileBotWebhookDetail
+        client={client}
+        hook={hook}
+        botName={botName}
+        version={props.version}
+        banner={props.banner}
+        hostLine={hostLine}
+        hostNeedsUpdate={hostNeedsUpdate}
+        ready={ready}
+        busy={busy}
+        showToast={props.showToast}
+        onAskInChat={props.onAskInChat}
+        onBack={() => props.setStep(null)}
+        onOpen={props.setStep}
+        onPause={() =>
+          void act(
+            (c) =>
+              webhookPause.request(
+                c,
+                { ...operation, paused: hook.state !== 'paused' },
+                WEBHOOK_WRITE
+              ),
+            hook.state === 'paused'
+              ? t('bots.webhooks.resumed', 'Webhook resumed')
+              : t('bots.webhooks.paused', 'Webhook paused')
+          )
+        }
+        onSample={() =>
+          void act(
+            (c) => webhookSample.request(c, once(), WEBHOOK_WRITE),
+            t('bots.webhooks.sample.sent', 'Sample call sent')
+          )
+        }
+      />
+      <ConfirmModal
+        visible={deleting}
+        dismissible={!busy}
+        title={
+          hook.deletesAutomation
+            ? t(
+                'bots.webhooks.delete.withAutomation.title',
+                'Delete “{{automation}}” and its webhook?',
+                { automation: hook.automationName }
+              )
+            : t('bots.webhooks.delete.title', 'Delete the webhook for “{{automation}}”?', {
+                automation: hook.automationName
+              })
+        }
+        message={
+          hook.deletesAutomation
+            ? t(
+                'bots.webhooks.delete.withAutomation.note',
+                "Nothing else starts this automation, so it's deleted with its run history. The webhook's URL stops working, and calls still waiting are cancelled."
+              )
+            : t(
+                'bots.webhooks.delete.note',
+                'Its URL stops working, and calls still waiting are cancelled. A new webhook gets a new URL.'
+              )
+        }
+        confirmLabel={
+          hook.deletesAutomation
+            ? t('bots.webhooks.delete.withAutomation.confirm', 'Delete both')
+            : t('bots.webhooks.delete.confirm', 'Delete webhook')
+        }
+        destructive
+        confirmInSheet={{ ready: !busy, busy }}
+        onCancel={() => {
+          if (!busy) {
+            back()
+          }
+        }}
+        onConfirm={() =>
+          void act(
+            (c) => webhookDelete.request(c, operation, WEBHOOK_WRITE),
+            t('bots.webhooks.delete.done', 'Webhook deleted')
+          ).then((reply) => reply && props.setStep(null))
+        }
+      />
+    </>
   )
 }

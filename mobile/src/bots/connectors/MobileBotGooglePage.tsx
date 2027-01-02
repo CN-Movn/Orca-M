@@ -13,7 +13,7 @@ import { ListRow } from '../../components/list/ListGroup'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { SettingsNote, SettingsSection } from '../../settings/settings-screen-frame'
@@ -112,51 +112,28 @@ export function MobileBotGooglePage(props: {
     return () => back.remove()
   }, [turningOn, refresh])
 
+  const removeGoogle = () => {
+    const client = props.client
+    if (!client) {
+      setConfirmRemove(false)
+      return
+    }
+    if (busy) {
+      return
+    }
+    setBusy(true)
+    void googleBotSet
+      .request(client, { botId: bot.id, on: false }, { failWhenDisconnected: true })
+      .then((reply) => googleBotSet.interpret(reply))
+      .then(() => {
+        setConfirmRemove(false)
+        props.onBack()
+      }, failed)
+      .finally(() => setBusy(false))
+  }
+
   // An account's page slides in over Google's.
   const levelNode = (): ReactNode => {
-    if (disconnecting) {
-      return (
-        <GoogleDisconnectConfirm
-          client={props.client}
-          google={google}
-          {...disconnecting}
-          onClose={() => setDisconnecting(null)}
-          onConfirmed={() => setOpenAccount(null)}
-          failed={failed}
-        />
-      )
-    }
-    if (confirmRemove) {
-      return (
-        <ConfirmContent
-          title={t('bots.google.bot.removeTitle', 'Remove Google from {{name}}?', {
-            name: bot.name
-          })}
-          message={t(
-            'bots.google.bot.removeNoteOnHost',
-            '{{name}} can no longer use your Gmail, Calendar and Drive. Google stays connected on {{host}}.',
-            { name: bot.name, host: hostName }
-          )}
-          confirmLabel={t('bots.google.bot.removeConfirm', 'Remove')}
-          destructive
-          onCancel={() => setConfirmRemove(false)}
-          onConfirm={() => {
-            setConfirmRemove(false)
-            const client = props.client
-            if (!client) {
-              return
-            }
-            setBusy(true)
-            void googleBotSet
-              .request(client, { botId: bot.id, on: false }, { failWhenDisconnected: true })
-              .then((reply) => googleBotSet.interpret(reply))
-              .then(() => props.onBack(), failed)
-              .finally(() => setBusy(false))
-          }}
-        />
-      )
-    }
-
     const several = accounts.length > 1
     // The account the bot uses: the host's default, or the only one; its readiness is the page's.
     // With several, a host whose saved default it can't read says null: the person picks one first.
@@ -403,8 +380,41 @@ export function MobileBotGooglePage(props: {
     )
   }
   return (
-    <PushLevels level={opened ? `account:${opened.email}` : 'accounts'} depth={opened ? 1 : 0}>
-      {levelNode()}
-    </PushLevels>
+    <>
+      <PushLevels level={opened ? `account:${opened.email}` : 'accounts'} depth={opened ? 1 : 0}>
+        {levelNode()}
+      </PushLevels>
+      <ConfirmModal
+        visible={confirmRemove}
+        dismissible={!busy}
+        title={t('bots.google.bot.removeTitle', 'Remove Google from {{name}}?', {
+          name: bot.name
+        })}
+        message={t(
+          'bots.google.bot.removeNoteOnHost',
+          '{{name}} can no longer use your Gmail, Calendar and Drive. Google stays connected on {{host}}.',
+          { name: bot.name, host: hostName }
+        )}
+        confirmLabel={t('bots.google.bot.removeConfirm', 'Remove')}
+        destructive
+        confirmInSheet={{ ready: !busy, busy }}
+        onCancel={() => {
+          if (!busy) {
+            setConfirmRemove(false)
+          }
+        }}
+        onConfirm={removeGoogle}
+      />
+      <GoogleDisconnectConfirm
+        visible={disconnecting !== null}
+        client={props.client}
+        google={google}
+        email={disconnecting?.email ?? ''}
+        revoke={disconnecting?.revoke ?? false}
+        onClose={() => setDisconnecting(null)}
+        onConfirmed={() => setOpenAccount(null)}
+        failed={failed}
+      />
+    </>
   )
 }

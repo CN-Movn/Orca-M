@@ -36,12 +36,13 @@ type Props = ContentProps & {
 export function ConfirmModal({ visible, dismissible, ...content }: Props) {
   return (
     <BottomDrawer visible={visible} onClose={content.onCancel} dismissible={dismissible}>
-      <ConfirmContent {...content} />
+      <ConfirmSheetBody {...content} />
     </BottomDrawer>
   )
 }
 
-export function ConfirmContent({
+/** Confirm body for a validating drawer: ConfirmModal or a BottomDrawer/KeyedBottomDrawer host, never a page. */
+export function ConfirmSheetBody({
   media,
   title,
   message,
@@ -57,13 +58,13 @@ export function ConfirmContent({
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const messageStyle = [styles.message, styles.text, media ? styles.centred : null]
+  const messageStyle = [styles.message, media ? styles.centred : null]
   const messageLines = typeof message === 'string' || !message ? null : keyedMessageLines(message)
   return (
     <>
       <View style={styles.content}>
         {media ? <View style={styles.media}>{media}</View> : null}
-        <Text style={[styles.title, styles.text, media ? styles.centred : null]}>{title}</Text>
+        <Text style={[styles.title, media ? styles.centred : null]}>{title}</Text>
         {typeof message === 'string' ? (
           message ? (
             <Text style={messageStyle}>{message}</Text>
@@ -148,10 +149,9 @@ function keyedMessageLines(lines: readonly string[]): { key: string; text: strin
 
 const stylesSheet = themedStyleSheet((colors) => ({
   content: {
+    paddingTop: spacing.xs,
     paddingBottom: spacing.lg
   },
-  // The title and message sit on the sheet's header edge (its groups' row text); details and buttons on the groups' edge.
-  text: { paddingHorizontal: spacing.lg },
   media: { alignItems: 'center', marginBottom: spacing.md },
   centred: { textAlign: 'center' },
   title: {
@@ -169,9 +169,11 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   button: {
     flex: 1,
+    minHeight: 48,
     paddingVertical: spacing.sm + 2,
     borderRadius: radii.control,
-    alignItems: 'center'
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   middle: { justifyContent: 'center' },
   cancelButton: {

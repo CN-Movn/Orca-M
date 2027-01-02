@@ -12,7 +12,7 @@ import { ListRow } from '../../components/list/ListGroup'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { useRouteCapability } from '../../worktree/execution-hosts/use-route-capability'
@@ -20,7 +20,7 @@ import { openExternalLink } from '../../platform/external-links/external-link'
 import { SettingsNote, SettingsSection } from '../../settings/settings-screen-frame'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { PhoneBot } from '../core/host-bots-operations'
-import type { MobileBotAccessDecisionContent } from '../access/MobileBotAccessDecision'
+import type { MobileBotAccessDecisionModal } from '../access/MobileBotAccessDecision'
 import type { BotAccessRequests } from '../access/use-bot-access-requests'
 import { slackCall, slackRemove } from './bot-slack-operations'
 import { slackErrorMessage, slackRowFace } from './mobile-slack-copy'
@@ -37,7 +37,7 @@ export function MobileBotSlackPage(props: {
   client: RpcClient | null
   bot: PhoneBot
   /** The bot shaped for the access-request confirm. */
-  accessBot: Parameters<typeof MobileBotAccessDecisionContent>[0]['bot']
+  accessBot: Parameters<typeof MobileBotAccessDecisionModal>[0]['bot']
   /** None: a bot whose app was removed but whose Slack people remain. */
   teamId: string | undefined
   slack: { view: PhoneSlackView; refresh: () => Promise<PhoneSlackView> }
@@ -97,9 +97,6 @@ export function MobileBotSlackPage(props: {
     return true
   })
 
-  if (people.overlay) {
-    return people.overlay
-  }
   if (postAsOpen && canPostAs && installed && postAs) {
     return (
       <MobileSlackPostAsPage
@@ -115,51 +112,36 @@ export function MobileBotSlackPage(props: {
       />
     )
   }
-  if (confirmRemove) {
-    return (
-      <ConfirmContent
-        title={t('bots.slack.connection.removeFromTitle', 'Remove {{name}} from {{place}}?', {
-          name: bot.name,
-          place
-        })}
-        message={t(
-          'bots.slack.connection.removeNote',
-          'Removing stops new work from Slack. It does not delete the app in Slack.'
-        )}
-        confirmLabel={t('bots.slack.connection.removeConfirm', 'Remove')}
-        destructive
-        onCancel={() => setConfirmRemove(false)}
-        onConfirm={() => {
-          setConfirmRemove(false)
-          const client = props.client
-          const removeTeam = teamId
-          if (!client || !removable || removeTeam === undefined) {
-            return
-          }
-          setBusy(true)
-          void slackCall(
-            () =>
-              slackRemove.request(
-                client,
-                // The page's own workspace: without one the host removes every workspace.
-                { botId: bot.id, teamId: removeTeam },
-                { failWhenDisconnected: true, timeoutMs: BOT_SLACK_REMOVE_TIMEOUT_MS }
-              ),
-            slackRemove.interpret
-          ).then(async (result) => {
-            setBusy(false)
-            if (!result.ok) {
-              props.showToast(slackErrorMessage(result, props.hostName, t), 2400)
-            }
-            await slack.refresh()
-            // Left meanwhile: the page the owner moved to stays.
-            if (result.ok && alive.current) {
-              props.onBack()
-            }
-          })
-        }}
-      />
+  const remove = async () => {
+    const client = props.client
+    const removeTeam = teamId
+    if (!client || !removable || removeTeam === undefined || busy) {
+      if (!client || !removable || removeTeam === undefined) {
+        setConfirmRemove(false)
+      }
+      return
+    }
+    setBusy(true)
+    const result = await slackCall(
+      () =>
+        slackRemove.request(
+          client,
+          // The page's own workspace: without one the host removes every workspace.
+          { botId: bot.id, teamId: removeTeam },
+          { failWhenDisconnected: true, timeoutMs: BOT_SLACK_REMOVE_TIMEOUT_MS }
+        ),
+      slackRemove.interpret
     )
+    setBusy(false)
+    if (!result.ok) {
+      props.showToast(slackErrorMessage(result, props.hostName, t), 2400)
+    }
+    await slack.refresh()
+    // Left meanwhile: the page the owner moved to stays.
+    if (result.ok && alive.current) {
+      setConfirmRemove(false)
+      props.onBack()
+    }
   }
 
   const fixLabel =
@@ -246,6 +228,28 @@ export function MobileBotSlackPage(props: {
         </SettingsSection>
       ) : null}
       {people.section}
+      {people.confirmModal}
+      <ConfirmModal
+        visible={confirmRemove}
+        dismissible={!busy}
+        title={t('bots.slack.connection.removeFromTitle', 'Remove {{name}} from {{place}}?', {
+          name: bot.name,
+          place
+        })}
+        message={t(
+          'bots.slack.connection.removeNote',
+          'Removing stops new work from Slack. It does not delete the app in Slack.'
+        )}
+        confirmLabel={t('bots.slack.connection.removeConfirm', 'Remove')}
+        destructive
+        confirmInSheet={{ ready: !busy, busy }}
+        onCancel={() => {
+          if (!busy) {
+            setConfirmRemove(false)
+          }
+        }}
+        onConfirm={() => void remove()}
+      />
       {posters && postAs ? (
         <SettingsSection title={t('bots.slack.replies', 'Replies')}>
           <ListRow

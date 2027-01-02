@@ -14,7 +14,7 @@ import {
 } from '../../../../src/shared/bots/chats/bot-launch'
 import { modelPickerSections } from '../../../../src/shared/agent-session/options/model-catalog/legacy-agent-models'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
-import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { ListGroup, ListRow } from '../../components/list/ListGroup'
 import {
   CheckRow,
@@ -54,6 +54,7 @@ export function MobileBotAgentPage(props: {
   const router = useRouter()
   const groups = groupNewBotAgents(read)
   const [switching, setSwitching] = useState<BotAgent | null>(null)
+  const [switchingBusy, setSwitchingBusy] = useState(false)
   const [picking, setPicking] = useState<'model' | 'effort' | null>(null)
   const [legacyToggled, setLegacyToggled] = useState<boolean | null>(null)
   const modelChoices = useBotModelChoices(props.client, props.online, bot)
@@ -64,6 +65,9 @@ export function MobileBotAgentPage(props: {
   useBackClaim(
     picking || switching
       ? () => {
+          if (switchingBusy) {
+            return true
+          }
           closePicking()
           setSwitching(null)
           return true
@@ -159,21 +163,6 @@ export function MobileBotAgentPage(props: {
         </>
       )
     }
-    if (switching) {
-      const agent = botAgentLabel(switching)
-      return (
-        <ConfirmContent
-          title={t('bots.agentSwitch.title', 'Switch {{name}} to {{agent}}?', {
-            name: bot.name,
-            agent
-          })}
-          details={<AgentSwitchDetails agent={switching} />}
-          confirmLabel={t('bots.agentSwitch.action', 'Switch to {{agent}}', { agent })}
-          onCancel={() => setSwitching(null)}
-          onConfirm={() => void props.onSwitch(switching)}
-        />
-      )
-    }
     const agents = groups.installed.filter((id) => !read?.unavailable?.[id])
     return (
       <>
@@ -254,13 +243,45 @@ export function MobileBotAgentPage(props: {
       </>
     )
   }
+  const switchingAgent = switching ? botAgentLabel(switching) : ''
   return (
-    <PushLevels
-      level={picking && modelChoices ? picking : 'agent'}
-      depth={picking && modelChoices ? 1 : 0}
-    >
-      {levelNode()}
-    </PushLevels>
+    <>
+      <PushLevels
+        level={picking && modelChoices ? picking : 'agent'}
+        depth={picking && modelChoices ? 1 : 0}
+      >
+        {levelNode()}
+      </PushLevels>
+      <ConfirmModal
+        visible={switching !== null}
+        dismissible={!switchingBusy}
+        title={t('bots.agentSwitch.title', 'Switch {{name}} to {{agent}}?', {
+          name: bot.name,
+          agent: switchingAgent
+        })}
+        details={switching ? <AgentSwitchDetails agent={switching} /> : undefined}
+        confirmLabel={t('bots.agentSwitch.action', 'Switch to {{agent}}', {
+          agent: switchingAgent
+        })}
+        confirmInSheet={{ ready: !switchingBusy && props.online, busy: switchingBusy }}
+        onCancel={() => {
+          if (!switchingBusy) {
+            setSwitching(null)
+          }
+        }}
+        onConfirm={() => {
+          if (!switching || switchingBusy) {
+            return
+          }
+          const target = switching
+          setSwitchingBusy(true)
+          void props.onSwitch(target).finally(() => {
+            setSwitchingBusy(false)
+            setSwitching(null)
+          })
+        }}
+      />
+    </>
   )
 }
 
@@ -315,7 +336,7 @@ function AgentSwitchDetails({ agent }: { agent: BotAgent }) {
 
 const stylesSheet = themedStyleSheet((colors) => ({
   // On the title's edge, like the message it replaces.
-  groups: { paddingHorizontal: spacing.lg, marginTop: spacing.md, gap: spacing.md },
+  groups: { marginTop: spacing.sm, gap: spacing.md },
   label: { ...type.navSubtitle, color: colors.textMuted },
   item: { flexDirection: 'row', alignItems: 'flex-start', marginTop: spacing.xs },
   dot: {
