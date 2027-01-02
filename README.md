@@ -13,16 +13,16 @@
 
 <p>零服务器 · 零配对 · 本机离线运行<br/>
 内置 Debian 12 PRoot 底座与原版 <code>orcad</code> 引擎，断网也能启动你的 AI 智能体工作台。<br/>
-内核同步升级至上游 <code>stablyai/orca v1.4.327</code>，采用全新「黑底白 M」掠影品牌图标与开屏视觉。</p>
+内核同步升级至上游 <code>stablyai/orca v1.4.329</code>，带来全新悬浮胶囊 UI、物理弹簧动效与 Android 深度性能加固，延续「黑底白 M」掠影品牌图标与开屏视觉。</p>
 
 <p>
-  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.2.5"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.2.5"></a>
+  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.3.0"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.3.0"></a>
   <img src="https://img.shields.io/badge/Android-arm64--v8a%20%7C%20x86__64-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android arm64-v8a and x86_64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-0E1116?style=flat" alt="License: MITNC-1.1"></a>
   <img src="https://img.shields.io/badge/GitHub%20Store-verified%20signing-24292F?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub Store · verified signing">
 </p>
 
-<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.2.5/Orca-M-v0.2.5-arm64-v8a.apk"><ins>下载 v0.2.5 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">更新日志</a> &nbsp;·&nbsp; <a href="PRIVACY.md">隐私说明</a> &nbsp;·&nbsp; <a href="README.en.md">English</a></h3>
+<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.3.0/Orca-M-v0.3.0-arm64-v8a.apk"><ins>下载 v0.3.0 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">更新日志</a> &nbsp;·&nbsp; <a href="PRIVACY.md">隐私说明</a> &nbsp;·&nbsp; <a href="README.en.md">English</a></h3>
 
 </div>
 
@@ -33,10 +33,11 @@
   </picture>
 </p>
 
-## v0.2.5 更新亮点
+## v0.3.0 更新亮点
 
-- **待办角标实时同步修复**：彻底修复待办事项（Needs you）处理或关闭后，本机页与 Bots 列表头像仍残留橙色 `?` 角标与「1 个需要你」、重启 App 才恢复的问题——新增乐观快照同步、聚焦与回前台自动刷新及 15 秒自愈兜底，处理后 1–2 秒内即时消除，无需重启。
-- **全应用丝滑度与操作流畅度系统升级**：隔离非激活底部 Tab 渲染并下调计时器刷新频率、优化「更多」抽屉非编辑态结构与进出场动效时长（290ms / 230ms）、隔离对话页键盘与焦点更新以消除输入重渲染、将设置页长列表虚拟化为 `SectionList`、优化行组件记忆化与流式消息节流。同会话硬件 GPU 实测二级页面进退 p50 从 19ms 降至 5ms（p99 26ms→18ms）、设置页滚动 p50 从 16ms 降至 5ms、对话输入 p99 稳定 31ms。
+- **同步上游 Orca v1.4.329 + 全新悬浮胶囊 UI 与物理弹簧动效**：底部升级为悬浮胶囊 Tab 栏与流动胶囊选中底托，搭配悬浮搜索胶囊、圆形 `+` 与设置按钮及浮动式底部抽屉，浅色 / 深色双主题全面适配。
+- **Android 深度性能加固（好看更要丝滑）**：原生与 WebView 端全面禁用高开销实时大面积高斯模糊、`backdrop-filter` 与 `RenderEffect` 模糊，改用半透明填充 + 1px 细描边 + 轻量化单层柔阴影；胶囊滑移与交互动效 100% 走 Reanimated UI 线程物理弹簧 worklet。同会话硬件 GPU 实测底栏 4 Tab 切换卡顿率从 `41.30%` 降至 `1.96%`、「更多」抽屉开关卡顿率从 `16.34% / 15.38%` 降至 `6.86% / 7.71%`（`p95 69–73ms → 53ms`）、对话输入 `p99` 稳定 `29ms`、冷启 `485ms`。
+- **完整保留 Orca-M 定制能力**：3 智能体按需选装、黑底白 M 品牌规范、可控后台保活（默认关闭）、原生 WebView 内置浏览器、R2 桌面端对齐项目树与项目 / 目录删除（`repo.rm`）、用量页 `usage.call`、个人助理置顶模板、底部 `ConfirmModal` 与待办角标不重启实时消除。
 
 ## 亮点
 
@@ -116,33 +117,33 @@ GitHub Store 规范正式签名；基于 302 跳转检查新版本，不消耗 G
 
 ## 安装
 
-**1. 下载 APK** — 推荐 [`Orca-M-v0.2.5-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.5/Orca-M-v0.2.5-arm64-v8a.apk)（192.33 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.5/Orca-M-v0.2.5-x86_64.apk)（196.47 MiB）。
+**1. 下载 APK** — 推荐 [`Orca-M-v0.3.0-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.3.0/Orca-M-v0.3.0-arm64-v8a.apk)（196.49 MiB，适用于主流 ARM64 手机）。模拟器与 x86_64 设备可使用 [`x86_64` 版本](https://github.com/CN-Movn/Orca-M/releases/download/v0.3.0/Orca-M-v0.3.0-x86_64.apk)（200.64 MiB）。
 
 **2. 首次启动** — 按系统提示允许当前来源安装应用，打开后等待本机运行时解压完成。离线底座无需联网即可初始化。
 
 **3. 选装智能体** — 在「设置 → 智能体」中按需安装 OpenCode、Codex 或 Antigravity，并登录自己的账号或模型服务。下载智能体、调用在线模型和检查更新需要网络。
 
-也可以在 [GitHub Store](https://github.com/komi-store/komi-store) 搜索 `CN-Movn/Orca-M` 订阅更新。正式版使用永久固定签名，可直接覆盖安装 `v0.2.4` 及更早正式版。
+也可以在 [GitHub Store](https://github.com/komi-store/komi-store) 搜索 `CN-Movn/Orca-M` 订阅更新。正式版使用永久固定签名，可直接覆盖安装 `v0.2.5` 及更早正式版。
 
 <details>
 <summary>校验和与正式签名指纹</summary>
 
 <br>
 
-**SHA-256**（亦见 [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.5/SHA256SUMS.txt)）
+**SHA-256**（亦见 [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.3.0/SHA256SUMS.txt)）
 
 ```text
-7924f9cf55ce935e1dbf1631d785d59fa0bf1018a5e36b15b9b777627b357a14  Orca-M-v0.2.5-arm64-v8a.apk
-dfe41cf42eee33166edf05ae7139a2c92e73c9a4989d9b8fa11934e47332ddcb  Orca-M-v0.2.5-x86_64.apk
+5397698a9db2357a33f9eec4fc113c1c0e9d2956ff0e2c7656e1eb4e1b673de0  Orca-M-v0.3.0-arm64-v8a.apk
+eabac02ca4478502721a0e57767e0abba7db839985a5f004755bf8cee19e9e99  Orca-M-v0.3.0-x86_64.apk
 ```
 
-在下载目录执行 `sha256sum Orca-M-v0.2.5-arm64-v8a.apk`，与上方数值或 `SHA256SUMS.txt` 逐字比对；若不一致请重新下载。
+在下载目录执行 `sha256sum Orca-M-v0.3.0-arm64-v8a.apk`，与上方数值或 `SHA256SUMS.txt` 逐字比对；若不一致请重新下载。
 
 **正式签名证书**（永久固定）
 
 - SHA-256：`B43B673ECE2DD178F7216075F578D20F813192C59CE059F001AD1F24D20CA858`
 - DN：`CN=Orca-M, O=CN-Movn`
-- 支持从 `v0.1.0` / `v0.1.1` / `v0.2.0` / `v0.2.1` / `v0.2.2` / `v0.2.3` / `v0.2.4` 无缝原地覆盖升级；曾安装过其他签名测试版的设备，请先导出项目与重要数据，卸载旧版后再安装 `v0.2.5`。
+- 支持从 `v0.1.0` / `v0.1.1` / `v0.2.0` / `v0.2.1` / `v0.2.2` / `v0.2.3` / `v0.2.4` / `v0.2.5` 无缝原地覆盖升级；曾安装过其他签名测试版的设备，请先导出项目与重要数据，卸载旧版后再安装 `v0.3.0`。
 
 </details>
 
@@ -181,7 +182,7 @@ node mobile/scripts/build-orcam-offline-apk.mjs --abi arm64-v8a --require-releas
 ## 开源协议
 
 - **Orca-M 原创及修改部分**：采用 [MITNC-1.1](LICENSE)（MIT + No Capture License，SPDX：`LicenseRef-MITNC-1.1`）。
-- **上游 `stablyai/orca` 原始代码**：继续遵循 [MIT 许可证](LICENSE-UPSTREAM-MIT)，完整保留 `Copyright (c) 2026 Lovecast Inc.`。本版内核同步至上游 `stablyai/orca v1.4.327`，双层协议归属保持不变。
+- **上游 `stablyai/orca` 原始代码**：继续遵循 [MIT 许可证](LICENSE-UPSTREAM-MIT)，完整保留 `Copyright (c) 2026 Lovecast Inc.`。本版内核同步至上游 `stablyai/orca v1.4.329`，双层协议归属保持不变。
 - 第三方组件（Debian 软件包、PRoot、Node.js 及单独安装的智能体等）保留各自许可，详见 [NOTICE](NOTICE)。
 
 ---
