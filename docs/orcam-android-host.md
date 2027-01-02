@@ -94,7 +94,7 @@ OpenCode 优先从 GitHub 最新发布重定向获取版本，严格匹配对应
   libandroid-shmem），源自旧版 APK 的 `lib/<abi>/`。`orcam-proot-payload.json` 记录每个文件的 size / SHA-256 / ELF
   machine；入口 `ProotPayloadTest` 校验 ELF 魔数、位宽、字节序、架构与 SHA-256。`loader32`
   为 32 位辅助 loader（arm64 的 ELF machine 40 / x86_64 的 3），主 proot 为 183 / 62。
-- `mobile/assets/orcam-launcher/` 包含掠影方案的全部 22 个图标资源；`app.json` 配置
+- `mobile/assets/orcam-launcher/` 包含 D1-b2 方案的全部图标资源；`app.json` 配置
   `name = Orca-M`、`android.package = com.movn.orcam`、Android `icon` 与 `adaptiveIcon`
   （白色前景、`#000000` 纯黑背景、monochrome）。配置插件在 prebuild 时再次把原始 mipmap/drawable/adaptive
   XML 写入 `android/app/src/main/res/`，保留 v33 `<monochrome>` 矢量。

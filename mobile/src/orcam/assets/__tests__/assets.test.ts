@@ -329,17 +329,30 @@ describe('Orca-M asset spec', () => {
 })
 
 describe('Orca-M logo', () => {
-  it('keeps the approved silhouette and palette', () => {
+  it('keeps the approved D1-b2 silhouette and palette', () => {
     expect(ORCAM_LOGO.viewBox).toBe('0 0 100 100')
-    expect(ORCAM_LOGO.path).toBe(
-      'M6 81V29C6 19 17 15 24 22L48 46C58 30 70 19 93 19H96C93 25 86 31 78 35C66 41 60 53 55 64Q50 74 42 67L26 51V81A10 10 0 0 1 6 81ZM74 81V62Q74 48 94 38V81A10 10 0 0 1 74 81Z'
-    )
-    expectInside(ORCAM_LOGO.path, 0, 100)
+    expect(ORCAM_LOGO.paths).toEqual([
+      'M-135 86V-53C-135 -90 -108 -99 -81 -70L-8 5C25 -60 67 -82 119 -74C104 -46 78 -59 44 2C27 32.5 14 55 1 73C-25 59 -51 25 -75.3 -5L-79.3 44Q-82.3 78 -135 86Z',
+      'M80 86V32C80 -5 102.9 -14 128.9 -33V44Q128.9 78 80 86Z'
+    ])
+    const transform =
+      /^translate\((-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)\) scale\((\d+(?:\.\d+)?)\)$/.exec(
+        ORCAM_LOGO.transform
+      )
+    expect(transform).not.toBeNull()
+    const [tx, ty, scale] = [Number(transform![1]), Number(transform![2]), Number(transform![3])]
+    for (const d of ORCAM_LOGO.paths) {
+      const bounds = parsePath(d)
+      expect(bounds.minX * scale + tx).toBeGreaterThanOrEqual(0)
+      expect(bounds.minY * scale + ty).toBeGreaterThanOrEqual(0)
+      expect(bounds.maxX * scale + tx).toBeLessThanOrEqual(100)
+      expect(bounds.maxY * scale + ty).toBeLessThanOrEqual(100)
+    }
     expect(ORCAM_LOGO.background).toBe('#000000')
     expect(ORCAM_LOGO.fill).toBe('#FFFFFF')
     expect(ORCAM_LOGO.cornerRadius).toBe(23)
     expect(ORCAM_LOGO.transform).toBe(
-      'translate(18.266666666666666 15.940333333333328) scale(0.6222222222222222)'
+      'translate(50.5838486328125 50.114939945703125) scale(0.19142578125)'
     )
     expect(ORCAM_LOGO_DARK).toEqual({
       background: '#000000',
@@ -360,8 +373,9 @@ describe('Orca-M logo', () => {
       const paths = tree.root.findAll((node) => typeOf(node) === 'Path')
       const rects = tree.root.findAll((node) => typeOf(node) === 'Rect')
       const groups = tree.root.findAll((node) => typeOf(node) === 'G')
-      expect(paths).toHaveLength(1)
-      expect(paths[0].props).toMatchObject({ d: ORCAM_LOGO.path, fill })
+      expect(paths).toHaveLength(2)
+      expect(paths.map((path) => path.props.d)).toEqual([...ORCAM_LOGO.paths])
+      expect(paths.every((path) => path.props.fill === fill)).toBe(true)
       expect(groups[0].props.transform).toBe(ORCAM_LOGO.transform)
       expect(rects.map((rect) => rect.props.fill)).toEqual(background ? [background] : [])
       if (background) {

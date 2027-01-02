@@ -45,7 +45,9 @@ export function OrcaMAppLogo({
         />
       )}
       <G transform={ORCAM_LOGO.transform}>
-        <Path d={ORCAM_LOGO.path} fill={monochrome ? (color ?? ink) : palette.fill} />
+        {ORCAM_LOGO.paths.map((d) => (
+          <Path key={d} d={d} fill={monochrome ? (color ?? ink) : palette.fill} />
+        ))}
       </G>
     </Svg>
   )

@@ -26,37 +26,37 @@ class LauncherAssetsTest {
   }
 
   @Test
-  fun `Orca-M swoop launcher assets match the approved artwork`() {
+  fun `Orca-M D1-b2 launcher assets match the approved artwork`() {
     val launcherDir = File(mobileDir(), "assets/orcam-launcher")
     val expectedSha256 =
       mapOf(
-        "drawable-hdpi__mcode_icon_fg.png" to "60722a4c2a51ac955fdee6b235b1c2e43c49620d8db83ed41592b40ae94c587e",
-        "drawable-hdpi__splashscreen_logo.png" to "557ba57a77b220bb26059f6aea9f9ec23997916d22ee0c8a9b2e85d8979e42e5",
-        "drawable-mdpi__mcode_icon_fg.png" to "8ed82caee683f813c4860760496dace15f71a017a3b4d2d7574feb19172f443e",
-        "drawable-mdpi__splashscreen_logo.png" to "064d4bf080e5adb7b5bbd06285ae551e8398d6db6d580808f827b950bbd597dd",
-        "drawable-xhdpi__mcode_icon_fg.png" to "3fac709025bc6d3e794e6b791d6bb44f0dd1dc56e674f450d93d26eb9ff6bdb0",
-        "drawable-xhdpi__splashscreen_logo.png" to "7ddf7479160b86c1edf0517eb92744dea74ac30bfc6ffaf9f173953259b321c0",
-        "drawable-xxhdpi__mcode_icon_fg.png" to "7b485a689c9b0a7eb723a671bd6216020a642dc2885b5c3cfae8ad6b8974da62",
-        "drawable-xxhdpi__splashscreen_logo.png" to "6a04fff10461924f11a9433860b0a6f2ed836520c66a9e14ca1be6adffac1b4c",
-        "drawable-xxxhdpi__mcode_icon_fg.png" to "02ba020e075250f2c92ca4bab2b561ae03ea5ef8675f8004379114fe14bc847f",
-        "drawable-xxxhdpi__splashscreen_logo.png" to "14c16bfbdaf09e560dd6227c8c831abfba6ebf4a234a6c86e8c97cb8df5eca7e",
-        "drawable__ic_notification.xml" to "25fe051d827e6a6a8179cb10ee7ec8dd62b9be596143d95e6367fca1bdf3ca79",
+        "drawable-hdpi__mcode_icon_fg.png" to "3791a15ca12b33f4bfe05517dfd75fdad006ffcb8ff95a2ea7b75e7ab51e2735",
+        "drawable-hdpi__splashscreen_logo.png" to "032e6b4c8b94c79b654e77fb42a9a610af625f37e76939def469939e7893cb34",
+        "drawable-mdpi__mcode_icon_fg.png" to "46819317659ce3f1a9f13ade936ae16c1a2a34c81ad82b51ad11319cc78b7db2",
+        "drawable-mdpi__splashscreen_logo.png" to "82b093dc55739dd257fc2db1c2443c795ec5c13f8eeaf3679f4eb0d623f868db",
+        "drawable-xhdpi__mcode_icon_fg.png" to "f7b4921e232c0ac4f5b99c6ff039dfd93e551194ffdecbf8836571c469dba60f",
+        "drawable-xhdpi__splashscreen_logo.png" to "92d01a2f80370dd439ed2fe3f7673ce8d585f2a8717a0beed51e2f447a6a098a",
+        "drawable-xxhdpi__mcode_icon_fg.png" to "105456c854943f12f56441e0d80f0ec841dbefa40994bcae82bdbb30884d65cb",
+        "drawable-xxhdpi__splashscreen_logo.png" to "6ecca80f88417bf5142afd7966e7dfc83ca18f36fc6dca031690694d437503cc",
+        "drawable-xxxhdpi__mcode_icon_fg.png" to "c276f2489aa93588852bea12263e4c275e80a11be296e5741564565317ef2c83",
+        "drawable-xxxhdpi__splashscreen_logo.png" to "0d62b6b36c54af486bb03d38e353d67b901a2098ec1c23fb8a45ed419a538757",
+        "drawable__ic_notification.xml" to "52d74f4512360ff30ee394e0da05a062b5f055b6989ec46437b49b3b159b211c",
         "drawable__mcode_icon_bg.xml" to "a409164e3e2812b4463e370d465d8a50f97f9c60a33be852014d45a54e94c0d2",
-        "drawable__mcode_icon_mono.xml" to "5e2dc3bbae0e5eff8fb21debcdd270100b561d8fbd3b776612ee6a10656850c4",
+        "drawable__mcode_icon_mono.xml" to "a30292a13669ade28c4a1fce786a113593b0aa7701ef62a5d07829ec3ccb0647",
         "mipmap-anydpi-v26__ic_launcher.xml" to "081f2572795d2ad0629fd683b9473860dfb0cf4934f1fde94d0ebcaeeb46d690",
         "mipmap-anydpi-v26__ic_launcher_round.xml" to "081f2572795d2ad0629fd683b9473860dfb0cf4934f1fde94d0ebcaeeb46d690",
         "mipmap-anydpi-v33__ic_launcher.xml" to "581a2239a3c50f14af55783ffdb95631499fe9241e8d07988b226d4ec8ffe386",
         "mipmap-anydpi-v33__ic_launcher_round.xml" to "581a2239a3c50f14af55783ffdb95631499fe9241e8d07988b226d4ec8ffe386",
-        "mipmap-hdpi__ic_launcher.png" to "ae5a11bea024ce77667eeb35dd1b54bf99635455d3ab8b6e7e997d5c435c61ba",
-        "mipmap-hdpi__ic_launcher_round.png" to "78ffc78fb1b4aba743c7080ec7220b84050f42dd22794e25dd49df6e9835f26a",
-        "mipmap-mdpi__ic_launcher.png" to "b31c7701e99efd4b24812445601f1f7e13810db67986cb159329173a0f68ae7b",
-        "mipmap-mdpi__ic_launcher_round.png" to "e4fc903f2a7cb05e345a9a2da6de67b2f9d556aae9addf1f62cb660de2c8b9cb",
-        "mipmap-xhdpi__ic_launcher.png" to "01c05699a6abd4b5eea2b695eb2cad57f48b995552ff56196a1463e92ccd72a2",
-        "mipmap-xhdpi__ic_launcher_round.png" to "745af16024308e054be2db770dea66e6915e2a67f3afe60d3fa272c11b1f4bc2",
-        "mipmap-xxhdpi__ic_launcher.png" to "afdc5d6705dfd6ecabc4f4e2ad0ee5d7b298cf4cc38280f4b46fe04292b4fb9b",
-        "mipmap-xxhdpi__ic_launcher_round.png" to "c7e8342c2a197767c96968dfeb787cac0ba91a0dce26be5d728fd78b8d721ca3",
-        "mipmap-xxxhdpi__ic_launcher.png" to "5c9a10a9d9193dd6dcae3457aaf67684d0fda42e95c1eeabf3cf2f9ae49518c3",
-        "mipmap-xxxhdpi__ic_launcher_round.png" to "014a1ebc159a7ee706ccf7ba3e83c99adf16977cbbec34e99632887b312701ed",
+        "mipmap-hdpi__ic_launcher.png" to "752128d67fd60cc7d6f891682771f10ccf1976052ec17878ea77b2165e61f764",
+        "mipmap-hdpi__ic_launcher_round.png" to "a55b0e7bbf8101eb31dbebebaccbf39fc42e1f6861cee8dcfa66ac7db7fd8d0e",
+        "mipmap-mdpi__ic_launcher.png" to "5838cc4bd20db935005f15543940f21699b01e94af8800ccede4f1dff669f870",
+        "mipmap-mdpi__ic_launcher_round.png" to "52b5c279d96d476fbf5341581f77d21ab23a4e73d602eb2c7b23612e20bbb712",
+        "mipmap-xhdpi__ic_launcher.png" to "c53b6ff75416d5117bed736a1d249657708d9a6387029fe1502e10406b08e124",
+        "mipmap-xhdpi__ic_launcher_round.png" to "1627ce86f73fe45787e445b70befc7175b60516c2cfe84a633c523604e12ac19",
+        "mipmap-xxhdpi__ic_launcher.png" to "0f4da387ee7237b8a14e3cd2aca0210c2c9cf672b9977a03c019588a589a7c30",
+        "mipmap-xxhdpi__ic_launcher_round.png" to "1a14708d2f9b2ee0829165174cff5344bb0e6cd49ceaef80d03e46a35aa328b6",
+        "mipmap-xxxhdpi__ic_launcher.png" to "059067c5e330c1c6199084143b8337c9883ec808d2eada5c531d0e97d8284891",
+        "mipmap-xxxhdpi__ic_launcher_round.png" to "4e5a0df053e1dff08c79812466234c4dac82f868a44ae1f1adddb2f3a739c207",
       )
     for ((name, expected) in expectedSha256) {
       val file = File(launcherDir, name)

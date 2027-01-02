@@ -5,18 +5,17 @@ const { logo } = ORCAM_ASSET_SPEC
 const LOGO_BLACK = '#000000'
 const LOGO_WHITE = '#FFFFFF'
 
-// M silhouette occupies 56% of the badge side, centered on the path's optical bbox (51, 54.73875).
-const LOGO_SCALE = 56 / 90
-const LOGO_TRANSLATE_X = 50 - 51 * LOGO_SCALE
-const LOGO_TRANSLATE_Y = 50 - 54.73875 * LOGO_SCALE
-
+// D1-b2 (optical equal-weight whale-fluke M) from proposal-c1.svg (geometrically centered), mapped to 100 units.
 export const ORCAM_LOGO = {
   viewBox: `0 0 ${logo.viewBox} ${logo.viewBox}`,
-  path: 'M6 81V29C6 19 17 15 24 22L48 46C58 30 70 19 93 19H96C93 25 86 31 78 35C66 41 60 53 55 64Q50 74 42 67L26 51V81A10 10 0 0 1 6 81ZM74 81V62Q74 48 94 38V81A10 10 0 0 1 74 81Z',
+  paths: [
+    'M-135 86V-53C-135 -90 -108 -99 -81 -70L-8 5C25 -60 67 -82 119 -74C104 -46 78 -59 44 2C27 32.5 14 55 1 73C-25 59 -51 25 -75.3 -5L-79.3 44Q-82.3 78 -135 86Z',
+    'M80 86V32C80 -5 102.9 -14 128.9 -33V44Q128.9 78 80 86Z'
+  ] as const,
   background: LOGO_BLACK,
   fill: LOGO_WHITE,
   cornerRadius: 23,
-  transform: `translate(${LOGO_TRANSLATE_X} ${LOGO_TRANSLATE_Y}) scale(${LOGO_SCALE})`
+  transform: 'translate(50.5838486328125 50.114939945703125) scale(0.19142578125)'
 } as const
 
 export const ORCAM_LOGO_DARK = {
