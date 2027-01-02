@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { AgentStatusEntry } from '../../../../../../src/shared/agent-status/contracts/agent-status-types'
-import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
-import type { NativeChatSettledTurns } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-status'
+import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
+import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
+import type { NativeChatSettledTurns } from '#shared/native-chat/transcript/turns/native-chat-turn-status'
 import {
   mergeNativeChatLiveSession,
   nativeChatHookHasWorkingSubagents,
   resolveNativeChatHookState
-} from '../../../../../../src/shared/native-chat/transcript/streaming/native-chat-live-status'
-import { shouldClearNativeChatWorkingSuppression } from '../../../../../../src/shared/native-chat/transcript/streaming/native-chat-working-suppression'
+} from '#shared/native-chat/transcript/streaming/native-chat-live-status'
+import { shouldClearNativeChatWorkingSuppression } from '#shared/native-chat/transcript/streaming/native-chat-working-suppression'
 import {
   nativeChatHookLatestTurnWorkedSeconds,
   nativeChatHookTurnStartedAt,
@@ -15,8 +15,8 @@ import {
   nativeChatTerminalSettledTurns,
   resolveNativeChatTerminalTurn,
   type NativeChatTerminalTurn
-} from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-terminal-turn'
-import { deriveNativeChatStreamingText } from '../../../../../../src/shared/native-chat/transcript/streaming/native-chat-streaming'
+} from '#shared/native-chat/transcript/turns/native-chat-terminal-turn'
+import { deriveNativeChatStreamingText } from '#shared/native-chat/transcript/streaming/native-chat-streaming'
 import { useThrottledLatestValue } from './use-throttled-latest-value'
 import type { MobileNativeChatSession } from '../../conversation/use-mobile-native-chat-session'
 import type { MobileNativeChatResolution } from '../../conversation/mobile-native-chat-eligibility'
@@ -25,13 +25,13 @@ import {
   nativeChatPendingSendPlacement,
   pendingSendsAsMessages,
   type NativeChatPendingSend
-} from '../../../../../../src/shared/native-chat/transcript/pending-sends/native-chat-pending-sends'
+} from '#shared/native-chat/transcript/pending-sends/native-chat-pending-sends'
 
 const NO_MESSAGES: NativeChatMessage[] = []
 
 const STREAMING_TEXT_THROTTLE_MS = 80
 
-export type MobileNativeChatTerminalTurn = NativeChatTerminalTurn & {
+type MobileNativeChatTerminalTurn = NativeChatTerminalTurn & {
   streamingText: string | undefined
   workingStartedAt: number | null
   workingEpoch: number | null | undefined
@@ -99,7 +99,7 @@ export function useMobileNativeChatTerminalTurn(args: {
       }) ?? undefined,
     [messagesWithPending, previewText, liveWorking, previewIsToolOutput]
   )
-  // Throttle status-part previews to ~12 fps: still reads continuous, ~40% less markdown reparsing.
+  // Throttle status-part previews to avoid reparsing the whole accumulated markdown per part.
   const streamingText = useThrottledLatestValue(derivedStreamingText, STREAMING_TEXT_THROTTLE_MS)
 
   // The working epoch a Stop suppressed; a newer epoch, a new send or the turn's end releases it.

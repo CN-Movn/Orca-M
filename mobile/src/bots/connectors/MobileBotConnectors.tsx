@@ -202,7 +202,8 @@ function ConnectorsPage(
   const composio = useMobileComposio(props.client, hostKey, bot.id)
   // Only the apps' URL servers are checked, as the desktop's Connectors does.
   const tools = useBotToolsPage(props.client, bot.id, 'apps', reads, hostKey)
-  const hostBots = useHostBotsEntry(hostKey)?.bots ?? []
+  const hostBotsEntry = useHostBotsEntry(hostKey)
+  const hostBots = hostBotsEntry?.bots ?? []
   const githubState = github.view.status === 'ready' ? github.view.value : null
   const githubInstallUrl = githubState?.installUrl ?? null
   const accountSignedOut = useHostOrcaAccountSignedOut(props.client)
@@ -345,6 +346,7 @@ function ConnectorsPage(
       webhooksRow: props.webhooksRow,
       rereadComposio: () => rereadMobileComposio(hostKey, bot.id),
       hostName: props.hostName,
+      teamsOff: hostBotsEntry?.teams === false,
       online: props.online,
       setPage,
       save: props.online ? props.save : null,

@@ -90,7 +90,12 @@ export function MobileWhoCanAskMemberFace({ member }: { member: BotMember }) {
 }
 
 /** The owner, first among who can ask: You, or by name to a teammate. */
-export function MobileWhoCanAskOwnerRow({ bot }: { bot: Pick<Bot, 'shareViewer'> }) {
+export function MobileWhoCanAskOwnerRow({
+  bot
+}: {
+  bot: Pick<Bot, 'shareViewer'>
+  account?: unknown
+}) {
   const t = useMobileTranslation()
   const owner = t('bots.settings.owner', 'Owner')
   const name = bot.shareViewer ? bot.shareViewer.ownerName : t('bots.settings.you', 'You')

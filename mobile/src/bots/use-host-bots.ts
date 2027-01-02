@@ -281,7 +281,14 @@ export function useHostBots(args: {
     Array.isArray(localListing.groups) &&
     localListing.groups.length === 0
 
-  return { listings: shownListings, pending, localConfirmedEmpty, botsOff }
+  return {
+    listings: shownListings,
+    pending,
+    localConfirmedEmpty,
+    botsOff,
+    openedKept: shownListings.length > 0,
+    listingsLive: live.length > 0
+  }
 }
 
 function sameRefs<T>(left: readonly T[], right: readonly T[]): boolean {

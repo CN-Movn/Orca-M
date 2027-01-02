@@ -6,7 +6,7 @@ import {
   readAgentSessionFailureFact,
   type AgentSessionFailureFact
 } from '../../agent-session/failures/agent-session-failure'
-import { agentSessionFailureDetailText } from '../../agent-session/failures/agent-session-failure-quoted-detail'
+import { agentSessionFailureDetails } from '../../agent-session/failures/agent-session-start-problem-words'
 import type { AgentSessionAccountKind } from '../../agent-session/failures/agent-session-availability'
 
 export type BotSetupStepState = 'pending' | 'running' | 'done' | 'failed'
@@ -33,7 +33,7 @@ export type BotSetupRefusal = {
 
 type Problem = { detail?: string; providerDetail?: string; failure?: AgentSessionFailureFact }
 
-export type BotSetupSteps = { start: BotSetupStep; reply: BotSetupStep }
+type BotSetupSteps = { start: BotSetupStep; reply: BotSetupStep }
 
 const PROBLEM_TONES: ReadonlySet<string> = new Set(['warning', 'error', 'failed', 'failure'])
 
@@ -48,7 +48,7 @@ function problemOf(message: NativeChatMessage): Problem | null {
       (block.failure !== undefined || (block.tone !== undefined && PROBLEM_TONES.has(block.tone)))
     ) {
       return {
-        ...withProviderDetail(block.text, agentSessionFailureDetailText(block.failure)),
+        ...withProviderDetail(block.text, agentSessionFailureDetails(block.failure)),
         ...(block.failure ? { failure: block.failure } : {})
       }
     }

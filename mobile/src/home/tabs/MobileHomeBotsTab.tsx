@@ -9,14 +9,12 @@ import { MobileBotsListEnd } from '../../bots/MobileBotsSectionHeader'
 import { pairedHostIdOfBotsKey } from '../../bots/core/host-bots-read'
 import { ListGroup } from '../../components/list/ListGroup'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
-import {
-  MobileNoMatchState,
-  MobileOfflineState,
-  MobileStateView
-} from '../../components/feedback/MobileStateView'
+import { MobileNoMatchState, MobileStateView } from '../../components/feedback/MobileStateView'
+import { MobileOfflineState } from '../../components/host-connection/MobileOfflineState'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import type { ActionSheetAction } from '../../components/sheets/ActionSheetModal'
+import { useBottomBarSpace } from '../../components/nav-bar/above-tab-bar'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useResponsiveLayout } from '../../layout/responsive-layout'
 import { layout, spacing } from '../../theme/mobile-theme'
@@ -40,14 +38,16 @@ import { BotOpeningToast } from '../bots/BotOpeningToast'
 import { useHomeBotPins } from '../bots/use-home-bot-pins'
 import { MobileHomeTabEmpty } from './MobileHomeTabEmpty'
 import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
-import { FeedSkeletonRows } from './FeedSkeletonRows'
+import { recordFeedPreviewLayout } from '../feed-preview-layout'
+import { NEEDS_YOU_PREVIEW_CAP } from '../bots/needs-you-preview'
+import { BotsListSkeleton } from './BotsListSkeleton'
 import { useOrderHold } from './use-list-order-hold'
 import { useWhileActive } from './use-while-active'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { dragDismissesKeyboard } from '../../platform/keyboard/drag-dismisses-keyboard'
+import { SearchScroll } from '../../components/list/SearchScroll'
 import { useSharedNow } from '../../hooks/use-now'
 import { useBotChildSessions } from './use-bot-child-sessions'
-
-const LOADING_ROWS = Array.from({ length: 7 }, () => 62)
 
 /** Every bot on every paired computer and the servers they relay, needs-you first. */
 export function MobileHomeBotsTab(props: {
@@ -63,8 +63,9 @@ export function MobileHomeBotsTab(props: {
   onPairDesktop: () => void
   onReconnect: ForceReconnect
   onOpenFeed: () => void
-  /** Absent when no connected computer takes a new bot. */
-  onNewBot?: () => void
+  /** A connected computer takes a new bot. */
+  canCreateBot: boolean
+  onNewBot: () => void
   onOpenBot: (row: HomeBotRow, paneKey?: string) => void
 }) {
   const colors = useMobileColors()
@@ -76,6 +77,7 @@ export function MobileHomeBotsTab(props: {
   const title = t('home.tabs.bots', 'Bots')
   const [query, setQuery] = useState('')
   const [barHeight, setBarHeight] = useState(0)
+  const barSpace = useBottomBarSpace()
   const [menuOpen, setMenuOpen] = useState(false)
   const newRef = useRef<HostInstance>(null)
   const { onBarHeightChange } = props
@@ -102,11 +104,10 @@ export function MobileHomeBotsTab(props: {
   const hostIds = useMemo(() => data.hostCatalog.map((host) => host.id), [data.hostCatalog])
   const requests = useSharedAgentRequests(hostIds)
   const listed = requests.length > 0
-  const canCreate = props.onNewBot !== undefined
-  const notice = useMemo(
-    () => homeBotsNotice(data.bots, t, listed, canCreate),
-    [data.bots, t, listed, canCreate]
-  )
+  const { bots, asks, askingBotIds: asking, unfetchedItemsByBot } = data.botsList
+  // + keeps its place while the last list stands in; its sheet reads the live computers.
+  const canCreate = useWhileActive(props.canCreateBot, bots === data.bots)
+  const notice = useBotsTabNotice(data, query, listed, canCreate)
   const orderHold = useOrderHold(
     props.active &&
       data.hostCatalogLoaded &&
@@ -115,7 +116,7 @@ export function MobileHomeBotsTab(props: {
     tabTitle.scrollProps.onScroll
   )
   const newActions: ActionSheetAction[] = [
-    ...(props.onNewBot
+    ...(canCreate
       ? [
           {
             id: 'new-bot',
@@ -170,18 +171,19 @@ export function MobileHomeBotsTab(props: {
       {newGroup.sheets}
     </>
   )
-  const { rows } = data.bots
+  const { rows } = bots
   const listedRows = useWhileActive(rows, props.active)
-  const folderSource = useWhileActive(data.bots.folderSource, props.active)
-  const activeAsks = useWhileActive(data.needsYou.asks, props.active)
-  const activeUnfetchedItemsByBot = useWhileActive(data.needsYou.unfetchedItemsByBot, props.active)
-  const askingBotIds = useWhileActive(data.needsYou.askingBotIds, props.active)
+  const folderSource = useWhileActive(bots.folderSource, props.active)
+  const activeAsks = useWhileActive(asks, props.active)
+  const activeUnfetchedItemsByBot = useWhileActive(unfetchedItemsByBot, props.active)
+  const askingBotIds = useWhileActive(asking, props.active)
   const activeNow = useWhileActive(useSharedNow(30_000, props.active), props.active)
   const { folders, overlay, ...pins } = useHomeBotPins(
     listedRows,
     folderSource,
     barHeight,
-    props.onCancelOpening
+    props.onCancelOpening,
+    { onOpenBot: props.onOpenBot, clientOf }
   )
   const shown = useMemo(
     () => filterHomeBotRows(listedRows, query, folders),
@@ -202,7 +204,8 @@ export function MobileHomeBotsTab(props: {
     now: activeNow,
     onOpenBot
   })
-  const searchable = props.active && rows.length > 0
+  const waitingForBots = notice.kind === 'waiting'
+  const searchable = props.active && data.hostCatalogLoaded && (rows.length > 0 || waitingForBots)
   const allowed =
     props.active &&
     data.hostCatalogLoaded &&
@@ -225,28 +228,20 @@ export function MobileHomeBotsTab(props: {
       onBarHeight(0)
     }
   }, [searchable, needsYou.isOpen, onBarHeight])
+  // So the next launch's skeleton has the shape of this list.
+  useEffect(() => {
+    if (data.botsListReady && !waitingForBots) {
+      const unpinned = [...askLines.keys()].filter((key) => !pins.places.has(key))
+      recordFeedPreviewLayout({ botsAsking: Math.min(unpinned.length, NEEDS_YOU_PREVIEW_CAP + 1) })
+    }
+  }, [data.botsListReady, waitingForBots, askLines, pins.places])
   const waiting = props.onCancelOpening && (
-    <BotOpeningToast onCancel={props.onCancelOpening} bottomInset={0} />
+    <BotOpeningToast onCancel={props.onCancelOpening} bottomInset={barSpace} />
   )
-  if (!data.hostCatalogLoaded || notice.kind === 'waiting') {
-    return (
-      <>
-        {header}
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={t('home.bots.loading', 'Loading bots…')}
-          style={styles.loading}
-        >
-          <FeedSkeletonRows kind="bots" heights={LOADING_ROWS} plain revealed pulse={false} />
-        </View>
-        {waiting}
-      </>
-    )
-  }
   if (
-    !data.hostCatalogAuthoritative ||
-    (notice.kind === 'unavailable' && data.hostCatalog.length > 0)
+    notice.kind !== 'waiting' &&
+    (!data.hostCatalogAuthoritative ||
+      (notice.kind === 'unavailable' && data.hostCatalog.length > 0))
   ) {
     return (
       <>
@@ -311,7 +306,7 @@ export function MobileHomeBotsTab(props: {
                     label: t('home.computers.pairComputer', 'Pair a computer'),
                     onPress: props.onPairDesktop
                   }
-                : props.onNewBot
+                : canCreate
                   ? { label: t('bots.section.newBot', 'New bot'), onPress: props.onNewBot }
                   : null
             }
@@ -356,7 +351,9 @@ export function MobileHomeBotsTab(props: {
   const main = (
     <>
       {header}
-      {notice.kind === 'empty' ? (
+      {notice.kind === 'waiting' ? (
+        <BotsListSkeleton />
+      ) : notice.kind === 'empty' ? (
         <ScrollAnimated.ScrollView
           key="bots-off"
           {...tabTitle.scrollProps}
@@ -387,7 +384,7 @@ export function MobileHomeBotsTab(props: {
           {...orderHold.scrollProps}
           contentContainerStyle={listStyle}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          {...dragDismissesKeyboard()}
         >
           {requests.length > 0 && !narrowed ? (
             <>
@@ -422,18 +419,17 @@ export function MobileHomeBotsTab(props: {
             onOpen={openMainChat}
             {...needsYou.listProps}
           />
+          {!narrowed && notice.lines.length > 0 ? (
+            <MobileBotsListEnd lines={notice.lines} underRows={listedRows.length > 0} />
+          ) : null}
           <View style={styles.content}>
-            {narrowed ? null : (
-              <>
-                {notice.lines.length > 0 ? (
-                  <MobileBotsListEnd lines={notice.lines} underRows={listedRows.length > 0} />
-                ) : null}
-                {notice.updates.length > 0 ? <HomeBotsUpdateRows entries={notice.updates} /> : null}
-              </>
-            )}
+            {!narrowed && notice.updates.length > 0 ? (
+              <HomeBotsUpdateRows entries={notice.updates} />
+            ) : null}
           </View>
         </ScrollAnimated.ScrollView>
       )}
+      <SearchScroll query={query} list={tabTitle.list} />
       {searchable && !needsYou.isOpen ? (
         <MobileHomeBotsBottomBar
           query={query}
@@ -449,6 +445,25 @@ export function MobileHomeBotsTab(props: {
       {chrome}
       {overlay}
     </>
+  )
+}
+
+/** What the tab says beside its rows, once the list is ready. */
+function useBotsTabNotice(
+  data: MobileHomeData,
+  query: string,
+  requests: boolean,
+  canCreate: boolean
+) {
+  const t = useMobileTranslation()
+  const { bots } = data.botsList
+  // A search over kept names needn't wait for the computers.
+  const loading =
+    !data.hostCatalogLoaded ||
+    (!data.botsListReady && (bots.rows.length === 0 || query.trim() === ''))
+  return useMemo(
+    () => (loading ? { kind: 'waiting' as const } : homeBotsNotice(bots, t, requests, canCreate)),
+    [loading, bots, t, requests, canCreate]
   )
 }
 
@@ -479,6 +494,5 @@ function HomeBotsUpdateRows(props: { entries: readonly HomeBotsUnavailable[] }) 
 const stylesSheet = themedStyleSheet(() => ({
   // Notices keep the page's inset; the bots' rows run edge to edge, as Sessions'.
   content: { paddingHorizontal: layout.screenInset },
-  loading: { paddingTop: spacing.sm },
   empty: { flexGrow: 1 }
 }))

@@ -1,6 +1,7 @@
 import { Settings } from 'lucide-react-native'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Animated as ScrollAnimated, RefreshControl } from 'react-native'
+import { Animated as ScrollAnimated } from 'react-native'
+import { RefreshControl } from '../../components/list/RefreshControl'
 import { rowWorks, selectActiveAgents } from '../../agents/agent-list-rows'
 import { useSharedNow } from '../../hooks/use-now'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
@@ -82,8 +83,15 @@ export function MobileHomeFeedTab(
   // Each section settles once per launch; a later refresh or reconnect never brings placeholders back.
   const botsDone = useLatch(catalogIn && data.bots.firstListed)
   const activeDone = useLatch(catalogIn && !data.activePending)
-  const { asks, askingBotIds, unfetchedAsks, unfetchedBots, unfetchedItemsByBot, loading } =
-    data.needsYou
+  const {
+    asks,
+    awayAsks,
+    askingBotIds,
+    unfetchedAsks,
+    unfetchedBots,
+    unfetchedItemsByBot,
+    loading
+  } = data.needsYou
   const asksLoading = !botsDone || loading
   // Ready chats render immediately without waiting on bot item reads; FeedSection keeps its last
   // settled height until bot asks also settle (or the wait ends) so Computers never jumps twice.
@@ -158,7 +166,11 @@ export function MobileHomeFeedTab(
           {...tabTitle.scrollProps}
           {...orderHold.scrollProps}
           contentContainerStyle={[
-            { paddingTop: spacing.md, paddingBottom: props.bottomInset + props.barHeight },
+            // The search bar's height already counts the tab bar it stands on.
+            {
+              paddingTop: spacing.md,
+              paddingBottom: Math.max(props.bottomInset, props.barHeight + spacing.xl)
+            },
             isWideLayout && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }
           ]}
           refreshControl={
@@ -194,13 +206,14 @@ export function MobileHomeFeedTab(
               <MobileHomeFeedAgents
                 rows={activeAgents}
                 pending={!agentsDone}
-                known={data.activeKnown}
+                answers={data.answers}
                 placeholder={activePlaceholder}
                 hosts={data.sortedHosts}
                 handlers={props.agentHandlers}
                 first={!hasBots}
                 onSeeAll={props.onSeeAllAgents}
                 asks={asks}
+                awayAsks={awayAsks}
                 unfetchedAsks={unfetchedAsks}
                 unfetchedBots={unfetchedBots}
                 unfetchedItemsByBot={unfetchedItemsByBot}

@@ -14,7 +14,8 @@ import {
 } from '../../session/native-chat/transcript/bot-cards/mobile-composio-operations'
 import { rereadMobileComposio } from '../../session/native-chat/transcript/bot-cards/mobile-composio-store'
 import { SettingsSection } from '../../settings/settings-screen-frame'
-import { AppLogo, type ComposioScope } from './MobileBotComposio'
+import { AppLogo } from '../../components/icons/AppLogo'
+import type { ComposioScope } from './MobileBotComposio'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 /** One app the bot signed in to through Composio: who as, Sign in again, and Disconnect. */

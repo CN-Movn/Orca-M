@@ -1,6 +1,8 @@
 import { radii, spacing, type, typography } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
+export const PROGRESS_DOT = { size: 7, activeWidth: 22, gap: 7 } as const
+
 export const mobileOnboardingStylesSheet = themedStyleSheet((colors) => ({
   container: {
     flex: 1,
@@ -13,6 +15,22 @@ export const mobileOnboardingStylesSheet = themedStyleSheet((colors) => ({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg
   },
+  bar: {
+    minHeight: 52,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.sm
+  },
+  // The chevron's edge, not its button's, on the page margin.
+  back: {
+    position: 'absolute',
+    left: spacing.sm
+  },
   brandName: {
     color: colors.textPrimary,
     fontSize: 17,
@@ -21,19 +39,17 @@ export const mobileOnboardingStylesSheet = themedStyleSheet((colors) => ({
   progress: {
     position: 'absolute',
     left: '50%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    transform: [{ translateX: -18 }]
+    height: PROGRESS_DOT.size
   },
   progressDot: {
-    width: 7,
-    height: 7,
+    position: 'absolute',
+    width: PROGRESS_DOT.size,
+    height: PROGRESS_DOT.size,
     borderRadius: radii.pill,
     backgroundColor: colors.borderSubtle
   },
   progressDotActive: {
-    width: 22,
+    width: PROGRESS_DOT.activeWidth,
     backgroundColor: colors.textPrimary
   },
   carouselViewport: {
@@ -92,6 +108,12 @@ export const mobileOnboardingStylesSheet = themedStyleSheet((colors) => ({
     alignSelf: 'center',
     gap: spacing.sm,
     paddingBottom: spacing.lg
+  },
+  notice: {
+    color: colors.textSecondary,
+    fontSize: typography.metaSize,
+    lineHeight: 18,
+    textAlign: 'center'
   },
   error: {
     color: colors.statusRed,

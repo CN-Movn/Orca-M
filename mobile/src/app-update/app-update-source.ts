@@ -2,7 +2,7 @@ import {
   compareAppVersions,
   isPrereleaseAppVersion,
   isValidAppVersion
-} from '../../../src/shared/app-lifecycle/identity/app-version'
+} from '#shared/app-lifecycle/identity/app-version'
 
 export class UpdateServiceError extends Error {
   constructor(readonly reason: 'rate-limited' | 'server-error') {

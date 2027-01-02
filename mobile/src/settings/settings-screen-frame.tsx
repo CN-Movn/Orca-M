@@ -48,12 +48,9 @@ export function SettingsScreen({
   onBack,
   trailing,
   children,
-  overlays,
-  fillContent = false
+  overlays
 }: SettingsNavBarProps & {
   children: ReactNode
-  /** Lets a centred loading or empty state fill the space under the bar. */
-  fillContent?: boolean
   /** Sheets and pickers, kept outside the scroll view so their backdrop covers the screen. */
   overlays?: ReactNode
 }) {
@@ -66,7 +63,6 @@ export function SettingsScreen({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           settingsScreenStyles.scrollContent,
-          fillContent && settingsScreenStyles.fill,
           { paddingBottom: insets.bottom + spacing.xl }
         ]}
         showsVerticalScrollIndicator={false}

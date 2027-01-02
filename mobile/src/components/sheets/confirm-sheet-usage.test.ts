@@ -30,7 +30,8 @@ describe('Confirm sheet body usage guard', () => {
     'src/terminal/quick-commands/QuickCommandsSheet.tsx',
     'src/source-control/review/diff-screen/MobileDiffReviewDrawers.tsx',
     'src/home/bots/MobileSharedAgentRequestRows.tsx',
-    'src/files/explorer/mobile-file-explorer-row-actions-sheet.tsx'
+    'src/files/explorer/mobile-file-explorer-row-actions-sheet.tsx',
+    'src/host-screen/workspace-actions/workspace-delete-confirm-sheet.tsx'
   ])
 
   it('never exposes ConfirmContent and only lets knowing drawer hosts reference ConfirmSheetBody', () => {

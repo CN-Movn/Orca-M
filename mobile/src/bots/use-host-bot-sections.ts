@@ -32,6 +32,7 @@ export function useHostBotSections(args: {
   hostId: string | undefined
   hostCapabilities: readonly string[]
   listings: readonly HostBotListing[]
+  listingsLive?: boolean
   /** First bot reads or relay discovery are still in flight for this screen. */
   loading?: boolean
   /** Relay discovery completed with no fresh snapshot for this connection. */

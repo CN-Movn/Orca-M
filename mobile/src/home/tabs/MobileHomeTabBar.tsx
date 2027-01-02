@@ -1,4 +1,4 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Animated, {
   ReduceMotion,
@@ -8,20 +8,49 @@ import Animated, {
 } from 'react-native-reanimated'
 import { AgentSpinnerActiveContext } from '../../agents/presentation/agent-spinner-visibility'
 import { pressFeedbackStyle } from '../../components/controls/press-feedback'
+import { GLASS_ON, glassSurface } from '../../components/glass/glass-surface'
+import { LensBar } from '../../components/glass/LensBar'
+import type { LensLook } from '../../components/glass/lens-bar-shared'
+import { SecondTabTapsContext, type SecondTabTaps } from '../../components/nav-bar/second-tab-tap'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
-import { useSoftKeyboard } from '../../platform/keyboard/keyboard-occlusion'
-import { spacing, type } from '../../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import {
   resolveTabNotificationDot,
   type NotificationDotSignal
 } from '../../orcam/notification-dots'
 import { NotificationDot } from '../../orcam/ui/notification-dot'
+import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
+import { hostOs } from '../../platform/host-os'
+import { spacing, type } from '../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useCappedType } from '../../theme/use-capped-type'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { HOME_TAB_ICONS, MoreIcon, type HomeTabIconProps } from './home-tab-icons'
 import { HOME_BAR_SLOTS, type HomeDestinationId } from './home-tab-order'
 import { HOME_EASE_OUT, type HomeBarItemId, type HomeTabId } from './home-tabs'
+
+const HOME_RAIL_TAB_HEIGHT = 56
+const BAR_HEIGHT = 62
+const BAR_PADDING = spacing.xs
+const BAR_SIDE_INSET = 20
+// Apple's pill is wider than its tab, so neighbours share the space between them.
+const PILL_BLEED = 4
+// iOS floats a bar into the home indicator's space; Android's navigation bar takes taps, so stay clear.
+const IOS_INDICATOR_OVERLAP = 13
+
+/** The gap under the floating bar. */
+function barBottomGap(bottomInset: number): number {
+  // Why lg: some Android tablets report a gesture inset smaller than the visible pill (#41969).
+  return Math.max(
+    hostOs() === 'ios' ? bottomInset - IOS_INDICATOR_OVERLAP : bottomInset + spacing.xs,
+    spacing.lg
+  )
+}
+/** The floating bar and the gap under it, before it has been laid out. */
+export const homeTabBarHeight = (bottomInset: number): number =>
+  BAR_HEIGHT + barBottomGap(bottomInset)
+
+/** Five tabs with the gaps between them; a shorter strip keeps the bar at the bottom. */
+export const HOME_RAIL_MIN_HEIGHT = 5 * HOME_RAIL_TAB_HEIGHT + 4 * spacing.sm
 
 export type HomeTabBadges = Partial<Record<HomeBarItemId, number>>
 export type HomeTabSignals = Partial<Record<HomeBarItemId | 'more', NotificationDotSignal>>
@@ -57,50 +86,102 @@ export const MobileHomeTabBar = memo(function MobileHomeTabBar(props: {
   moreOpen: boolean
   onSelect: (id: HomeBarItemId) => void
   onMore: () => void
+  /** Stood on end in a side strip, where the bar would otherwise take a row from the lists. */
+  rail?: boolean
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
+  const { rail = false } = props
   const labels = useHomeTabLabels()
-  const reduceMotion = useReduceMotion()
+  // A tab holds about ten letters, so the longest names have a shorter one here.
+  const shortLabels: Partial<typeof labels> = {
+    activity: t('home.tabBar.activity', 'Activity'),
+    automations: t('home.tabBar.automations', 'Automations'),
+    artifacts: t('home.tabBar.artifacts', 'Artifacts'),
+    skills: t('home.more.skills', 'Skills')
+  }
+  const inMore = useMemo(() => props.order.slice(HOME_BAR_SLOTS), [props.order])
   const tabs = useMemo<HomeBarItemId[]>(
     () => ['feed', ...props.order.slice(0, HOME_BAR_SLOTS)],
     [props.order]
   )
-  const inMore = useMemo(() => props.order.slice(HOME_BAR_SLOTS), [props.order])
-  return (
-    <View
-      // Why lg: some Android tablets report a gesture inset smaller than the visible pill (#41969).
-      style={[styles.bar, { paddingBottom: Math.max(props.bottomInset, spacing.lg) }]}
-      // Android has no 'tabbar' role and crashes on mount; iOS keeps its tab-bar trait.
-      accessibilityRole={Platform.OS === 'ios' ? 'tabbar' : 'tablist'}
-    >
-      {tabs.map((tab) => (
+  const selectTab = useCallback(
+    (index: number) => {
+      const tab = tabs[index]
+      if (tab === undefined) {
+        props.onMore()
+      } else {
+        props.onSelect(tab)
+      }
+    },
+    [props.onMore, props.onSelect, tabs]
+  )
+  const selectedInBar = props.moreOpen ? -1 : tabs.indexOf(props.active)
+  const signalOf = (tab: HomeBarItemId): NotificationDotSignal =>
+    props.signals?.[tab] ?? resolveTabNotificationDot(tab, { needsYou: props.badges[tab] ?? 0 })
+  const buttons = ({ inLens, lifted, zoom }: LensLook) => (
+    <>
+      {tabs.map((tab, index) => (
         <TabButton
           key={tab}
           icon={HOME_TAB_ICONS[tab]}
-          label={labels[tab]}
-          selected={tab === props.active && !props.moreOpen}
+          label={shortLabels[tab] ?? labels[tab]}
+          fullLabel={labels[tab]}
+          selected={index === selectedInBar}
+          tinted={inLens || (index === selectedInBar && !lifted)}
+          copy={inLens}
+          zoom={zoom}
+          rail={rail}
           badge={props.badges[tab] ?? 0}
-          signal={
-            props.signals?.[tab] ??
-            resolveTabNotificationDot(tab, { needsYou: props.badges[tab] ?? 0 })
-          }
+          signal={signalOf(tab)}
           tab={tab}
           onSelect={props.onSelect}
-          reduceMotion={reduceMotion}
         />
       ))}
       <TabButton
         icon={MoreIcon}
         label={t('home.tabs.more', 'More')}
         selected={props.moreOpen || inMore.some((id) => id === props.active)}
+        tinted={inLens || (selectedInBar === -1 && !lifted)}
+        copy={inLens}
+        zoom={zoom}
         expanded={props.moreOpen}
+        rail={rail}
         // More is an aggregate entry, never a notification surface.
         badge={0}
         signal="none"
         onPress={props.onMore}
-        reduceMotion={reduceMotion}
       />
+    </>
+  )
+  // Android has no 'tabbar' role and crashes on mount; iOS keeps its tab-bar trait.
+  const role = Platform.OS === 'ios' ? 'tabbar' : 'tablist'
+  if (rail) {
+    return (
+      <View style={styles.rail} accessibilityRole={role}>
+        {buttons({ inLens: false, lifted: false })}
+      </View>
+    )
+  }
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[styles.floating, { paddingBottom: barBottomGap(props.bottomInset) }]}
+    >
+      <View style={styles.barSlot} pointerEvents="box-none">
+        <LensBar
+          style={styles.bar}
+          accessibilityRole={role}
+          count={tabs.length + 1}
+          selected={selectedInBar === -1 ? tabs.length : selectedInBar}
+          onPick={selectTab}
+          chases
+          padding={BAR_PADDING}
+          bleed={PILL_BLEED}
+        >
+          {buttons}
+        </LensBar>
+      </View>
     </View>
   )
 })
@@ -108,6 +189,8 @@ export const MobileHomeTabBar = memo(function MobileHomeTabBar(props: {
 const TabButton = memo(function TabButton(props: {
   icon: (props: HomeTabIconProps) => React.JSX.Element
   label: string
+  /** What a screen reader says when the label is a short form. */
+  fullLabel?: string
   selected: boolean
   badge: number
   signal: NotificationDotSignal
@@ -115,14 +198,23 @@ const TabButton = memo(function TabButton(props: {
   tab?: HomeBarItemId
   onSelect?: (tab: HomeBarItemId) => void
   onPress?: () => void
-  reduceMotion: boolean
   /** Set when the tab opens a sheet rather than a page. */
   expanded?: boolean
+  rail: boolean
+  /** In the accent: the picked tab, and every tab seen through the lens. */
+  tinted: boolean
+  /** The lens's picture of the tab: it shows, and nothing else. */
+  copy: boolean
+  zoom?: number
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
+  // As iOS's own bar: larger text grows the screen, never these.
+  const labelType = useCappedType(type.tabLabel, 1)
+  const reduceMotion = useReduceMotion()
   const Icon = props.icon
-  const tint = props.selected ? colors.textPrimary : colors.textMuted
+  const { zoom = 1, fullLabel = props.label } = props
+  const tint = props.tinted ? colors.accentBlue : colors.textPrimary
   const hasSignal = props.signal !== 'none'
   const press = useCallback(() => {
     if (props.onSelect && props.tab) {
@@ -131,45 +223,79 @@ const TabButton = memo(function TabButton(props: {
       props.onPress?.()
     }
   }, [props.onPress, props.onSelect, props.tab])
+  const face = (
+    <>
+      <View style={[styles.icon, zoom !== 1 && { width: 30 * zoom, height: 27 * zoom }]}>
+        <Icon size={26 * zoom} color={tint} active />
+        <TabBadge signal={props.signal} badge={props.badge} reduceMotion={reduceMotion} />
+      </View>
+      <Text
+        style={[
+          labelType,
+          props.rail && styles.railLabel,
+          zoom !== 1 && {
+            fontSize: labelType.fontSize * zoom,
+            lineHeight: labelType.lineHeight * zoom
+          },
+          { color: tint }
+        ]}
+        numberOfLines={1}
+      >
+        {props.label}
+      </Text>
+    </>
+  )
+  if (props.copy) {
+    return (
+      <View style={styles.tab} aria-hidden>
+        {face}
+      </View>
+    )
+  }
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityLabel={
-        hasSignal ? `${props.label}, ${props.badge > 0 ? props.badge : props.signal}` : props.label
+        hasSignal ? `${fullLabel}, ${props.badge > 0 ? props.badge : props.signal}` : fullLabel
       }
       accessibilityState={{
         selected: props.selected,
         ...(props.expanded !== undefined && { expanded: props.expanded })
       }}
+      // The page drops accessibilityState.selected without emitting aria-selected; set both.
+      aria-selected={props.selected}
       onPress={press}
       // A tab is a button, so it dims while held; it never scales.
       style={({ pressed }) => [
-        styles.tab,
-        pressFeedbackStyle('button', pressed, {
-          fill: colors.translucentFill,
-          reduceMotion: props.reduceMotion
-        })
+        props.rail ? styles.railTab : styles.tab,
+        // The lens answers a touch on the bar; without one the tab dims.
+        (props.rail || reduceMotion || (Platform.OS === 'web' && !GLASS_ON)) &&
+          pressFeedbackStyle('button', pressed, {
+            fill: colors.translucentFill,
+            reduceMotion
+          })
       ]}
     >
-      <View style={styles.icon}>
-        <Icon size={24} color={tint} active={props.selected} />
-        <TabBadge signal={props.signal} reduceMotion={props.reduceMotion} />
-      </View>
-      <Text style={[styles.label, { color: tint }]} numberOfLines={1}>
-        {props.label}
-      </Text>
+      {face}
     </Pressable>
   )
 })
 
 export const HomeTabPane = memo(
-  function HomeTabPane(props: { visible: boolean; spinnerActive: boolean; children: ReactNode }) {
+  function HomeTabPane(props: {
+    visible: boolean
+    spinnerActive: boolean
+    secondTaps: SecondTabTaps | null
+    children: ReactNode
+  }) {
     const styles = useThemedStyles(stylesSheet)
     return (
       <View style={props.visible ? styles.fill : styles.hidden}>
-        <AgentSpinnerActiveContext value={props.spinnerActive}>
-          {props.children}
-        </AgentSpinnerActiveContext>
+        <SecondTabTapsContext value={props.secondTaps}>
+          <AgentSpinnerActiveContext value={props.spinnerActive}>
+            {props.children}
+          </AgentSpinnerActiveContext>
+        </SecondTabTapsContext>
       </View>
     )
   },
@@ -177,16 +303,10 @@ export const HomeTabPane = memo(
   (previous, next) =>
     previous.visible === next.visible &&
     previous.spinnerActive === next.spinnerActive &&
-    !next.visible
+    (next.visible
+      ? previous.secondTaps === next.secondTaps && previous.children === next.children
+      : true)
 )
-
-// The keyboard covers the tab bar, so it steps out and a tab's bottom search bar sits right on the keyboard.
-export function HomeTabBarUnderKeyboard(props: { focused: boolean; children: ReactNode }) {
-  const styles = useThemedStyles(stylesSheet)
-  const keyboardUp = useSoftKeyboard().visible
-  // Hidden, not unmounted, so its badges don't replay their entrance; a keyboard above Home leaves it be.
-  return <View style={props.focused && keyboardUp && styles.hidden}>{props.children}</View>
-}
 
 const BADGE_IN_MS = 150
 const BADGE_OUT_MS = 120
@@ -199,20 +319,24 @@ const BADGE_FROM_SCALE = 0.9
  */
 const TabBadge = memo(function TabBadge({
   signal,
+  badge,
   reduceMotion
 }: {
   signal: NotificationDotSignal
+  badge: number
   reduceMotion: boolean
 }) {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const shown = signal !== 'none'
+  const shown = signal !== 'none' || badge > 0
+  const effective: NotificationDotSignal =
+    signal !== 'none' ? signal : badge > 0 ? 'yellow' : 'none'
   // The dot it fades out with once the signal clears.
-  const [lastSignal, setLastSignal] = useState<NotificationDotSignal>(signal)
-  if (shown && signal !== lastSignal) {
-    setLastSignal(signal)
+  const [lastSignal, setLastSignal] = useState<NotificationDotSignal>(effective)
+  if (shown && effective !== lastSignal) {
+    setLastSignal(effective)
   }
-  const progress = useSharedValue(0)
+  const progress = useSharedValue(shown ? 1 : 0)
   useEffect(() => {
     progress.set(
       withTiming(shown ? 1 : 0, {
@@ -234,36 +358,40 @@ const TabBadge = memo(function TabBadge({
   )
   return (
     <Animated.View style={[styles.badgeAnchor, style]} pointerEvents="none">
-      <NotificationDot signal={shown ? signal : lastSignal} ringColor={colors.bgBase} />
+      <NotificationDot
+        signal={shown ? effective : lastSignal}
+        ringColor={GLASS_ON ? undefined : colors.sheetGroup}
+      />
     </Animated.View>
   )
 })
 
-const stylesSheet = themedStyleSheet((colors) => ({
+const stylesSheet = themedStyleSheet((colors, scheme) => ({
+  floating: { paddingHorizontal: BAR_SIDE_INSET, alignItems: 'center' },
+  barSlot: { width: '100%', maxWidth: 480 },
   bar: {
-    flexDirection: 'row',
-    paddingTop: 6,
-    paddingHorizontal: spacing.xs,
-    backgroundColor: colors.bgBase,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderSubtle
+    height: BAR_HEIGHT,
+    padding: BAR_PADDING,
+    borderRadius: BAR_HEIGHT / 2,
+    ...glassSurface('control', scheme, {
+      backgroundColor: colors.sheetGroup,
+      // A ring, not a border, which would shift the pill; lighter than the bar in dark mode, as its edge should be.
+      boxShadow: `0px 0px 0px 1px ${scheme === 'dark' ? 'rgba(255, 255, 255, 0.2)' : colors.composerBorder}, 0px 6px 20px rgba(0, 0, 0, ${scheme === 'dark' ? 0.4 : 0.12})`
+    })
   },
   tab: {
     flex: 1,
-    minHeight: 44,
+    minWidth: 0,
     alignItems: 'center',
-    gap: 3,
-    paddingTop: 2
+    justifyContent: 'center',
+    gap: 1
   },
-  icon: { width: 30, height: 26, alignItems: 'center', justifyContent: 'center' },
-  label: type.tabLabel,
-  // Sits at the glyph's top-right corner, clear of the icon strokes.
-  badgeAnchor: {
-    position: 'absolute',
-    top: -2,
-    left: 20,
-    alignItems: 'flex-start'
-  },
+  rail: { flex: 1, justifyContent: 'center', gap: spacing.sm },
+  railTab: { height: HOME_RAIL_TAB_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  icon: { width: 30, height: 27, alignItems: 'center', justifyContent: 'center' },
+  railLabel: { fontSize: 11, lineHeight: 13 },
+  // Over the glyph's shoulder and inside the bar's edge, also once the lens enlarges it.
+  badgeAnchor: { position: 'absolute', top: -4, left: 21, right: -41, alignItems: 'flex-start' },
   fill: { flex: 1 },
   hidden: { display: 'none' }
 }))

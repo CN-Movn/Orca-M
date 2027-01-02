@@ -19,19 +19,11 @@ export function MobileBotSettingsOffline(props: {
     connState: online === false ? 'disconnected' : live,
     lastConnectedAt: client?.getLastConnectedAt() ?? null,
     outage: false,
-    forceReconnect: null,
     hasData: true,
     asOf: null
   })
   if (!banner) {
     return null
   }
-  return (
-    <HostOfflineBanner
-      hostName={props.hostName}
-      offline={banner.offline}
-      asOf={null}
-      onRetry={banner.retry}
-    />
-  )
+  return <HostOfflineBanner hostName={props.hostName} state={banner} />
 }

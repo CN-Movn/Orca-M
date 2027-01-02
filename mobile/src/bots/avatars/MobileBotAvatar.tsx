@@ -127,7 +127,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   tile: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bgRaised,
+    backgroundColor: colors.translucentFill,
     overflow: 'hidden'
   },
   window: {

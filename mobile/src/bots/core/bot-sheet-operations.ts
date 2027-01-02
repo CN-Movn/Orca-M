@@ -1,13 +1,9 @@
 import * as z from 'zod'
-import {
-  BotActivityViewSchema,
-  type BotActivityView
-} from '../../../../src/shared/bots/work/bot-activity-schema'
+import { BotActivityViewSchema, type BotActivityView } from '#shared/bots/work/bot-activity-schema'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
 import { phoneBotReply, type PhoneBot } from './host-bots-operations'
-import { botMemberSource, type BotMember } from '../../../../src/shared/bot-types'
-import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
+import { botMemberSource, type BotMember } from '#shared/bot-types'
 
 export type SheetBot = PhoneBot
 
@@ -136,7 +132,7 @@ export async function saveRemovingMembers<U extends object>(
 /** Keep only me: one removal each, on the host, so a concurrent edit is kept and an older host
  *  takes it. Resolves to the names of whoever couldn't be removed. */
 export async function removeEveryoneWhoCanAsk(
-  client: RpcClient,
+  client: Parameters<typeof botUpdate.request>[0],
   bot: { id: string; members: readonly BotMember[] },
   onBot: (bot: PhoneBot) => void
 ): Promise<string[]> {

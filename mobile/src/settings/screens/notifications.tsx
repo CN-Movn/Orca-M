@@ -26,7 +26,6 @@ export default function NotificationSettingsPage() {
     >
       {(enabled) => (
         <>
-          {isLocalOnlyMode() ? null : <NativeNotificationDeliverySettings enabled={enabled} />}
           {isLocalOnlyMode() ? (
             <SettingsSection>
               <ListRow
@@ -36,7 +35,9 @@ export default function NotificationSettingsPage() {
               />
             </SettingsSection>
           ) : (
-            <NotificationDisplayTest onTroubleshoot={() => router.push('/troubleshoot')} />
+            <NativeNotificationDeliverySettings enabled={enabled}>
+              <NotificationDisplayTest onTroubleshoot={() => router.push('/troubleshoot')} />
+            </NativeNotificationDeliverySettings>
           )}
         </>
       )}

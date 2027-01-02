@@ -1,3 +1,4 @@
+import { Megaphone } from 'lucide-react-native'
 import { memo, useCallback, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
 import Animated, {
@@ -12,17 +13,18 @@ import { DragReorderList } from '../../components/reorder/DragReorderList'
 import { setDragReorderScrollEnabled } from '../../components/reorder/drag-reorder-scroll-lock'
 import { translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import {
   resolveTabNotificationDot,
   type NotificationDotSignal
 } from '../../orcam/notification-dots'
-import { isLocalOnlyMode } from '../../orcam/local-mode-config'
 import { useLocalRuntimeSnapshot } from '../../orcam/local-runtime'
 import { NotificationDot } from '../../orcam/ui/notification-dot'
 import { OrcaMAppLogo, OrcaMIcon } from '../../orcam/ui/orcam-icon-adapter'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { ANNOUNCEMENTS } from '../../whats-new/announcements'
 import { HOME_TAB_ICONS } from './home-tab-icons'
 import {
   HOME_BAR_SLOTS,
@@ -56,7 +58,7 @@ function saveOrder(order: readonly HomeDestinationId[]) {
   })
 }
 
-type OpenItem = (id: HomeBarItemId | 'settings' | 'engine') => void
+type OpenItem = (id: HomeBarItemId | 'settings' | 'engine' | 'whatsNew') => void
 type SheetProps = {
   order: readonly HomeDestinationId[]
   active: HomeTabId
@@ -80,8 +82,14 @@ export function HomeMoreSheet({
   showArtifacts,
   onOpen,
   onClose,
-  onAfterClose
-}: SheetProps & { visible: boolean; onAfterClose: () => void }) {
+  onAfterClose,
+  onRailPreview
+}: SheetProps & {
+  visible: boolean
+  onAfterClose: () => void
+  /** Set while Home's tabs stand in the side strip, in view beside the sheet: they follow the drag there. */
+  onRailPreview: ((order: readonly HomeDestinationId[] | null) => void) | null
+}) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const [editing, setEditing] = useState(false)
@@ -90,8 +98,13 @@ export function HomeMoreSheet({
     SheetProps,
     'badges' | 'signals' | 'showArtifacts'
   > | null>(null)
+  // Settled as the sheet starts to rise: a later answer would move the rows, so it waits for the next time.
+  const [listsArtifacts, setListsArtifacts] = useState<boolean | null>(null)
+  if (visible && listsArtifacts === null) {
+    setListsArtifacts(showArtifacts)
+  }
   const previewRef = useRef<PreviewHandle>(null)
-  const preview = useCallback((next: readonly HomeDestinationId[] | null) => {
+  const previewBelow = useCallback((next: readonly HomeDestinationId[] | null) => {
     previewRef.current?.show(next)
   }, [])
   return (
@@ -101,21 +114,25 @@ export function HomeMoreSheet({
       onAfterClose={() => {
         setFrozen(null)
         setEditing(false)
+        setListsArtifacts(null)
         onAfterClose()
       }}
       contentScrollable={false}
       dragContentToDismiss={false}
       footer={
-        <PreviewTabBar
-          ref={previewRef}
-          order={order}
-          active={active}
-          bottomInset={bottomInset}
-          badges={badges}
-          signals={signals}
-          onOpen={onOpen}
-          onClose={onClose}
-        />
+        onRailPreview ? undefined : (
+          <PreviewTabBar
+            ref={previewRef}
+            order={order}
+            active={active}
+            bottomInset={bottomInset}
+            badges={frozen?.badges ?? badges}
+            signals={frozen?.signals ?? signals}
+            moreOpen={visible}
+            onOpen={onOpen}
+            onClose={onClose}
+          />
+        )
       }
     >
       <View style={styles.shrink}>
@@ -129,10 +146,11 @@ export function HomeMoreSheet({
                 }
               : undefined
           }
-          trailing={{
-            label: editing ? t('common.done', 'Done') : t('home.more.edit', 'Edit'),
-            onPress: () => setEditing((current) => !current)
-          }}
+          trailing={
+            editing
+              ? { label: t('common.done', 'Done'), onPress: () => setEditing(false) }
+              : { label: t('home.more.edit', 'Edit'), onPress: () => setEditing(true) }
+          }
         />
         <DestinationList
           order={order}
@@ -140,10 +158,10 @@ export function HomeMoreSheet({
           editing={editing}
           badges={frozen?.badges ?? badges}
           signals={frozen?.signals ?? signals}
-          showArtifacts={frozen?.showArtifacts ?? showArtifacts}
+          showArtifacts={listsArtifacts ?? showArtifacts}
           onFreeze={setFrozen}
           onOpen={onOpen}
-          onPreview={preview}
+          onPreview={onRailPreview ?? previewBelow}
         />
       </View>
     </BottomDrawer>
@@ -182,13 +200,14 @@ const DestinationList = memo(function DestinationList({
     () => order.filter((id) => id !== 'artifacts' || showArtifacts),
     [order, showArtifacts]
   )
-  const entries = useMemo<Entry[]>(() => {
-    return [
+  const entries = useMemo<Entry[]>(
+    () => [
       ...listedDestination.slice(0, HOME_BAR_SLOTS),
       IN_MORE,
       ...listedDestination.slice(HOME_BAR_SLOTS)
-    ]
-  }, [listedDestination])
+    ],
+    [listedDestination]
+  )
   const orderOf = (keys: readonly string[]) => {
     const byKey = new Map<string, Entry>(entries.map((entry) => [entry, entry]))
     const listed = keys.flatMap((key) => byKey.get(key) ?? []).filter(isDestinationEntry)
@@ -205,8 +224,7 @@ const DestinationList = memo(function DestinationList({
     [scrollRef, onPreview, onFreeze, badges, signals, showArtifacts]
   )
   const moveListed = (id: HomeDestinationId, delta: number) => {
-    const currentListed = listedDestination
-    const moved = moveHomeDestination(currentListed, id, delta)
+    const moved = moveHomeDestination(listedDestination, id, delta)
     saveOrder(withListedOrder(order, moved))
   }
   const row = (id: HomeBarItemId, locked = false) => {
@@ -293,8 +311,8 @@ const DestinationList = memo(function DestinationList({
         scrollContentHeight.value = height
       }}
     >
-      <ListGroup separatorInset={LIST_LEADING_INSET}>
-        {row('feed', true)}
+      <ListGroup separatorInset={LIST_LEADING_INSET} style={styles.groups}>
+        <View style={styles.fixedRow}>{row('feed', true)}</View>
         {editing ? (
           <DragReorderList
             items={entries}
@@ -336,6 +354,14 @@ const DestinationList = memo(function DestinationList({
         </ListGroup>
       ) : null}
       <ListGroup>
+        {!localMode && ANNOUNCEMENTS.length > 0 ? (
+          <ListRow
+            title={t('whatsNew.title', 'What’s new')}
+            leading={<Megaphone size={22} color={colors.textPrimary} strokeWidth={1.5} />}
+            navigates
+            onPress={() => onOpen('whatsNew')}
+          />
+        ) : null}
         <ListRow
           title={t('home.more.settings', 'Settings')}
           leading={<OrcaMIcon name="general" size={22} color={colors.textPrimary} />}
@@ -389,12 +415,14 @@ function PreviewTabBar({
   bottomInset,
   badges,
   signals,
+  moreOpen,
   onOpen,
   onClose
 }: Pick<
   SheetProps,
   'order' | 'active' | 'bottomInset' | 'badges' | 'signals' | 'onOpen' | 'onClose'
 > & {
+  moreOpen: boolean
   ref: Ref<PreviewHandle>
 }) {
   const [dragged, setDragged] = useState<readonly HomeDestinationId[] | null>(null)
@@ -406,7 +434,7 @@ function PreviewTabBar({
       bottomInset={bottomInset}
       badges={badges}
       signals={signals}
-      moreOpen
+      moreOpen={moreOpen}
       onSelect={onOpen}
       onMore={onClose}
     />
@@ -416,6 +444,10 @@ function PreviewTabBar({
 const stylesSheet = themedStyleSheet((colors) => ({
   shrink: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   content: { gap: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.lg },
+  // The sheet shows through between the two groups; each row brings its own surface.
+  groups: { backgroundColor: 'transparent' },
+  // Reaches a point under the hairline and the row below, so no sheet shows between them.
+  fixedRow: { backgroundColor: colors.sheetGroup, paddingBottom: 1, marginBottom: -1 },
   // Lines up with the grips below it.
   lock: { width: 18, alignItems: 'center' },
   leadingWrap: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
@@ -431,9 +463,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
   moveButtonDisabled: { opacity: 0.28 },
   moveButtonPressed: { backgroundColor: colors.translucentFill },
   split: {
-    backgroundColor: colors.sheetSurface,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.xsm
   },
   splitLabel: { ...type.sectionHeader, color: colors.textSecondary }

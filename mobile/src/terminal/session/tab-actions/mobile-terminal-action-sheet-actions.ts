@@ -1,7 +1,7 @@
 import { Eraser, Monitor, Pencil, Smartphone } from 'lucide-react-native'
+import { isLocalOnlyMode } from '../../../orcam/local-mode-config'
 import type { ActionSheetAction } from '../../../components/sheets/ActionSheetModal'
 import type { Translate } from '../../../i18n/mobile-i18n'
-import { isLocalOnlyMode } from '../../../orcam/local-mode-config'
 import type { MobileNativeChatTab } from '../../../session/native-chat/conversation/mobile-native-chat-eligibility'
 import { getMobileNativeChatToggleActions } from '../../../session/native-chat/conversation/mobile-native-chat-toggle-action'
 
@@ -29,29 +29,35 @@ export function getMobileTerminalActionSheetActions<
     return []
   }
   const phoneMode = args.isPhoneMode(target.handle)
+  const chatToggle = getMobileNativeChatToggleActions({
+    terminalHandle: target.handle,
+    tabs: args.tabs,
+    isTabChatView: args.isTabChatView,
+    nativeChatTranscriptIsLocalReadable: args.nativeChatTranscriptIsLocalReadable,
+    onToggle: args.onToggleChat,
+    t
+  })
+  const readsChat =
+    chatToggle.length > 0 &&
+    args.tabs.some((tab) => tab.terminal === target.handle && args.isTabChatView(tab.id))
+  // The chat covers the terminal, so its width and Clear would act there on something unseen.
+  const onTerminal = (action: ActionSheetAction) => (readsChat ? [] : [action])
   return [
-    ...getMobileNativeChatToggleActions({
-      terminalHandle: target.handle,
-      tabs: args.tabs,
-      isTabChatView: args.isTabChatView,
-      nativeChatTranscriptIsLocalReadable: args.nativeChatTranscriptIsLocalReadable,
-      onToggle: args.onToggleChat,
-      t
-    }),
+    ...chatToggle,
     ...args.chatContinuationActions,
     ...(isLocalOnlyMode()
       ? []
       : [
-          {
+          ...onTerminal({
             id: 'toggleDisplayMode',
             label: phoneMode
-              ? t('session.terminalActionSheetActions.switchToDesktop', 'Switch to desktop')
-              : t('session.terminalActionSheetActions.switchToPhone', 'Switch to phone'),
+              ? t('session.terminalActionSheetActions.useDesktopWidth', 'Use desktop width')
+              : t('session.terminalActionSheetActions.fitToPhone', 'Fit to phone'),
             icon: phoneMode ? Monitor : Smartphone,
             onPress: () => {
               args.onToggleDisplayMode(target.handle)
             }
-          }
+          })
         ]),
     {
       id: 'rename',
@@ -62,13 +68,13 @@ export function getMobileTerminalActionSheetActions<
         args.onRename(target)
       }
     },
-    {
+    ...onTerminal({
       id: 'clearTerminal',
       label: t('session.terminalActionSheetActions.clearTerminal', 'Clear terminal'),
       icon: Eraser,
       onPress: () => {
         args.onClear(target)
       }
-    }
+    })
   ]
 }

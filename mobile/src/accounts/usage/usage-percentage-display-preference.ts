@@ -1,4 +1,4 @@
-import type { UsagePercentageDisplay } from '../../../../src/shared/agent-usage/display/usage-percentage-display'
+import type { UsagePercentageDisplay } from '#shared/agent-usage/display/usage-percentage-display'
 import { createStoredPreference } from '../../storage/create-stored-preference'
 
 // Per device, like desktop's setting: one phone can show remaining while the desktop shows used.

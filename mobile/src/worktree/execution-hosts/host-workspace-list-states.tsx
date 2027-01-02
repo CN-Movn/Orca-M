@@ -1,7 +1,9 @@
 import { Text, View } from 'react-native'
-import { CircleAlert, FolderTree, KeyRound, WifiOff } from 'lucide-react-native'
+import { CircleAlert, FolderTree, WifiOff } from 'lucide-react-native'
 import { MobileNoMatchState, MobileStateView } from '../../components/feedback/MobileStateView'
+import { MobilePairingRefusedState } from '../../components/host-connection/MobilePairingRefusedState'
 import { isLocalOnlyMode } from '../../orcam/local-mode-config'
+import { KeyRound } from 'lucide-react-native'
 import { spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import {
@@ -17,6 +19,7 @@ import {
 
 export function HostWorkspaceListStates(
   props: HostWorkspaceListStateInput & {
+    hostId: string
     search: string
     activeFilterCount: number
     bottomInset: number
@@ -24,13 +27,18 @@ export function HostWorkspaceListStates(
     pausedBotMatches?: number
     onShowPausedBots?: () => void
     onClearSearch: () => void
-    onReconnect: (() => void) | null
-    onRetryPairing: (() => void) | null
+    onReconnect: () => void
+    onRetryPairing?: (() => void) | null
+    onRepair?: () => void
+    redialing: boolean
     /** A workspace can start here, from the bar's +. */
     canCreate: boolean
+    /** The computer has no project to start one in. */
+    noProjects: boolean
+    /** Null when the computer can't take one from a phone. */
+    onAddProject: (() => void) | null
     onClearFilters: () => void
     onRetryLoad: () => void
-    onRepair: () => void
   }
 ) {
   const t = useMobileTranslation()
@@ -47,35 +55,16 @@ export function HostWorkspaceListStates(
             'orcam.host.unavailableMessage',
             'Refreshing the local pairing and reconnecting automatically.'
           )}
-          action={{
-            label: t('common.offline.reconnect', 'Reconnect'),
-            onPress: reconnect
-          }}
+          action={
+            reconnect
+              ? { label: t('common.offline.reconnect', 'Reconnect'), onPress: reconnect }
+              : null
+          }
           bottomInset={bottomInset}
         />
       )
     }
-    return (
-      <MobileStateView
-        icon={KeyRound}
-        title={t('worktree.hostWorkspaceListStates.pairingRefused', 'Pairing was refused')}
-        message={t(
-          'worktree.hostWorkspaceListStates.pairAgain',
-          'Pair again from Orca on your computer.'
-        )}
-        action={{
-          label: t('components.authFailedBannerActions.repair', 'Re-pair'),
-          onPress: props.onRepair
-        }}
-        // A refusal can be a passing one (#5200): Retry is worth one tap before pairing again.
-        secondaryAction={
-          props.onRetryPairing
-            ? { label: t('common.retry', 'Retry'), onPress: props.onRetryPairing }
-            : null
-        }
-        bottomInset={bottomInset}
-      />
-    )
+    return <MobilePairingRefusedState hostId={props.hostId} bottomInset={bottomInset} />
   }
   if (state === 'loading') {
     return (
@@ -103,11 +92,13 @@ export function HostWorkspaceListStates(
             'Check that your computer is awake and Orca is running'
           )
         }
-        action={
-          props.onReconnect
-            ? { label: t('common.offline.reconnect', 'Reconnect'), onPress: props.onReconnect }
-            : null
-        }
+        action={{
+          label: props.redialing
+            ? t('connection.connectionHealth.connecting', 'Connecting…')
+            : t('common.offline.reconnect', 'Reconnect'),
+          onPress: props.onReconnect,
+          disabled: props.redialing
+        }}
         bottomInset={bottomInset}
       />
     )
@@ -125,6 +116,23 @@ export function HostWorkspaceListStates(
   }
   if (state === 'empty') {
     const paused = props.pausedBotMatches ?? 0
+    if (props.noProjects && props.canCreate && !props.search && props.activeFilterCount === 0) {
+      return (
+        <MobileStateView
+          icon={FolderTree}
+          title={t('components.newWorktreeFormSheet.noProjectsYet', 'No projects yet')}
+          action={
+            props.onAddProject
+              ? {
+                  label: t('projectAdmission.addProject', 'Add project'),
+                  onPress: props.onAddProject
+                }
+              : null
+          }
+          bottomInset={bottomInset}
+        />
+      )
+    }
     return props.search ? (
       paused > 0 && props.onShowPausedBots ? (
         <MobileNoMatchState

@@ -1,11 +1,14 @@
-import type { ReactNode } from 'react'
-import { View, Text, Pressable } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { View, Text } from 'react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { triggerMediumImpact } from '../../platform/haptics/haptics'
 import { spacing, radii, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { RisenSheetRows, useHoldTaps } from '../bottom-drawer/second-tap-guard'
 import { BottomDrawer } from '../bottom-drawer/BottomDrawer'
 import { MobilePendingButton } from '../controls/MobilePendingButton'
+import { useTapAfterFlick } from '../list/use-tap-after-flick'
 
 type ContentProps = {
   /** Above a centred title, e.g. a security confirm's shield tile. */
@@ -58,13 +61,35 @@ export function ConfirmSheetBody({
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
+  const holdTaps = useHoldTaps()
+  // Pulling a sheet with unsaved text brings the question up, and its answer comes right behind.
+  const cancel = useTapAfterFlick(() => {
+    holdTaps()
+    onCancelPress?.()
+    onCancel()
+  }, confirmInSheet?.busy === true)
+  const confirm = useTapAfterFlick(
+    () => {
+      holdTaps()
+      if (destructive) {
+        triggerMediumImpact()
+      }
+      onConfirm?.()
+      if (!confirmInSheet) {
+        onCancel()
+      }
+    },
+    confirmInSheet !== undefined && (confirmInSheet.busy || !confirmInSheet.ready)
+  )
   const messageStyle = [styles.message, media ? styles.centred : null]
   const messageLines = typeof message === 'string' || !message ? null : keyedMessageLines(message)
   return (
     <>
       <View style={styles.content}>
         {media ? <View style={styles.media}>{media}</View> : null}
-        <Text style={[styles.title, media ? styles.centred : null]}>{title}</Text>
+        <Text style={[styles.title, media ? styles.centred : null]} accessibilityRole="header">
+          {title}
+        </Text>
         {typeof message === 'string' ? (
           message ? (
             <Text style={messageStyle}>{message}</Text>
@@ -78,59 +103,71 @@ export function ConfirmSheetBody({
         )}
         {details}
       </View>
-      <View style={styles.buttons}>
+      <RisenSheetRows style={styles.buttons}>
         {cancelLabel === null ? null : (
-          <Pressable
-            style={({ pressed }) => [
-              styles.button,
-              styles.cancelButton,
-              confirmInSheet && styles.middle,
-              pressed && styles.pressed
-            ]}
-            disabled={confirmInSheet?.busy}
-            onPress={() => {
-              onCancelPress?.()
-              onCancel()
-            }}
-          >
-            <Text style={styles.cancelText}>{cancelLabel ?? t('common.cancel', 'Cancel')}</Text>
-          </Pressable>
-        )}
-        {confirmInSheet ? (
           <MobilePendingButton
-            label={confirmLabel ?? t('common.confirm', 'Confirm')}
+            label={cancelLabel ?? t('common.cancel', 'Cancel')}
             numberOfLines={0}
-            pending={confirmInSheet.busy}
-            disabled={!confirmInSheet.ready}
-            onPress={() => onConfirm?.()}
-            spinnerColor={destructive ? colors.onStatusRed : colors.bgBase}
-            style={[
-              styles.button,
-              styles.middle,
-              destructive ? styles.destructiveButton : styles.confirmButton
-            ]}
-            labelStyle={[destructive ? styles.destructiveText : styles.confirmText, styles.centred]}
+            disabled={confirmInSheet?.busy}
+            {...cancel}
+            spinnerColor={colors.textPrimary}
+            style={[styles.button, styles.cancelButton]}
+            labelStyle={styles.cancelText}
           />
-        ) : (
-          <Pressable
-            style={({ pressed }) => [
-              styles.button,
-              destructive ? styles.destructiveButton : styles.confirmButton,
-              pressed && styles.pressed
-            ]}
-            onPress={() => {
-              onConfirm?.()
-              onCancel()
-            }}
-          >
-            <Text style={destructive ? styles.destructiveText : styles.confirmText}>
-              {confirmLabel ?? t('common.confirm', 'Confirm')}
-            </Text>
-          </Pressable>
         )}
-      </View>
+        <MobilePendingButton
+          label={confirmLabel ?? t('common.confirm', 'Confirm')}
+          numberOfLines={0}
+          pending={confirmInSheet?.busy}
+          disabled={confirmInSheet?.ready === false}
+          {...confirm}
+          spinnerColor={destructive ? colors.onStatusRed : colors.bgBase}
+          style={[styles.button, destructive ? styles.destructiveButton : styles.confirmButton]}
+          labelStyle={destructive ? styles.destructiveText : styles.confirmText}
+        />
+      </RisenSheetRows>
     </>
   )
+}
+
+/** For a sheet that holds unsaved text: `leave` and every other way out ask first, in the sheet's own place.
+ *  Leaving the question any way but Discard goes back to the text. */
+export function useDiscardQuestion({
+  unsaved,
+  subject,
+  onClose
+}: {
+  unsaved: boolean
+  subject: string
+  onClose: () => void
+}) {
+  const t = useMobileTranslation()
+  const [discard, setDiscard] = useState<{ run: () => void } | null>(null)
+  if (discard && !unsaved) {
+    setDiscard(null)
+  }
+  const keep = () => setDiscard(null)
+  const question = discard ? (
+    <ConfirmSheetBody
+      title={t('automations.mobile.discardChangesTitle', 'Discard changes?')}
+      message={subject}
+      confirmLabel={t('automations.mobile.discard', 'Discard')}
+      cancelLabel={t('automations.mobile.keepEditing', 'Keep editing')}
+      destructive
+      confirmInSheet={{ ready: true, busy: false }}
+      // It stays up as the sheet leaves, and goes with the text.
+      onConfirm={discard.run}
+      onCancel={keep}
+    />
+  ) : null
+  return {
+    leave: (run: () => void) => (unsaved ? setDiscard({ run }) : run()),
+    question,
+    dismissProps: {
+      dismissible: !unsaved,
+      onDismissBlocked: discard ? keep : () => setDiscard({ run: onClose })
+    }
+  }
 }
 
 function keyedMessageLines(lines: readonly string[]): { key: string; text: string }[] {
@@ -175,7 +212,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  middle: { justifyContent: 'center' },
   cancelButton: {
     backgroundColor: colors.sheetGroup
   },
@@ -185,20 +221,20 @@ const stylesSheet = themedStyleSheet((colors) => ({
   destructiveButton: {
     backgroundColor: colors.statusRed
   },
-  pressed: {
-    opacity: 0.7
-  },
   cancelText: {
     ...type.button,
-    color: colors.textSecondary
+    color: colors.textSecondary,
+    textAlign: 'center'
   },
   confirmText: {
     ...type.button,
-    color: colors.bgBase
+    color: colors.bgBase,
+    textAlign: 'center'
   },
   // The desktop's destructive-foreground: dark ink on dark's light red, white on light's.
   destructiveText: {
     ...type.button,
-    color: colors.onStatusRed
+    color: colors.onStatusRed,
+    textAlign: 'center'
   }
 }))

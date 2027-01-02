@@ -185,7 +185,7 @@ export function useMobileBotsListParts(
           facts={groupFacts}
           isReadOnly={isReadOnly}
           divider={view.botDivider === true}
-          onPress={() => latest.current.groupEditor.open(groupFacts.group, groupFacts.host?.id)}
+          onPress={() => latest.current.groupEditor.open(groupFacts)}
           onLongPress={() =>
             latest.current.groupEditor.showActions(groupFacts.group, groupFacts.host?.id)
           }
