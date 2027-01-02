@@ -141,10 +141,19 @@ export function useDrawerDrag(
     screenExtent: number
     onDismiss: () => void
     onDragDismissChange?: (dismissing: boolean) => void
+    onDraggingChange?: (dragging: boolean) => void
   }
 ) {
-  const { progress, fade, extent, screenExtent, reducedMotion, onDismiss, onDragDismissChange } =
-    args
+  const {
+    progress,
+    fade,
+    extent,
+    screenExtent,
+    reducedMotion,
+    onDismiss,
+    onDragDismissChange,
+    onDraggingChange
+  } = args
   const dragging = useSharedValue(false)
   const dragStartOffset = useSharedValue(0)
 
@@ -165,6 +174,9 @@ export function useDrawerDrag(
         }
         dragStartOffset.value = bottomDrawerOffset(progress.value, travel) - translation
         dragging.value = true
+        if (onDraggingChange) {
+          runOnJS(onDraggingChange)(true)
+        }
       }
       progress.value = bottomDrawerDragProgress(dragStartOffset.value + translation, travel)
     }
@@ -172,6 +184,9 @@ export function useDrawerDrag(
     const settle = (velocity: number) => {
       'worklet'
       dragging.value = false
+      if (onDraggingChange) {
+        runOnJS(onDraggingChange)(false)
+      }
       if (reducedMotion) {
         progress.value = 1
         return
@@ -191,6 +206,9 @@ export function useDrawerDrag(
         return
       }
       dragging.value = false
+      if (onDraggingChange) {
+        runOnJS(onDraggingChange)(false)
+      }
       const travel = bottomDrawerTravel(extent.value, screenExtent)
       const offset = bottomDrawerOffset(progress.value, travel)
       if (!shouldDismissBottomDrawer(offset, velocity, extent.value)) {
@@ -228,6 +246,7 @@ export function useDrawerDrag(
     reducedMotion,
     onDismiss,
     onDragDismissChange,
+    onDraggingChange,
     dragging,
     dragStartOffset
   ])
@@ -241,6 +260,7 @@ export function useBottomDrawerDrag(
     scrollOffsetY: SharedValue<number>
     onDismiss: () => void
     onDragDismissChange?: (dismissing: boolean) => void
+    onDraggingChange?: (dragging: boolean) => void
     /** False leaves the sheet in place under every drag, e.g. while it is busy. */
     dismissible?: boolean
   }

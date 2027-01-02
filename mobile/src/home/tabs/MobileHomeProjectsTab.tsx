@@ -53,6 +53,7 @@ import {
   setPrimaryBranchHidden,
   useHiddenPrimaryRepos
 } from '../projects/hidden-primary'
+import { useSharedNow } from '../../hooks/use-now'
 
 type WorktreeTarget = Extract<ProjectTreeRow, { type: 'worktree' }>
 type WorktreeLike = Pick<ProjectWorktreeActionTarget, 'repo' | 'worktree'>
@@ -63,6 +64,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
   const colors = useMobileColors()
   const styles = useThemedStyles(projectsStylesSheet)
   const { data, active } = props
+  const now = useSharedNow(30_000, active)
   const host = useHostClient(ORCAM_LOCAL_HOST_ID)
   const connected = host.state === 'connected' && host.client !== null
   const router = data.router
@@ -169,10 +171,7 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
       }),
     [collapsed, hiddenPrimary.repoIds, repos, worktrees]
   )
-  const activities = useMemo(
-    () => projectWorktreeActivities(hostInfo, data.agentList.now),
-    [data.agentList.now, hostInfo]
-  )
+  const activities = useMemo(() => projectWorktreeActivities(hostInfo, now), [hostInfo, now])
 
   const toggle = useCallback((key: string) => {
     setCollapsed((current) => toggleCollapsedKey(current, key))
@@ -208,6 +207,11 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
       }
     },
     [openMobileSession, router]
+  )
+
+  const openWorktreeSession = useCallback(
+    (target: WorktreeTarget) => openWorktree(target, 'session'),
+    [openWorktree]
   )
 
   const startChildBranch = useCallback(
@@ -381,9 +385,9 @@ export function MobileHomeProjectsTab(props: { data: MobileHomeData; active: boo
         <ProjectTreeRows
           shownTree={shownTree}
           activities={activities}
-          now={data.agentList.now}
+          now={now}
           onToggle={toggle}
-          onOpenWorktree={(target: WorktreeTarget) => openWorktree(target, 'session')}
+          onOpenWorktree={openWorktreeSession}
           onOpenWorktreeMenu={setMenuWorktree}
           onOpenRepoMenu={setMenuRepo}
           onRestorePrimary={restorePrimaryBranch}

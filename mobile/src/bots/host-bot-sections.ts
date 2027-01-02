@@ -60,8 +60,43 @@ function defaultNewBotHostId(listings: readonly HostBotListing[]): ExecutionHost
 }
 
 /** The one Bots section over this computer and every server it relays, and the rows it lists,
- *  which the project list leaves out as the desktop's does. */
+ *  which the project list leaves out as the desktop's does. Reused when every input is unchanged. */
 export function buildHostBotSections(inputs: HostBotSectionInputs): HostBotSections {
+  const cached = lastSections
+  if (cached && sameSectionInputs(cached.inputs, inputs)) {
+    return cached.result
+  }
+  const result = computeHostBotSections(inputs)
+  lastSections = { inputs, result }
+  return result
+}
+
+let lastSections: { inputs: HostBotSectionInputs; result: HostBotSections } | null = null
+
+function sameSectionInputs(a: HostBotSectionInputs, b: HostBotSectionInputs): boolean {
+  return (
+    a.rows === b.rows &&
+    a.listings === b.listings &&
+    a.loading === b.loading &&
+    a.showLoading === b.showLoading &&
+    a.discoveryFailed === b.discoveryFailed &&
+    a.collapsedGroups === b.collapsedGroups &&
+    a.repoHostIdByRepoId === b.repoHostIdByRepoId &&
+    a.search === b.search &&
+    a.showPaused === b.showPaused &&
+    a.pausedOpen === b.pausedOpen &&
+    a.purposes === b.purposes &&
+    a.drawRow === b.drawRow &&
+    a.lineageStores === b.lineageStores &&
+    a.pairedHostId === b.pairedHostId &&
+    a.chatTrees === b.chatTrees &&
+    a.chatFolds === b.chatFolds &&
+    a.chatSteps === b.chatSteps &&
+    a.t === b.t
+  )
+}
+
+function computeHostBotSections(inputs: HostBotSectionInputs): HostBotSections {
   const { listings, t } = inputs
   const loading = inputs.loading === true
   const showLoading = inputs.showLoading ?? loading

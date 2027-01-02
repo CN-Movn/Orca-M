@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { memo, useCallback, useMemo, type ReactNode } from 'react'
 import {
   Pressable,
   Text,
@@ -100,8 +100,7 @@ type ListRowProps = {
   testID?: string
 }
 
-/** One row of a grouped list: 48 pt, or 60 with a subtitle, with a trailing value, chevron, ⇕ or check. */
-export function ListRow({
+function ListRowComponent({
   title,
   titleContent,
   wrapTitle = false,
@@ -148,20 +147,83 @@ export function ListRow({
   const colors = useMobileColors()
   const listRowStyles = useThemedStyles(listRowStylesSheet)
   // Keep the busy key present as false so Android clears its stale content-description "busy".
-  const inertState = { disabled: disabled || busy, busy: busy === true }
-  const rowStyle = [
-    listRowStyles.row,
-    subtitle !== undefined && listRowStyles.rowTwoLine,
-    disabled && listRowStyles.disabled
-  ]
-  const titleStyle = [
-    listRowStyles.title,
-    compactText && listRowStyles.titleCompact,
-    emphasis === 'content' && listRowStyles.titleContent,
-    strong && listRowStyles.titleStrong,
-    destructive && listRowStyles.titleDestructive,
-    accent && listRowStyles.titleAccent
-  ]
+  const inertState = useMemo(
+    () => ({ disabled: disabled || busy, busy: busy === true }),
+    [disabled, busy]
+  )
+  const rowStyle = useMemo(
+    () => [
+      listRowStyles.row,
+      subtitle !== undefined && listRowStyles.rowTwoLine,
+      disabled && listRowStyles.disabled
+    ],
+    [listRowStyles, subtitle, disabled]
+  )
+  const titleStyle = useMemo(
+    () => [
+      listRowStyles.title,
+      compactText && listRowStyles.titleCompact,
+      emphasis === 'content' && listRowStyles.titleContent,
+      strong && listRowStyles.titleStrong,
+      destructive && listRowStyles.titleDestructive,
+      accent && listRowStyles.titleAccent
+    ],
+    [listRowStyles, compactText, emphasis, strong, destructive, accent]
+  )
+  const subtitleStyle = useMemo(
+    () => [
+      listRowStyles.subtitle,
+      subtitleMono && listRowStyles.subtitleMono,
+      subtitleColor !== undefined && { color: subtitleColor }
+    ],
+    [listRowStyles, subtitleMono, subtitleColor]
+  )
+  const valueStyle = useMemo(
+    () => [
+      listRowStyles.value,
+      compactText && listRowStyles.valueCompact,
+      valueColor !== undefined && { color: valueColor }
+    ],
+    [listRowStyles, compactText, valueColor]
+  )
+  const pressableStyle = useCallback(
+    ({ pressed }: { pressed: boolean }) => [...rowStyle, pressed && listRowStyles.pressed],
+    [rowStyle, listRowStyles.pressed]
+  )
+  const handlePress = useCallback(() => {
+    // Picking a new option ticks; re-tapping the picked one or opening a screen doesn't.
+    if (selected === false || checked !== undefined) {
+      triggerSelection()
+    }
+    onPress?.()
+  }, [selected, checked, onPress])
+  const handleLongPress = useMemo(
+    () =>
+      onLongPress
+        ? () => {
+            triggerMediumImpact()
+            onLongPress()
+          }
+        : undefined,
+    [onLongPress]
+  )
+  const accessibilityState = useMemo(
+    () =>
+      selected === undefined
+        ? {
+            ...inertState,
+            ...(checked !== undefined && { checked }),
+            ...(expanded !== undefined && { expanded })
+          }
+        : { ...inertState, checked: selected, selected },
+    [inertState, selected, checked, expanded]
+  )
+  const spokenLabel = useMemo(
+    () =>
+      accessibilityLabel ??
+      defaultAccessibilityLabel(title, subtitle, subtitleLead, subtitleNote, value),
+    [accessibilityLabel, title, subtitle, subtitleLead, subtitleNote, value]
+  )
   const main = (
     <View style={listRowStyles.main}>
       {titleEllipsis && !wrapTitle && titlePrefix === undefined ? (
@@ -176,14 +238,7 @@ export function ListRow({
       )}
       {subtitle !== undefined ? (
         <WithIcon icon={subtitleIcon}>
-          <Text
-            style={[
-              listRowStyles.subtitle,
-              subtitleMono && listRowStyles.subtitleMono,
-              subtitleColor !== undefined && { color: subtitleColor }
-            ]}
-            numberOfLines={subtitleLines}
-          >
+          <Text style={subtitleStyle} numberOfLines={subtitleLines}>
             {subtitleLead ? (
               <>
                 <Text style={{ color: subtitleLead.color }}>{subtitleLead.text}</Text>
@@ -221,14 +276,7 @@ export function ListRow({
       )}
       {value !== undefined ? (
         <WithIcon icon={valueIcon} shrink>
-          <Text
-            style={[
-              listRowStyles.value,
-              compactText && listRowStyles.valueCompact,
-              valueColor !== undefined && { color: valueColor }
-            ]}
-            numberOfLines={1}
-          >
+          <Text style={valueStyle} numberOfLines={1}>
             {value}
           </Text>
         </WithIcon>
@@ -257,48 +305,27 @@ export function ListRow({
   }
   return (
     <Pressable
-      onPress={() => {
-        // Picking a new option ticks; re-tapping the picked one or opening a screen doesn't.
-        if (selected === false || checked !== undefined) {
-          triggerSelection()
-        }
-        onPress()
-      }}
-      onLongPress={
-        onLongPress
-          ? () => {
-              triggerMediumImpact()
-              onLongPress()
-            }
-          : undefined
-      }
+      onPress={handlePress}
+      onLongPress={handleLongPress}
       delayLongPress={onLongPress ? 400 : undefined}
       disabled={inertState.disabled}
       accessibilityRole={accessibilityRole ?? (selected === undefined ? 'button' : 'radio')}
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
-      accessibilityLabel={
-        accessibilityLabel ??
-        defaultAccessibilityLabel(title, subtitle, subtitleLead, subtitleNote, value)
-      }
-      accessibilityState={
-        selected === undefined
-          ? {
-              ...inertState,
-              ...(checked !== undefined && { checked }),
-              ...(expanded !== undefined && { expanded })
-            }
-          : { ...inertState, checked: selected, selected }
-      }
+      accessibilityLabel={spokenLabel}
+      accessibilityState={accessibilityState}
       // The page reads only the aria form.
       aria-checked={selected ?? checked}
       testID={testID}
-      style={({ pressed }) => [...rowStyle, pressed && listRowStyles.pressed]}
+      style={pressableStyle}
     >
       {content}
     </Pressable>
   )
 }
+
+/** One row of a grouped list: 48 pt, or 60 with a subtitle, with a trailing value, chevron, ⇕ or check. */
+export const ListRow = memo(ListRowComponent)
 
 function defaultAccessibilityLabel(
   title: string,

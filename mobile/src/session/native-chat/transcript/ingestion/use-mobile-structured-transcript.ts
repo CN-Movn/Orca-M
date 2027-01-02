@@ -58,7 +58,7 @@ export function useMobileStructuredTranscript(
   // A rewind's new epoch restarts sequences, so the press's rows are not in it.
   const clearSentTail =
     clearSent?.sessionKey === sessionKey && clearSent.epoch === state.epoch ? clearSent.tail : null
-  const structure = rowsBesideStreamedText(state.items)
+  const structure = useMemo(() => rowsBesideStreamedText(state.items), [state.items])
   const latestClear = useMemo(() => latestAgentSessionContextClearSequence(structure), [structure])
   const clearing = agentSessionContextClearOutstanding(state.items, latestClear, clearSentTail)
   // Retire a press that hides nothing (its divider landed, or its rows left), so a later trim cannot re-arm it.

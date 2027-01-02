@@ -17,12 +17,10 @@ import {
 import { type NativeScrollEvent, type NativeSyntheticEvent, View } from 'react-native'
 import { MobileNativeChatReadMark } from './status/MobileNativeChatReadMark'
 import { MobileNativeChatSendErrorBanner } from './status/MobileNativeChatSendErrorBanner'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { MobileNativeChatInputLockStatus } from './composer/field/MobileNativeChatInputLockStatus'
 import { stylesSheet } from './mobile-native-chat-view-styles'
-import { MobileNativeChatComposerMenuHost } from './composer/menus/MobileNativeChatComposerMenuHost'
 import { MobileNativeChatEmptyStateView } from './transcript/viewport/MobileNativeChatEmptyStateView'
 import { mobileNativeChatListFooter } from './transcript/viewport/mobile-native-chat-list-footer'
 import { mobileNativeChatListHeader } from './transcript/viewport/mobile-native-chat-list-header'
@@ -37,8 +35,7 @@ import { mobileNativeChatComposerPlaceholder } from './composer/field/use-mobile
 import { MobileNativeChatFloatingControls } from './lower-region/MobileNativeChatFloatingControls'
 import { MobileNativeChatDraftComposer } from './composer/MobileNativeChatDraftComposer'
 import { MobileNativeChatComposerSlot } from './composer/MobileNativeChatComposerSlot'
-import { liveKeyboardBottomPadStyle } from './composer/use-chat-dismiss-zone'
-import { MobileNativeChatPromptCard } from './input/prompts/MobileNativeChatPromptCard'
+import { NativeChatKeyboardPromptCard, NativeChatKeyboardRoot } from './chat-keyboard-isolation'
 import {
   MobileWorkerApprovalReceiptsContext,
   useMobileWorkerApprovalReceiptPlacement
@@ -156,13 +153,11 @@ export function MobileNativeChatView({
   onRespondPermission,
   composerTray: { content: trayContent, composerInputRef: inputRef, ...tray } = NO_COMPOSER_TRAY,
   onOpenFile,
-  keyboardInset = 0
+  keyboardInset
 }: Props): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const insets = useSafeAreaInsets()
-  const bottomPad = keyboardInset > 0 ? keyboardInset + insets.bottom : insets.bottom
-  const rootStyle = [styles.root, liveKeyboardBottomPadStyle(bottomPad, insets.bottom)]
+  const rootStyle = styles.root
   const { fontScale, pinchGesture } = useMobileNativeChatPinchGesture()
   const { font, lineSpacing } = useNativeChatTextSettings()
 
@@ -368,9 +363,10 @@ export function MobileNativeChatView({
         <MobileNativeChatOfflineQueue queue={offlineQueue} agent={agent} sessionId={sessionId} />
       </MobileNativeChatQueueAbovePromptContext>
       {workerApproval.card}
-      <MobileNativeChatPromptCard
+      <NativeChatKeyboardPromptCard
         key={promptKey ?? undefined}
-        answering={promptOwnsInput && keyboardInset > 0}
+        ownsInput={promptOwnsInput}
+        keyboardInset={keyboardInset}
         {...{ askPending, askSendSource, ask, askKey, onDismissAsk, onAnswerAsk }}
         {...{ sendSurfaceId, sessionId, askWait, onCancelAsk, onCancelPrompt, onCollapseAsk }}
         requiresTerminal={askRequiresTerminal}
@@ -455,12 +451,16 @@ export function MobileNativeChatView({
   return (
     <MobileNativeChatOpenFileContext value={onOpenFile}>
       <GestureHandlerRootView style={styles.gestureRoot}>
-        <MobileNativeChatComposerMenuHost testID="native-chat-view" style={rootStyle}>
+        <NativeChatKeyboardRoot
+          testID="native-chat-view"
+          style={rootStyle}
+          keyboardInset={keyboardInset}
+        >
           {body}
           <MobileNativeChatLowerRegion scopeKey={sendSurfaceId} composerPresent={!promptOwnsInput}>
             {lowerContent}
           </MobileNativeChatLowerRegion>
-        </MobileNativeChatComposerMenuHost>
+        </NativeChatKeyboardRoot>
       </GestureHandlerRootView>
     </MobileNativeChatOpenFileContext>
   )

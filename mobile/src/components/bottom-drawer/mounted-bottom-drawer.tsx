@@ -42,6 +42,13 @@ import {
 } from './use-bottom-drawer-drag'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { useThemedStyles } from '../../theme/themed-styles'
+import {
+  REDUCED_MOTION_FADE_MS,
+  SHEET_CURVE,
+  SHEET_DISMISS_MS,
+  SHEET_PRESENT_MS
+} from '../motion/sheet-motion-values'
+import { cssTransition } from '../motion/css-transition'
 
 // The grabber row above the content: its padding plus the 5 pt bar.
 const HANDLE_AREA_HEIGHT = spacing.sm + 5 + spacing.md
@@ -90,6 +97,10 @@ export function MountedBottomDrawer({
 }: MountedBottomDrawerProps) {
   const styles = useThemedStyles(bottomDrawerStylesSheet)
   const t = useMobileTranslation()
+  const isWeb = Platform.OS === 'web'
+  const [webOpen, setWebOpen] = useState(false)
+  const [webBodyReady, setWebBodyReady] = useState(!isWeb)
+  const [dragging, setDragging] = useState(false)
   const progress = useSharedValue(0)
   const fade = useSharedValue(0)
   const reducedMotion = useReduceMotion()
@@ -131,14 +142,41 @@ export function MountedBottomDrawer({
     if (!tookWindowBack) {
       return
     }
+    if (isWeb) {
+      progress.value = 1
+      fade.value = 1
+      setWebOpen(true)
+      setWebBodyReady(true)
+      return
+    }
     showDrawer(motion)
     // Pages have no native binding to heal, and a remount there paints one empty frame of the sheet.
-    if (Platform.OS !== 'web') {
-      setWindowEpoch((epoch) => epoch + 1)
-    }
-  }, [interactive, visible])
+    setWindowEpoch((epoch) => epoch + 1)
+  }, [interactive, visible, isWeb, motion, progress, fade])
 
   useEffect(() => {
+    if (isWeb) {
+      if (visible) {
+        // Paint one closed frame, then open with CSS transitions on the compositor instead of per-frame JS.
+        const frame = requestAnimationFrame(() => {
+          progress.value = 1
+          fade.value = 1
+          setWebOpen(true)
+          setWebBodyReady(true)
+        })
+        return () => cancelAnimationFrame(frame)
+      }
+      setWebOpen(false)
+      Keyboard.dismiss()
+      setKeyboardInset(0)
+      const hideMs = reducedMotion ? REDUCED_MOTION_FADE_MS : SHEET_DISMISS_MS
+      const timer = setTimeout(() => {
+        progress.value = 0
+        fade.value = 0
+        onHidden()
+      }, hideMs)
+      return () => clearTimeout(timer)
+    }
     // Both directions run from wherever the sheet is, so a reopen mid-close never jumps.
     if (visible) {
       scrollOffsetY.value = 0
@@ -148,7 +186,7 @@ export function MountedBottomDrawer({
       setKeyboardInset(0)
       hideDrawer(motion, onHidden)
     }
-  }, [onHidden, visible])
+  }, [onHidden, visible, isWeb, reducedMotion, motion, progress, fade])
 
   // Use keyboard seam events: iOS Modal ignores KAV and Android useAnimatedKeyboard needs adjustNothing; page seam uses shell measurements.
   useEffect(() => {
@@ -207,8 +245,13 @@ export function MountedBottomDrawer({
     }
     Keyboard.dismiss()
     dismissal?.begin()
+    if (isWeb) {
+      // The CSS exit transition runs from `visible` turning false; no extra hide delay first.
+      onClose()
+      return
+    }
     hideDrawer(motion, onClose)
-  }, [dismissible, onClose, dismissal, motion, visible])
+  }, [dismissible, onClose, dismissal, motion, visible, isWeb])
 
   const requestBack = useCallback(() => {
     if (visible && interactive && onBackPress?.()) {
@@ -230,6 +273,7 @@ export function MountedBottomDrawer({
       scrollOffsetY,
       onDismiss: onClose,
       onDragDismissChange: dismissal?.onDrag,
+      onDraggingChange: isWeb ? setDragging : undefined,
       // A gesture in progress must not cancel the committed hide and strand its Modal.
       dismissible: visible && dismissible
     }
@@ -249,6 +293,30 @@ export function MountedBottomDrawer({
     const travel = bottomDrawerTravel(sheetHeight.value, screenHeight)
     return { opacity: fade.value * bottomDrawerScrim(progress.value, travel, sheetHeight.value) }
   }, [progress, fade, sheetHeight, screenHeight])
+
+  // On pages the open/close motion is a real CSS transition on transform/opacity (compositor work);
+  // a finger drag still drives the shared value style directly until release.
+  const webMs = reducedMotion
+    ? REDUCED_MOTION_FADE_MS
+    : webOpen
+      ? SHEET_PRESENT_MS
+      : SHEET_DISMISS_MS
+  const webDrawerStyle =
+    isWeb && !dragging
+      ? [
+          {
+            opacity: webOpen ? 1 : 0,
+            ...(reducedMotion ? {} : { transform: [{ translateY: webOpen ? 0 : '100%' }] })
+          },
+          cssTransition(reducedMotion ? ['opacity'] : ['transform', 'opacity'], webMs, SHEET_CURVE)
+        ]
+      : null
+  const webBackdropStyle =
+    isWeb && !dragging
+      ? [{ opacity: webOpen ? 1 : 0 }, cssTransition(['opacity'], webMs, SHEET_CURVE)]
+      : null
+  const sheetMotionStyle = isWeb ? (dragging ? drawerStyle : webDrawerStyle) : drawerStyle
+  const backdropMotionStyle = isWeb ? (dragging ? backdropStyle : webBackdropStyle) : backdropStyle
 
   // Use full-screen native Modal (own/shared) to escape nested ScrollView clipping; progress drives animationType:none so exit finishes before unmount.
   const handle = (
@@ -331,7 +399,7 @@ export function MountedBottomDrawer({
       <GestureHandlerRootView style={styles.root}>
         {/* A pinned-under sheet keeps its dim, so a sheet stacked over it deepens the dim instead of flashing it. */}
         <Animated.View
-          style={[styles.backdrop, !dimsBackground && styles.backdropClear, backdropStyle]}
+          style={[styles.backdrop, !dimsBackground && styles.backdropClear, backdropMotionStyle]}
         >
           {/* Sheets carry no close button, so the dimmed backdrop is the screen reader's way out. */}
           {interactive ? (
@@ -376,13 +444,13 @@ export function MountedBottomDrawer({
                     ? spacing.sm
                     : insets.bottom + spacing.lg
               },
-              drawerStyle
+              sheetMotionStyle
             ]}
             onLayout={(event) => {
               sheetHeight.value = event.nativeEvent.layout.height
             }}
           >
-            {body}
+            {webBodyReady ? body : null}
             <View style={styles.bottomExtension} />
           </Animated.View>
         </View>

@@ -260,6 +260,17 @@ const DestinationList = memo(function DestinationList({
       />
     )
   }
+  const listedRows = entries.map((entry) =>
+    entry === IN_MORE ? (
+      <View key={IN_MORE} style={styles.split}>
+        <Text style={styles.splitLabel} accessibilityRole="header">
+          {t('home.more.inMore', 'In More')}
+        </Text>
+      </View>
+    ) : (
+      row(entry)
+    )
+  )
   const engineStatus =
     runtime.hostState.phase === 'error' || runtime.status === 'error'
       ? t('orcam.more.engineError', 'Startup failed')
@@ -284,30 +295,34 @@ const DestinationList = memo(function DestinationList({
     >
       <ListGroup separatorInset={LIST_LEADING_INSET}>
         {row('feed', true)}
-        <DragReorderList
-          items={entries}
-          itemKey={entryKey}
-          canMove={editing ? isDestinationEntry : () => false}
-          fixedRowsHoldSlots={editing}
-          separatorInset={LIST_LEADING_INSET}
-          scrollRef={scrollRef}
-          scrollOffsetY={scrollOffsetY}
-          scrollContentHeight={scrollContentHeight}
-          onDragActiveChange={onDragActiveChange}
-          onDragOrderChange={(keys) => onPreview(orderOf(keys))}
-          onReorder={(keys) => saveOrder(orderOf(keys))}
-          renderRow={(entry) =>
-            entry === IN_MORE ? (
-              <View style={styles.split}>
-                <Text style={styles.splitLabel} accessibilityRole="header">
-                  {t('home.more.inMore', 'In More')}
-                </Text>
-              </View>
-            ) : (
-              row(entry)
-            )
-          }
-        />
+        {editing ? (
+          <DragReorderList
+            items={entries}
+            itemKey={entryKey}
+            canMove={isDestinationEntry}
+            fixedRowsHoldSlots
+            separatorInset={LIST_LEADING_INSET}
+            scrollRef={scrollRef}
+            scrollOffsetY={scrollOffsetY}
+            scrollContentHeight={scrollContentHeight}
+            onDragActiveChange={onDragActiveChange}
+            onDragOrderChange={(keys) => onPreview(orderOf(keys))}
+            onReorder={(keys) => saveOrder(orderOf(keys))}
+            renderRow={(entry) =>
+              entry === IN_MORE ? (
+                <View style={styles.split}>
+                  <Text style={styles.splitLabel} accessibilityRole="header">
+                    {t('home.more.inMore', 'In More')}
+                  </Text>
+                </View>
+              ) : (
+                row(entry)
+              )
+            }
+          />
+        ) : (
+          listedRows
+        )}
       </ListGroup>
       {localMode ? (
         <ListGroup>

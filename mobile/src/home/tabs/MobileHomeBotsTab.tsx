@@ -44,6 +44,7 @@ import { FeedSkeletonRows } from './FeedSkeletonRows'
 import { useOrderHold } from './use-list-order-hold'
 import { useWhileActive } from './use-while-active'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { useSharedNow } from '../../hooks/use-now'
 import { useBotChildSessions } from './use-bot-child-sessions'
 
 const LOADING_ROWS = Array.from({ length: 7 }, () => 62)
@@ -175,7 +176,7 @@ export function MobileHomeBotsTab(props: {
   const activeAsks = useWhileActive(data.needsYou.asks, props.active)
   const activeUnfetchedItemsByBot = useWhileActive(data.needsYou.unfetchedItemsByBot, props.active)
   const askingBotIds = useWhileActive(data.needsYou.askingBotIds, props.active)
-  const activeNow = useWhileActive(data.agentList.now, props.active)
+  const activeNow = useWhileActive(useSharedNow(30_000, props.active), props.active)
   const { folders, overlay, ...pins } = useHomeBotPins(
     listedRows,
     folderSource,

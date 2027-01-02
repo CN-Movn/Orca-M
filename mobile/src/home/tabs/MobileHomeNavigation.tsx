@@ -183,6 +183,16 @@ export function MobileHomeNavigation(props: {
     [onSelect, hostIds]
   )
   const closeMore = useCallback(() => setMoreOpen(false), [])
+  // The bar's selection handler stays one identity: per-render `open` logic is read through a ref.
+  const openRef = useRef(open)
+  useLayoutEffect(() => {
+    openRef.current = open
+  })
+  const selectFromBar = useCallback((id: HomeBarItemId) => openRef.current(id), [])
+  const openMore = useCallback(() => {
+    navigationRequest.current++
+    setMoreOpen(true)
+  }, [])
 
   return (
     <>
@@ -193,11 +203,8 @@ export function MobileHomeNavigation(props: {
         badges={badges}
         signals={signals}
         moreOpen={moreOpen}
-        onSelect={open}
-        onMore={() => {
-          navigationRequest.current++
-          setMoreOpen(true)
-        }}
+        onSelect={selectFromBar}
+        onMore={openMore}
       />
       <HomeMoreSheet
         visible={moreOpen}

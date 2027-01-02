@@ -262,9 +262,19 @@ export function setMobileComposerFocused(scope: string | null | undefined, focus
   composerFocusListeners.notify()
 }
 
-export function useMobileComposerFocused(scope: string | null | undefined): boolean {
-  const read = (): boolean => (scope ? focusedComposerScopes.has(scope) : false)
-  return useSyncExternalStore(composerFocusListeners.subscribe, read, read)
+const noFocusSubscribe = (): (() => void) => () => {}
+
+/** Optionally unsubscribed: a chat with no prompt/approval ignores composer focus changes entirely. */
+export function useMobileComposerFocused(
+  scope: string | null | undefined,
+  enabled = true
+): boolean {
+  const read = (): boolean => (enabled && scope ? focusedComposerScopes.has(scope) : false)
+  return useSyncExternalStore(
+    enabled ? composerFocusListeners.subscribe : noFocusSubscribe,
+    read,
+    read
+  )
 }
 
 /** Tracks live composer focus (separate from dictation's sticky destination) and clears on hide/unmount. */

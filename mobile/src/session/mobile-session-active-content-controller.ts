@@ -1,5 +1,4 @@
 import type { MobileSessionGroups } from './mobile-session-groups'
-import type { MobileSessionContentKeyboardLiftController } from '../terminal/session/input-controls/use-mobile-session-keyboard-lift'
 import type { OpenUrlInOrcaController } from '../browser/tab-navigation/use-open-url-in-orca'
 import type { MobileTerminalLinkOpenController } from '../terminal/session/links/use-mobile-terminal-link-open'
 import type { MobileNativeChatHostOutageSession } from './native-chat/status/mobile-native-chat-host-outage'
@@ -45,7 +44,6 @@ export type MobileSessionActiveContentController = Pick<
   | 'bot'
   | 'hostSettings'
 > &
-  MobileSessionContentKeyboardLiftController &
   OpenUrlInOrcaController &
   MobileTerminalLinkOpenController &
   MobileNativeChatHostOutageSession &

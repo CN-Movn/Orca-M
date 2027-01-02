@@ -1,4 +1,12 @@
-import { useCallback, useEffect, type ReactElement, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ReactElement,
+  type RefObject
+} from 'react'
 import type { HostInstance } from 'react-native'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
 import type { HostScreenController } from '../host-screen/use-host-screen-controller'
@@ -72,91 +80,122 @@ export function useMobileBotsListParts(
     },
     [hostId]
   )
+  // Row and header renderers keep one identity across controller/group-editor churn, so the list's
+  // memoized rows and SectionList renderItem callbacks are not rebuilt on every host-screen update.
+  const latest = useRef({ groupEditor, newBot, hostId })
+  useLayoutEffect(() => {
+    latest.current = { groupEditor, newBot, hostId }
+  })
   /** The Bots header for its section; null for every other section. */
-  const header = (
-    section: Section,
-    collapsedKeys: ReadonlySet<string>,
-    pendingKeys: ReadonlySet<string>,
-    toggle: (collapseKey: string) => void
-  ): ReactElement | null => {
-    if (!section.title || !section.botPreview) {
-      return null
-    }
-    const collapseKey = section.collapseKey ?? section.key
-    const newBotHostId = section.newBotHostId
-    // One "+" for every computer: New bot picks where it runs; New group is this computer's.
-    const onNew = (anchor: RefObject<HostInstance | null>) =>
-      groupEditor.chooseNew(() => newBot.open(newBotHostId ?? null), section.botCount ?? 0, anchor)
-    return (
-      <MobileBotsSectionHeader
-        section={section}
-        collapsed={collapsedKeys.has(collapseKey)}
-        pending={pendingKeys.has(collapseKey)}
-        onToggle={() => {
-          toggle(collapseKey)
-          // Folding is the way back to the first bots: it opens again capped.
-          if (hostId) {
-            setHostBotsShownAll(hostId, false)
-          }
-        }}
-        onNew={newBotHostId ? onNew : null}
-      />
-    )
-  }
+  const header = useCallback(
+    (
+      section: Section,
+      collapsedKeys: ReadonlySet<string>,
+      pendingKeys: ReadonlySet<string>,
+      toggle: (collapseKey: string) => void
+    ): ReactElement | null => {
+      if (!section.title || !section.botPreview) {
+        return null
+      }
+      const collapseKey = section.collapseKey ?? section.key
+      const newBotHostId = section.newBotHostId
+      // One "+" for every computer: New bot picks where it runs; New group is this computer's.
+      const onNew = (anchor: RefObject<HostInstance | null>) =>
+        latest.current.groupEditor.chooseNew(
+          () => latest.current.newBot.open(newBotHostId ?? null),
+          section.botCount ?? 0,
+          anchor
+        )
+      return (
+        <MobileBotsSectionHeader
+          section={section}
+          collapsed={collapsedKeys.has(collapseKey)}
+          pending={pendingKeys.has(collapseKey)}
+          onToggle={() => {
+            toggle(collapseKey)
+            // Folding is the way back to the first bots: it opens again capped.
+            const currentHostId = latest.current.hostId
+            if (currentHostId) {
+              setHostBotsShownAll(currentHostId, false)
+            }
+          }}
+          onNew={newBotHostId ? onNew : null}
+        />
+      )
+    },
+    []
+  )
   /** The Bots list's end lines, unless it is folded (a list with no bot can't fold); null for
    *  every other section. */
-  const footer = (section: Section, collapsedKeys: ReadonlySet<string>): ReactElement | null =>
-    section.endLines &&
-    !((section.count ?? 0) > 0 && collapsedKeys.has(section.collapseKey ?? section.key)) ? (
-      <MobileBotsListEnd lines={section.endLines} underRows={section.data.length > 0} />
-    ) : null
+  const footer = useCallback(
+    (section: Section, collapsedKeys: ReadonlySet<string>): ReactElement | null =>
+      section.endLines &&
+      !((section.count ?? 0) > 0 && collapsedKeys.has(section.collapseKey ?? section.key)) ? (
+        <MobileBotsListEnd lines={section.endLines} underRows={section.data.length > 0} />
+      ) : null,
+    []
+  )
   /** A bot group's row, or a bot's chat or paging row; null for every other row. */
-  const groupRow = (
-    item: Worktree,
-    view: WorktreeRowView,
-    isReadOnly: boolean
-  ): ReactElement | null => {
-    if (view.botChat) {
-      return (
-        <MobileBotChatRow
-          home={item}
-          facts={view.botChat}
-          dimmed={view.dimmed === true}
+  const groupRow = useCallback(
+    (item: Worktree, view: WorktreeRowView, isReadOnly: boolean): ReactElement | null => {
+      if (view.botChat) {
+        return (
+          <MobileBotChatRow
+            home={item}
+            facts={view.botChat}
+            dimmed={view.dimmed === true}
+            isReadOnly={isReadOnly}
+            onOpen={openBotChat}
+          />
+        )
+      }
+      if (view.botsShowMore) {
+        return (
+          <MobileBotsShowMore
+            hidden={view.botsShowMore.hidden}
+            onPress={() => {
+              const currentHostId = latest.current.hostId
+              if (currentHostId) {
+                setHostBotsShownAll(currentHostId, true)
+              }
+            }}
+          />
+        )
+      }
+      if (view.botsPaused) {
+        return (
+          <MobileBotsPausedHeader
+            facts={view.botsPaused}
+            onToggle={() => {
+              const currentHostId = latest.current.hostId
+              if (currentHostId) {
+                toggleHostBotListOpen(currentHostId, HOST_BOTS_PAUSED_OPEN_KEY)
+              }
+            }}
+          />
+        )
+      }
+      if (view.botChatPaging) {
+        return <MobileBotChatPaging facts={view.botChatPaging} dimmed={view.dimmed === true} />
+      }
+      const groupFacts = view.botGroupFacts
+      return groupFacts ? (
+        <MobileBotGroupRow
+          item={item}
+          facts={groupFacts}
           isReadOnly={isReadOnly}
-          onOpen={openBotChat}
+          divider={view.botDivider === true}
+          onPress={() => latest.current.groupEditor.open(groupFacts.group, groupFacts.host?.id)}
+          onLongPress={() =>
+            latest.current.groupEditor.showActions(groupFacts.group, groupFacts.host?.id)
+          }
         />
-      )
-    }
-    if (view.botsShowMore) {
-      return (
-        <MobileBotsShowMore
-          hidden={view.botsShowMore.hidden}
-          onPress={() => hostId && setHostBotsShownAll(hostId, true)}
-        />
-      )
-    }
-    if (view.botsPaused) {
-      return (
-        <MobileBotsPausedHeader
-          facts={view.botsPaused}
-          onToggle={() => hostId && toggleHostBotListOpen(hostId, HOST_BOTS_PAUSED_OPEN_KEY)}
-        />
-      )
-    }
-    if (view.botChatPaging) {
-      return <MobileBotChatPaging facts={view.botChatPaging} dimmed={view.dimmed === true} />
-    }
-    const groupFacts = view.botGroupFacts
-    return groupFacts ? (
-      <MobileBotGroupRow
-        item={item}
-        facts={groupFacts}
-        isReadOnly={isReadOnly}
-        divider={view.botDivider === true}
-        onPress={() => groupEditor.open(groupFacts.group, groupFacts.host?.id)}
-        onLongPress={() => groupEditor.showActions(groupFacts.group, groupFacts.host?.id)}
-      />
-    ) : null
-  }
-  return { header, footer, groupRow, toggleBot, openBotChat }
+      ) : null
+    },
+    [openBotChat]
+  )
+  return useMemo(
+    () => ({ header, footer, groupRow, toggleBot, openBotChat }),
+    [header, footer, groupRow, toggleBot, openBotChat]
+  )
 }

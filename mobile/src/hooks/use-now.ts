@@ -87,7 +87,8 @@ function sharedClock(intervalMs: number): SharedClock {
 
 /** Read the same timestamp as subscribers in response to an external event. */
 export function readSharedNow(intervalMs: number): number {
-  return sharedClock(intervalMs).now
+  const clock = sharedClock(intervalMs)
+  return clock.listeners.size === 0 ? Date.now() : clock.now
 }
 
 function tick(clock: SharedClock): void {

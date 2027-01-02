@@ -1,6 +1,6 @@
 // The phone's bot templates, from New bot's "Use template": search, category pills, then the
 // desktop page's rows; a tap opens the template's detail, whose Use template… prefills New bot.
-import { useState } from 'react'
+import { memo, useCallback, useState } from 'react'
 import { Keyboard, ScrollView, View } from 'react-native'
 import { Plus } from 'lucide-react-native'
 import {
@@ -45,6 +45,30 @@ import { MobileBotTemplateDetail } from './MobileBotTemplateDetail'
 import { useBotTemplateCategoryLabel } from './mobile-bot-template-labels'
 
 const AVATAR_SIZE = 32
+
+const TemplateRow = memo(function TemplateRow(props: {
+  template: BotTemplate
+  name: string
+  line: string
+  onOpen: (id: string) => void
+}) {
+  const { template, onOpen } = props
+  const handlePress = useCallback(() => onOpen(template.id), [onOpen, template.id])
+  return (
+    <ListRow
+      emphasis="content"
+      leading={
+        <MobileBotAvatar avatar={{ kind: 'mascot', id: template.mascot }} size={AVATAR_SIZE} />
+      }
+      title={props.name}
+      wrapTitle
+      subtitle={props.line}
+      subtitleLines={0}
+      navigates
+      onPress={handlePress}
+    />
+  )
+})
 
 export type BotTemplatePick = { proposal: BotProposal } | { blank: true }
 
@@ -93,6 +117,15 @@ export function MobileBotTemplatesSheet(props: {
       onPress={() => setCategory(value)}
     />
   )
+  const { open: openTemplate } = pager
+  const openTemplateRow = useCallback(
+    (id: string) => {
+      // The search field stays mounted under the page, so its keyboard would cover the detail.
+      Keyboard.dismiss()
+      openTemplate(id)
+    },
+    [openTemplate]
+  )
 
   const main = (
     <View style={styles.page}>
@@ -132,25 +165,12 @@ export function MobileBotTemplatesSheet(props: {
             <SectionHeader first={index === 0} title={label(group.category)} />
             <ListGroup separatorInset={LIST_ROW_PADDING + AVATAR_SIZE + spacing.md}>
               {group.templates.map((template) => (
-                <ListRow
-                  emphasis="content"
+                <TemplateRow
                   key={template.id}
-                  leading={
-                    <MobileBotAvatar
-                      avatar={{ kind: 'mascot', id: template.mascot }}
-                      size={AVATAR_SIZE}
-                    />
-                  }
-                  title={botTemplateWord(template, 'name', t)}
-                  wrapTitle
-                  subtitle={botTemplateWord(template, 'line', t)}
-                  subtitleLines={0}
-                  navigates
-                  onPress={() => {
-                    // The search field stays mounted under the page, so its keyboard would cover the detail.
-                    Keyboard.dismiss()
-                    pager.open(template.id)
-                  }}
+                  template={template}
+                  name={botTemplateWord(template, 'name', t)}
+                  line={botTemplateWord(template, 'line', t)}
+                  onOpen={openTemplateRow}
                 />
               ))}
             </ListGroup>

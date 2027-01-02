@@ -25,7 +25,8 @@ export type HostQuerySignal = {
     event: HostSignalEvent,
     target: HostQueryKey[3],
     key?: HostQueryKey,
-    source?: RpcClient
+    source?: RpcClient,
+    cache?: QueryClient
   ) => boolean
   catchUp?: (key: QueryKey, duplicate: boolean) => boolean
 }
@@ -215,7 +216,7 @@ function startHostEventRouter(
       const key = keyOf(query)
       return (
         signal.events.includes(signalled.type) &&
-        (signal.matches?.(signalled, key[3], key, client) ?? true)
+        (signal.matches?.(signalled, key[3], key, client, queryClient) ?? true)
       )
     }
     for (const query of signalledQueries(named)) {

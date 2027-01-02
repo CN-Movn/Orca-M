@@ -1,19 +1,12 @@
 import { MobileSessionBotIdentity } from './native-chat/MobileSessionBotIdentity'
 import { MobileBotCardHostProvider } from './native-chat/transcript/bot-cards/MobileBotCardHostProvider'
 import { nativeChatTerminalRunner } from './native-chat/native-chat-terminal-runner'
-import { useCallback, useMemo, useState } from 'react'
-import { computeActiveTerminalKeyboardLift } from '../terminal/keyboard/terminal-keyboard-avoidance-lift'
-import {
-  terminalPaneDirection,
-  terminalPaneKeyboardLayout
-} from '../terminal/session/pane-layout/mobile-terminal-pane-layout'
+import { useCallback, useContext, useMemo, useState } from 'react'
+import { terminalPaneDirection } from '../terminal/session/pane-layout/mobile-terminal-pane-layout'
 import { Platform, Text, useWindowDimensions, View } from 'react-native'
 import { CircleAlert, MessageSquare } from 'lucide-react-native'
-import { MobileBrowserTabBody } from '../browser/MobileBrowserTabBody'
 import { LocalWebViewBrowserPane } from '../orcam/LocalWebViewBrowserPane'
 import { isLocalOnlyMode } from '../orcam/local-mode-config'
-import { TerminalPaneView } from '../terminal/session/pane-layout/TerminalPaneView'
-import { MountedTerminalPanes } from '../terminal/session/pane-layout/mounted-terminal-lru'
 import { MobileNativeChatOverlay } from './native-chat/MobileNativeChatOverlayVisibility'
 import { useMobileSessionNativeChatHostOutage } from './native-chat/status/mobile-native-chat-host-outage'
 import { MobileAgentMessageProvider } from './native-chat/transcript/agent-messages/MobileAgentMessageProvider'
@@ -24,8 +17,6 @@ import { resolveMobileNativeChatSessionId } from './native-chat/conversation/mob
 import { useThemedStyles } from '../theme/themed-styles'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { stylesSheet } from './mobile-session-styles'
-import { TransientToast } from '../components/feedback/TransientToast'
-import { useMobileSessionContentKeyboardLift } from '../terminal/session/input-controls/use-mobile-session-keyboard-lift'
 import { useOpenUrlInOrca } from '../browser/tab-navigation/use-open-url-in-orca'
 import { useMobileTerminalLinkOpen } from '../terminal/session/links/use-mobile-terminal-link-open'
 import { BRIDGE_OPEN_INTENT_ROUTE_PARAM } from '../mobile-web-shell/bridge/page-lifecycle/bridge-route-update'
@@ -37,8 +28,15 @@ import { useHostDisplay } from '../host-descriptors/use-host-display'
 import { FileReader } from '../files/session-documents/MobileSessionFileReader'
 import { MobileSessionContentState } from './MobileSessionContentState'
 import { MobileStateView } from '../components/feedback/MobileStateView'
-import { MobileSessionMarkdownPane } from '../files/session-documents/MobileSessionMarkdownReader'
 import { workspaceDraftRowKey } from '../drafts/durable-draft-rows'
+import { MobileSessionDockOverlapContext } from './mobile-session-dock-overlap'
+import { SessionKeyboardLiftProvider } from './session-keyboard-lift'
+import {
+  SessionKeyboardBrowserBody,
+  SessionKeyboardMarkdownPane,
+  SessionKeyboardTerminalPanes,
+  SessionKeyboardToast
+} from './session-keyboard-leaves'
 import type { MobileSessionActiveContentController } from './mobile-session-active-content-controller'
 
 export function MobileSessionActiveContent(props: {
@@ -64,20 +62,8 @@ export function MobileSessionActiveContent(props: {
   )
   const { hostId, worktreeId } = controller.route
   const { client } = controller.connection
-  const { terminals } = controller.terminalState
-  const { terminalTextScale, terminalFontStyle } = controller.terminalPreferences
-  const { commitPinchedTextScale } = controller.preferenceFocus
-  const { activeHandle } = controller.tabState
-  const {
-    terminalSplitActive,
-    notifyTerminalPaneFrame,
-    handleTerminalInteraction,
-    handleTerminalTap,
-    setTerminalWebViewRef,
-    handleTerminalWebReady,
-    notifyTerminalFrame
-  } = controller.terminalWebview
-  const { visibleTerminalHandles } = controller.visiblePanes
+  const dockOverlap = useContext(MobileSessionDockOverlapContext)
+  const { terminalSplitActive, notifyTerminalFrame } = controller.terminalWebview
   const { diffComments, diffCommentBusy } = controller.diffNotes
   const {
     noteAnnouncement,
@@ -101,19 +87,7 @@ export function MobileSessionActiveContent(props: {
     handleDictationPressIn,
     handleDictationPressOut
   } = controller.dictationControls
-  const { releaseTerminalDocument } = controller.subscriptions
-  const { notifyTerminalCellBoxChange } = controller.keyboardState
-  const { handleFileTap, handleNativeChatFileTap } = controller.fileActions
-  const { handleTerminalInput, handleTerminalQueryReply } = controller.terminalInput
-  const {
-    handleSelectionMode,
-    handleSelectionCopy,
-    handleSelectionEvicted,
-    handleClipboardWrite,
-    handleModesChanged,
-    handleKeyboardAvoidanceMetrics,
-    handleHaptic
-  } = controller.accessorySelection
+  const { handleNativeChatFileTap } = controller.fileActions
   const { nativeChatImages, nativeChatStructuredComposer } = controller.attachments
   const {
     activeMarkdownTab,
@@ -124,8 +98,6 @@ export function MobileSessionActiveContent(props: {
   } = controller.bulkClose
   const { retryPendingTerminalRecovery } = controller.tabReconciliation
   const { showLoadingState, showEmptyState } = controller.presentation
-  const { keyboardLift, activeTerminalKeyboardLift } =
-    useMobileSessionContentKeyboardLift(controller)
   const openUrlInOrca = useOpenUrlInOrca(controller, true)
   const terminalLinks = useMobileTerminalLinkOpen(controller, openUrlInOrca)
   const hostProfile = useHostProfile(hostId)
@@ -165,7 +137,7 @@ export function MobileSessionActiveContent(props: {
   // Review notes are for working-tree diffs only.
   const fileTabTakesNotes =
     activeFileTab?.diffSource === 'staged' || activeFileTab?.diffSource === 'unstaged'
-  const toast = <TransientToast message={toastContent} bottomInset={0} lift={keyboardLift} />
+  const toast = <SessionKeyboardToast message={toastContent} />
   const content =
     showLoadingState || showEmptyState || showOfflineState ? (
       <MobileSessionContentState
@@ -185,12 +157,11 @@ export function MobileSessionActiveContent(props: {
       />
     ) : activeMarkdownTab ? (
       <View style={styles.markdownFrame}>
-        <MobileSessionMarkdownPane
+        <SessionKeyboardMarkdownPane
           controller={controller}
           tab={activeMarkdownTab}
           executionHost={executionHost}
           onOpenLink={openUrlInOrca}
-          keyboardLift={keyboardLift}
         />
         {toast}
       </View>
@@ -235,7 +206,7 @@ export function MobileSessionActiveContent(props: {
           <LocalWebViewBrowserPane worktreeId={worktreeId} />
         ) : (
           /* Why: pane owns imperative frame refs; don't render a stale frame while the old stream effect cleans up. */
-          <MobileBrowserTabBody
+          <SessionKeyboardBrowserBody
             key={activeBrowserTab.browserPageId ?? activeBrowserTab.id}
             // Starting the stream early can exhaust the guest registration timeout before create returns.
             client={openingPage && activeBrowserTab.browserPageId === openingPage ? null : client}
@@ -243,7 +214,6 @@ export function MobileSessionActiveContent(props: {
             tab={activeBrowserTab}
             screencastSupported={browserScreencastSupported}
             hostSupport={controller.hostFeatures.browserHostSupport}
-            keyboardLift={keyboardLift}
             bottomInset={controller.screenLayout.insets.bottom}
             onToast={showToast}
           />
@@ -291,69 +261,13 @@ export function MobileSessionActiveContent(props: {
       />
     ) : (
       <View style={styles.terminalFrame}>
-        <MountedTerminalPanes terminals={terminals} visibleHandles={visibleTerminalHandles}>
-          {(terminal) => (
-            <TerminalPaneView
-              key={terminal.handle}
-              handle={terminal.handle}
-              active={terminal.handle === activeHandle}
-              visible={visibleTerminalHandles.includes(terminal.handle)}
-              splitIndex={
-                terminalSplitActive && visibleTerminalHandles.includes(terminal.handle)
-                  ? visibleTerminalHandles.indexOf(terminal.handle)
-                  : undefined
-              }
-              splitDirection={paneDirection}
-              splitFrame={paneFrame}
-              keyboardInset={keyboardLift}
-              title={terminal.title}
-              onFrame={notifyTerminalPaneFrame}
-              keyboardLift={
-                terminal.handle !== activeHandle &&
-                !(terminalSplitActive && visibleTerminalHandles.includes(terminal.handle))
-                  ? 0
-                  : terminalSplitActive
-                    ? computeActiveTerminalKeyboardLift({
-                        keyboardLift: terminalPaneKeyboardLayout(
-                          paneFrame,
-                          paneDirection,
-                          visibleTerminalHandles.indexOf(terminal.handle),
-                          keyboardLift
-                        ).occlusion,
-                        metrics: controller.terminalState.terminalKeyboardMetrics.get(
-                          terminal.handle
-                        ),
-                        terminalFrameHeight:
-                          controller.panes.getTerminalPaneViewport(terminal.handle).terminalFrameRef
-                            .current?.height ?? 0
-                      })
-                    : activeTerminalKeyboardLift
-              }
-              terminalTheme={terminal.terminalTheme}
-              hostSettings={controller.hostSettings.terminalHostSettings}
-              textScale={terminalTextScale}
-              fontStyle={terminalFontStyle}
-              onTextScaleChange={commitPinchedTextScale}
-              onRef={setTerminalWebViewRef}
-              onDocumentReleased={releaseTerminalDocument}
-              onWebReady={handleTerminalWebReady}
-              onCellBoxChange={notifyTerminalCellBoxChange}
-              onSelectionMode={handleSelectionMode}
-              onSelectionCopy={handleSelectionCopy}
-              onSelectionEvicted={handleSelectionEvicted}
-              onClipboardWrite={handleClipboardWrite}
-              onModesChanged={handleModesChanged}
-              onKeyboardAvoidanceMetrics={handleKeyboardAvoidanceMetrics}
-              onHaptic={handleHaptic}
-              onTerminalInput={handleTerminalInput}
-              onTerminalQueryReply={handleTerminalQueryReply}
-              onTerminalInteraction={handleTerminalInteraction}
-              onTerminalTap={handleTerminalTap}
-              onFileTap={handleFileTap}
-              onOpenUrl={terminalLinks.handleTerminalOpenUrl}
-            />
-          )}
-        </MountedTerminalPanes>
+        <SessionKeyboardTerminalPanes
+          controller={controller}
+          paneFrame={paneFrame}
+          paneDirection={paneDirection}
+          terminalSplitActive={terminalSplitActive}
+          handleTerminalOpenUrl={terminalLinks.handleTerminalOpenUrl}
+        />
         <MobileNativeChatDictationPreviewContext.Provider value={chatDictationPreview}>
           <MobileAgentMessageProvider
             key={JSON.stringify([hostId, executionHost, worktreeId])}
@@ -392,7 +306,6 @@ export function MobileSessionActiveContent(props: {
                       controller.selection.activeSessionTab
                     )}
                     getSendCompletionGeneration={controller.nativeChat.getSendCompletionGeneration}
-                    keyboardInset={keyboardLift}
                     // A workspace routed to another server stops with that server, whose name the phone lacks.
                     hostName={executionHost === undefined && hostProfile ? hostTitle : null}
                     onOpenUrlInOrca={openUrlInOrca}
@@ -414,24 +327,31 @@ export function MobileSessionActiveContent(props: {
       </View>
     )
   return (
-    <View
-      // Why: one frame under every branch; react-native-web observes onLayout only on a View that mounts with it.
-      style={styles.contentFrame}
-      onLayout={(e) => {
-        const { width, height } = e.nativeEvent.layout
-        notifyTerminalFrame({ width, height })
-        onTerminalHeightChange(Math.floor(height))
-        setPaneFrame((previous) =>
-          previous.width === width && previous.height === height ? previous : { width, height }
-        )
-      }}
+    <SessionKeyboardLiftProvider
+      dockBottomInset={controller.presentation.dockBottomInset}
+      overlap={dockOverlap}
     >
-      {Platform.OS === 'web' ? (
-        <View aria-live="polite" pointerEvents="none" style={styles.liveRegion}>
-          {noteAnnouncement ? <Text key={noteAnnouncement.id}>{noteAnnouncement.text}</Text> : null}
-        </View>
-      ) : null}
-      {content}
-    </View>
+      <View
+        // Why: one frame under every branch; react-native-web observes onLayout only on a View that mounts with it.
+        style={styles.contentFrame}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout
+          notifyTerminalFrame({ width, height })
+          onTerminalHeightChange(Math.floor(height))
+          setPaneFrame((previous) =>
+            previous.width === width && previous.height === height ? previous : { width, height }
+          )
+        }}
+      >
+        {Platform.OS === 'web' ? (
+          <View aria-live="polite" pointerEvents="none" style={styles.liveRegion}>
+            {noteAnnouncement ? (
+              <Text key={noteAnnouncement.id}>{noteAnnouncement.text}</Text>
+            ) : null}
+          </View>
+        ) : null}
+        {content}
+      </View>
+    </SessionKeyboardLiftProvider>
   )
 }

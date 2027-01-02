@@ -26,6 +26,7 @@ import { useHostViewSettings } from './view-settings/use-host-view-settings'
 import { summarizeActiveWorkspaceFilters } from '../../../src/shared/workspace-view/workspace-row-filters'
 import { useHostWorktreeActions } from './workspace-actions/use-host-worktree-actions'
 import { useHostWorktreeCatalog } from './catalog/use-host-worktree-catalog'
+import { useHostListingRefresh } from './host-bot-listing-refresh'
 import { useRetryTooLargeServers } from './catalog/use-retry-too-large-servers'
 import { useHostDisplay } from '../host-descriptors/use-host-display'
 import { classifyConnection } from '../transport/connection/connection-health'
@@ -207,6 +208,11 @@ export function useHostScreenController({
     confirmedServerHosts: catalog.relayHostsSnapshot,
     refreshGeneration: catalog.refreshGeneration,
     paused: listHidden
+  })
+  useHostListingRefresh({
+    hostId,
+    enabled: !listHidden && connState === 'connected',
+    refreshWorktrees: catalog.fetchWorktrees
   })
   const bots = hostBots.listings
   const botsLoading =

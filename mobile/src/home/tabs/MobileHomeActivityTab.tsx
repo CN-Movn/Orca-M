@@ -42,6 +42,7 @@ import { MobileHomeTabEmpty } from './MobileHomeTabEmpty'
 import { useHomeTabComputer } from './MobileHomeTabComputer'
 import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
 import { useWhileActive } from './use-while-active'
+import { useSharedNow } from '../../hooks/use-now'
 
 // The picker's value for every computer at once; host ids are never empty.
 const ALL_COMPUTERS = ''
@@ -88,7 +89,11 @@ export function MobileHomeActivityTab(props: {
   )
 
   const clears = useActivityItemClears()
-  const agentList = useWhileActive(data.agentList, props.active)
+  const now = useSharedNow(30_000, props.active)
+  const agentList = useWhileActive(
+    useMemo(() => ({ ...data.agentList, now }), [data.agentList, now]),
+    props.active
+  )
   const list = useMemo(
     () =>
       buildActivityList(

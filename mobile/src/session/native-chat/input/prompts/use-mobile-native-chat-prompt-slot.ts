@@ -44,15 +44,19 @@ export function useMobileNativeChatPromptSlot(
   },
   inputRef: RefObject<Pick<TextInputInstance, 'blur'> | null> | undefined
 ) {
-  const focused = useMobileComposerFocused(composer.composerScopeKey)
-  const hasDraft = useMobileNativeChatDraftHasText(composer.draftKey)
+  const active = activeMobileNativeChatPrompt({ surfaceId: composer.sendSurfaceId, ...prompt })
+  const focusMatters =
+    active !== null ||
+    (chat.workerApprovals?.open.length ?? 0) > 0 ||
+    (chat.workerApprovals?.pairedServerAsks?.open.length ?? 0) > 0
+  const focused = useMobileComposerFocused(composer.composerScopeKey, focusMatters)
+  const hasDraft = useMobileNativeChatDraftHasText(composer.draftKey, focusMatters)
   const composerActive =
     focused ||
     hasDraft ||
     composer.hasAttachments ||
     composer.micActive === true ||
     composer.micProcessing === true
-  const active = activeMobileNativeChatPrompt({ surfaceId: composer.sendSurfaceId, ...prompt })
   const deferral = useMobilePromptTypingDeferral(
     active?.id ?? null,
     composerActive && !prompt.collapsedPrompt

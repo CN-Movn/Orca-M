@@ -48,6 +48,7 @@ import { MobileHomeTabEmpty } from './MobileHomeTabEmpty'
 import { useHomeTabComputer } from './MobileHomeTabComputer'
 import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
 import { useWhileActive } from './use-while-active'
+import { useSharedNow } from '../../hooks/use-now'
 
 // The field answers every keystroke; the list filters once typing pauses.
 const SEARCH_DEBOUNCE_MS = 250
@@ -115,7 +116,11 @@ export function MobileHomeAgentsTab(props: {
   )
   // An unpaired computer's filter falls back to every computer.
   const hostFilter = hosts.some((host) => host.id === pickedHost) ? pickedHost : null
-  const activeAgentList = useWhileActive(data.agentList, props.active && segment === 'sessions')
+  const now = useSharedNow(30_000, props.active && segment === 'sessions')
+  const activeAgentList = useWhileActive(
+    useMemo(() => ({ ...data.agentList, now }), [data.agentList, now]),
+    props.active && segment === 'sessions'
+  )
   const sessionQuery = useWhileActive(filterQuery, segment === 'sessions')
   const list = useMemo(
     () => buildAgentList(activeAgentList, { view, hostFilter, query: sessionQuery }),

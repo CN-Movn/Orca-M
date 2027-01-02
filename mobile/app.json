@@ -2,7 +2,7 @@
   "expo": {
     "name": "Orca-M",
     "slug": "orca-mobile",
-    "version": "0.2.4",
+    "version": "0.2.5",
     "orientation": "default",
     "icon": "./assets/orcam-launcher/mipmap-xxxhdpi__ic_launcher.png",
     "userInterfaceStyle": "automatic",
@@ -94,7 +94,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.movn.orcam",
-      "versionCode": 56
+      "versionCode": 57
     },
     "plugins": [
       "expo-router",

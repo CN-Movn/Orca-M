@@ -1,7 +1,8 @@
 import { Settings } from 'lucide-react-native'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Animated as ScrollAnimated, RefreshControl } from 'react-native'
-import { rowWorks } from '../../agents/agent-list-rows'
+import { rowWorks, selectActiveAgents } from '../../agents/agent-list-rows'
+import { useSharedNow } from '../../hooks/use-now'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -50,6 +51,15 @@ export function MobileHomeFeedTab(
   const t = useMobileTranslation()
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const { data } = props
+  const now = useSharedNow(30_000, props.active)
+  const activeAgents = useMemo(
+    () =>
+      selectActiveAgents(
+        { ...data.agentList, now },
+        (hostId) => !data.unreachableHosts.has(hostId)
+      ),
+    [data.agentList, data.unreachableHosts, now]
+  )
   const [refreshing, setRefreshing] = useState(false)
   const animate = useFeedMotion(props.active)
   const tabTitle = useMobileHomeTabTitle()
@@ -77,8 +87,7 @@ export function MobileHomeFeedTab(
   const asksLoading = !botsDone || loading
   // Ready chats render immediately without waiting on bot item reads; FeedSection keeps its last
   // settled height until bot asks also settle (or the wait ends) so Computers never jumps twice.
-  const hasReadyContent =
-    asks.length > 0 || data.activeAgents.some((row) => rowWorks(row, data.agentList.now))
+  const hasReadyContent = asks.length > 0 || activeAgents.some((row) => rowWorks(row, now))
   const waitOver = useWaitOver(activeDone, ASKS_WAIT_MS)
   const asksSettled = useLatch(activeDone && (!asksLoading || waitOver))
   const agentsDone = useLatch(activeDone && (hasReadyContent || asksSettled))
@@ -183,7 +192,7 @@ export function MobileHomeFeedTab(
               bleed
             >
               <MobileHomeFeedAgents
-                rows={data.activeAgents}
+                rows={activeAgents}
                 pending={!agentsDone}
                 known={data.activeKnown}
                 placeholder={activePlaceholder}
@@ -196,7 +205,7 @@ export function MobileHomeFeedTab(
                 unfetchedBots={unfetchedBots}
                 unfetchedItemsByBot={unfetchedItemsByBot}
                 asksLoading={asksLoading}
-                now={data.agentList.now}
+                now={now}
                 onSeeAllAsks={props.onSeeAllAsks}
                 bots={data.bots.rows}
                 holdOrder={orderHold.holding}
@@ -230,7 +239,7 @@ export function MobileHomeFeedTab(
                 onOpen={props.onOpenHost}
                 onOpenActions={props.onOpenHostActions}
                 onRemove={props.onRemoveHost}
-                now={data.agentList.now}
+                now={now}
                 onPairDesktop={props.onPairDesktop}
               />
             </FeedSection>

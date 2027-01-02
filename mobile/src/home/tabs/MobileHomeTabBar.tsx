@@ -1,5 +1,5 @@
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
-import { useEffect, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -28,22 +28,25 @@ export type HomeTabSignals = Partial<Record<HomeBarItemId | 'more', Notification
 
 export function useHomeTabLabels(): Record<HomeBarItemId, string> {
   const t = useMobileTranslation()
-  return {
-    feed: t('home.tabs.feed', 'Feed'),
-    bots: t('home.tabs.bots', 'Bots'),
-    projects: t('home.tabs.projects', 'Projects'),
-    agents: t('home.tabs.sessions', 'Sessions'),
-    usage: t('home.tabs.usage', 'Usage'),
-    activity: t('home.tabs.activity', 'Activity'),
-    automations: t('home.tabs.automations', 'Automations'),
-    tasks: t('home.sections.tasks', 'Tasks'),
-    artifacts: t('home.more.artifacts', 'Artifacts'),
-    skills: t('home.more.skills', 'Skills')
-  }
+  return useMemo(
+    () => ({
+      feed: t('home.tabs.feed', 'Feed'),
+      bots: t('home.tabs.bots', 'Bots'),
+      projects: t('home.tabs.projects', 'Projects'),
+      agents: t('home.tabs.sessions', 'Sessions'),
+      usage: t('home.tabs.usage', 'Usage'),
+      activity: t('home.tabs.activity', 'Activity'),
+      automations: t('home.tabs.automations', 'Automations'),
+      tasks: t('home.sections.tasks', 'Tasks'),
+      artifacts: t('home.more.artifacts', 'Artifacts'),
+      skills: t('home.more.skills', 'Skills')
+    }),
+    [t]
+  )
 }
 
 /** Feed, the first three destinations in `order`, then More for the rest. */
-export function MobileHomeTabBar(props: {
+export const MobileHomeTabBar = memo(function MobileHomeTabBar(props: {
   order: readonly HomeDestinationId[]
   active: HomeTabId
   bottomInset: number
@@ -58,10 +61,12 @@ export function MobileHomeTabBar(props: {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const labels = useHomeTabLabels()
-  const inMore = props.order.slice(HOME_BAR_SLOTS)
-  const tabs: HomeBarItemId[] = ['feed', ...props.order.slice(0, HOME_BAR_SLOTS)]
-  const signalOf = (tab: HomeBarItemId): NotificationDotSignal =>
-    props.signals?.[tab] ?? resolveTabNotificationDot(tab, { needsYou: props.badges[tab] ?? 0 })
+  const reduceMotion = useReduceMotion()
+  const tabs = useMemo<HomeBarItemId[]>(
+    () => ['feed', ...props.order.slice(0, HOME_BAR_SLOTS)],
+    [props.order]
+  )
+  const inMore = useMemo(() => props.order.slice(HOME_BAR_SLOTS), [props.order])
   return (
     <View
       // Why lg: some Android tablets report a gesture inset smaller than the visible pill (#41969).
@@ -76,8 +81,13 @@ export function MobileHomeTabBar(props: {
           label={labels[tab]}
           selected={tab === props.active && !props.moreOpen}
           badge={props.badges[tab] ?? 0}
-          signal={signalOf(tab)}
-          onPress={() => props.onSelect(tab)}
+          signal={
+            props.signals?.[tab] ??
+            resolveTabNotificationDot(tab, { needsYou: props.badges[tab] ?? 0 })
+          }
+          tab={tab}
+          onSelect={props.onSelect}
+          reduceMotion={reduceMotion}
         />
       ))}
       <TabButton
@@ -89,18 +99,23 @@ export function MobileHomeTabBar(props: {
         badge={0}
         signal="none"
         onPress={props.onMore}
+        reduceMotion={reduceMotion}
       />
     </View>
   )
-}
+})
 
-function TabButton(props: {
+const TabButton = memo(function TabButton(props: {
   icon: (props: HomeTabIconProps) => React.JSX.Element
   label: string
   selected: boolean
   badge: number
   signal: NotificationDotSignal
-  onPress: () => void
+  /** The destination this button selects, instead of an inline callback per parent render. */
+  tab?: HomeBarItemId
+  onSelect?: (tab: HomeBarItemId) => void
+  onPress?: () => void
+  reduceMotion: boolean
   /** Set when the tab opens a sheet rather than a page. */
   expanded?: boolean
 }) {
@@ -109,6 +124,13 @@ function TabButton(props: {
   const Icon = props.icon
   const tint = props.selected ? colors.textPrimary : colors.textMuted
   const hasSignal = props.signal !== 'none'
+  const press = useCallback(() => {
+    if (props.onSelect && props.tab) {
+      props.onSelect(props.tab)
+    } else {
+      props.onPress?.()
+    }
+  }, [props.onPress, props.onSelect, props.tab])
   return (
     <Pressable
       accessibilityRole="tab"
@@ -119,38 +141,44 @@ function TabButton(props: {
         selected: props.selected,
         ...(props.expanded !== undefined && { expanded: props.expanded })
       }}
-      onPress={props.onPress}
+      onPress={press}
       // A tab is a button, so it dims while held; it never scales.
       style={({ pressed }) => [
         styles.tab,
-        pressFeedbackStyle('button', pressed, { fill: colors.translucentFill, reduceMotion: false })
+        pressFeedbackStyle('button', pressed, {
+          fill: colors.translucentFill,
+          reduceMotion: props.reduceMotion
+        })
       ]}
     >
       <View style={styles.icon}>
         <Icon size={24} color={tint} active={props.selected} />
-        <TabBadge signal={props.signal} />
+        <TabBadge signal={props.signal} reduceMotion={props.reduceMotion} />
       </View>
       <Text style={[styles.label, { color: tint }]} numberOfLines={1}>
         {props.label}
       </Text>
     </Pressable>
   )
-}
+})
 
-export function HomeTabPane(props: {
-  visible: boolean
-  spinnerActive: boolean
-  children: ReactNode
-}) {
-  const styles = useThemedStyles(stylesSheet)
-  return (
-    <View style={props.visible ? styles.fill : styles.hidden}>
-      <AgentSpinnerActiveContext value={props.spinnerActive}>
-        {props.children}
-      </AgentSpinnerActiveContext>
-    </View>
-  )
-}
+export const HomeTabPane = memo(
+  function HomeTabPane(props: { visible: boolean; spinnerActive: boolean; children: ReactNode }) {
+    const styles = useThemedStyles(stylesSheet)
+    return (
+      <View style={props.visible ? styles.fill : styles.hidden}>
+        <AgentSpinnerActiveContext value={props.spinnerActive}>
+          {props.children}
+        </AgentSpinnerActiveContext>
+      </View>
+    )
+  },
+  // Hidden panes keep their mounted tree: top-level Home data and 30 s clock ticks must not redraw them.
+  (previous, next) =>
+    previous.visible === next.visible &&
+    previous.spinnerActive === next.spinnerActive &&
+    !next.visible
+)
 
 // The keyboard covers the tab bar, so it steps out and a tab's bottom search bar sits right on the keyboard.
 export function HomeTabBarUnderKeyboard(props: { focused: boolean; children: ReactNode }) {
@@ -169,11 +197,15 @@ const BADGE_FROM_SCALE = 0.9
  * to none. Shared values, not layout animations: the tab bar hides with display none under the
  * keyboard, which a layout animation would read as an unmount and a remount.
  */
-function TabBadge({ signal }: { signal: NotificationDotSignal }) {
+const TabBadge = memo(function TabBadge({
+  signal,
+  reduceMotion
+}: {
+  signal: NotificationDotSignal
+  reduceMotion: boolean
+}) {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  // Reduce Motion keeps the fade and drops the growth.
-  const reduceMotion = useReduceMotion()
   const shown = signal !== 'none'
   // The dot it fades out with once the signal clears.
   const [lastSignal, setLastSignal] = useState<NotificationDotSignal>(signal)
@@ -205,7 +237,7 @@ function TabBadge({ signal }: { signal: NotificationDotSignal }) {
       <NotificationDot signal={shown ? signal : lastSignal} ringColor={colors.bgBase} />
     </Animated.View>
   )
-}
+})
 
 const stylesSheet = themedStyleSheet((colors) => ({
   bar: {

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronDown, Ellipsis } from 'lucide-react-native'
 import { MobileRepoIcon } from '../../components/icons/MobileRepoIcon'
@@ -51,7 +51,7 @@ function ProjectBadge({ mark }: { mark: ProjectRepoMark | undefined }) {
   )
 }
 
-function ProjectSection(
+const ProjectSection = memo(function ProjectSection(
   props: Callbacks & {
     section: ProjectViewSection
     first: boolean
@@ -129,9 +129,9 @@ function ProjectSection(
       )}
     </View>
   )
-}
+})
 
-export function ProjectTreeRows(props: {
+export const ProjectTreeRows = memo(function ProjectTreeRows(props: {
   shownTree: readonly ProjectTreeRow[]
   activities: ReadonlyMap<string, ProjectWorktreeActivity>
   now: number
@@ -162,4 +162,4 @@ export function ProjectTreeRows(props: {
       ))}
     </View>
   )
-}
+})

@@ -29,6 +29,8 @@ import {
 
 const NO_MESSAGES: NativeChatMessage[] = []
 
+const STREAMING_TEXT_THROTTLE_MS = 80
+
 export type MobileNativeChatTerminalTurn = NativeChatTerminalTurn & {
   streamingText: string | undefined
   workingStartedAt: number | null
@@ -97,8 +99,8 @@ export function useMobileNativeChatTerminalTurn(args: {
       }) ?? undefined,
     [messagesWithPending, previewText, liveWorking, previewIsToolOutput]
   )
-  // Throttle status-part previews to avoid reparsing the whole accumulated markdown per part.
-  const streamingText = useThrottledLatestValue(derivedStreamingText, 50)
+  // Throttle status-part previews to ~12 fps: still reads continuous, ~40% less markdown reparsing.
+  const streamingText = useThrottledLatestValue(derivedStreamingText, STREAMING_TEXT_THROTTLE_MS)
 
   // The working epoch a Stop suppressed; a newer epoch, a new send or the turn's end releases it.
   const [suppression, setSuppression] = useState<{

@@ -68,7 +68,8 @@ export type MobileNativeChatOverlayProps = {
   sendSurfaceId: string
   sessionId: string | null
   getSendCompletionGeneration: () => number
-  keyboardInset: number
+  /** Keyboard height override for hosts outside the session screen; session chats subscribe via context. */
+  keyboardInset?: number
   /** The Orca host that runs this chat, named for notices; null when unnamed. */
   hostName: string | null
   /** Opens the accounts of the host that runs this chat; absent when the phone can't reach them. */

@@ -1,4 +1,8 @@
 import * as Query from '@tanstack/react-query'
+import {
+  BOT_CHANGE_KINDS,
+  type BotNeedsYouCounts
+} from '../../../src/shared/bots/core/bot-change-scope'
 import * as Host from '../../../src/shared/execution-host/execution-host'
 import { refetchHostQueryAfterInFlight } from '../query/host-event-router'
 import { defineHostQuery, hostObserverOptions } from '../query/host-query'
@@ -13,21 +17,115 @@ import { mergeHostBotListing, type HostBotListing } from './host-bot-listing'
 import * as reads from './host-bot-listing-read'
 
 type Answer = { listing: HostBotListing; groupMisses: number; errors: number }
+export type ListingAnswer = Answer
 const pending = new WeakMap<Query.QueryKey, reads.ListingFacts>()
 const clients = new WeakMap<RpcClient, number>()
 let nextClient = 0
 export const MAX_RETRIES = 5
+// Finite so a remounted or refocused page revalidates its cached listing instead of pinning it for the launch.
+export const LISTING_STALE_MS = 12_000
+// A regular active listing re-reads at least this often, so a missed change notice heals on its own.
+export const LISTING_BACKSTOP_MS = 15_000
+// Same burst floor as Home's bots read: status/chat notices must not trigger a listing RPC storm.
+export const LISTING_REFRESH_FLOOR_MS = 3000
+// Kinds that actually change what the host list shows; high-churn line-only kinds read through worktree.ps.
+const LISTING_CHANGE_KINDS: ReadonlySet<string> = new Set([
+  'bot',
+  'items',
+  'workers',
+  'access',
+  'settings',
+  'groups',
+  'automations',
+  'threads',
+  'lookAround'
+])
+const KNOWN_KINDS: ReadonlySet<string> = new Set(BOT_CHANGE_KINDS)
+
+function listingConcerns(event: unknown): boolean {
+  const kinds =
+    event && typeof event === 'object' && 'kinds' in event && Array.isArray(event.kinds)
+      ? (event.kinds as readonly unknown[])
+      : undefined
+  if (!kinds || kinds.length === 0) {
+    return true
+  }
+  return kinds.some(
+    (kind) => typeof kind !== 'string' || !KNOWN_KINDS.has(kind) || LISTING_CHANGE_KINDS.has(kind)
+  )
+}
+
+function normalizedCounts(counts: Readonly<Record<string, number>>): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const [botId, count] of Object.entries(counts)) {
+    if (Number.isFinite(count) && count > 0) {
+      out[botId] = count
+    }
+  }
+  return out
+}
+
+function sameCounts(
+  left: Readonly<Record<string, number>> | undefined,
+  right: Readonly<Record<string, number>>
+): boolean {
+  if (!left) {
+    return Object.keys(right).length === 0
+  }
+  const keys = Object.keys(left)
+  return keys.length === Object.keys(right).length && keys.every((key) => left[key] === right[key])
+}
+
+/** Shows a notice's Needs you snapshot at once while its list read is on the floor. */
+function applyNeedsYouSnapshot(
+  cache: Query.QueryClient,
+  key: HostQueryKey,
+  snapshot: BotNeedsYouCounts
+): void {
+  const previous = cache.getQueryData<Answer>(key)
+  const listing = previous?.listing
+  if (!previous || !listing || listing.kind !== 'listed') {
+    return
+  }
+  const needsYou = normalizedCounts(snapshot.counts)
+  const changeIn = snapshot.staleInMs
+  if (
+    sameCounts(listing.needsYou, needsYou) &&
+    (changeIn === undefined || listing.needsYouChangeInMs === changeIn)
+  ) {
+    return
+  }
+  cache.setQueryData<Answer>(key, {
+    ...previous,
+    listing: {
+      ...listing,
+      needsYou,
+      ...(changeIn !== undefined ? { needsYouChangeInMs: changeIn } : {})
+    }
+  })
+}
 
 const listingQuery = defineHostQuery<HostQueryParams, Answer>({
   family: 'bots.listing',
-  staleTime: Infinity,
+  staleTime: LISTING_STALE_MS,
   retry: false,
   // The connection epoch starts a new query. Never refetch the outgoing key on connect.
   streamBacked: true,
   signal: {
     events: ['botsChanged'],
-    matches(event, target, key) {
+    floorMs: LISTING_REFRESH_FLOOR_MS,
+    matches(event, target, key, _source, cache) {
       if (!key || target.exec !== Host.LOCAL_EXECUTION_HOST_ID) {
+        return false
+      }
+      if (event.type !== 'botsChanged') {
+        return false
+      }
+      // An items notice carries the host's live counts: zero the badge now, then re-read on the floor.
+      if (event.needsYou && cache) {
+        applyNeedsYouSnapshot(cache, key, event.needsYou)
+      }
+      if (!listingConcerns(event)) {
         return false
       }
       const scope = refresh.botsChangeScopeOf(event)
@@ -139,8 +237,10 @@ export function deadlineFor(key: Query.QueryKey, result: Query.UseQueryResult<An
   const countsAt = count === undefined ? Infinity : Math.max(count, 0) + 1000
   const retryGroups = data?.groupMisses && data.groupMisses <= MAX_RETRIES
   const groupsAt = retryGroups ? refresh.HOST_REFRESH_FALLBACK_MS : Infinity
+  // An answered listing without its own change deadline still re-reads on the backstop, so a lost event heals.
+  const backstopAt = data ? LISTING_BACKSTOP_MS : Infinity
   const failures = result.errorUpdateCount - (data?.errors ?? 0)
-  const scheduled = Math.min(countsAt, groupsAt)
+  const scheduled = Math.min(countsAt, groupsAt, backstopAt)
   const noDeadline = !error && (!data || scheduled === Infinity)
   if (fetchStatus !== 'idle' || noDeadline || failures > MAX_RETRIES) {
     return null
@@ -148,7 +248,12 @@ export function deadlineFor(key: Query.QueryKey, result: Query.UseQueryResult<An
   const delay = error ? refresh.HOST_REFRESH_FALLBACK_MS * 2 ** (failures - 1) : scheduled
   const stamp = error ? errorUpdatedAt : dataUpdatedAt
   const due = stamp + Math.min(delay, 2 ** 31 - 1)
-  return { hash: Query.hashKey(key), due, stamp, countsOnly: !error && countsAt < groupsAt }
+  return {
+    hash: Query.hashKey(key),
+    due,
+    stamp,
+    countsOnly: !error && countsAt < Math.min(groupsAt, backstopAt)
+  }
 }
 
 type Timer = NonNullable<ReturnType<typeof deadlineFor>> & { id: ReturnType<typeof setTimeout> }

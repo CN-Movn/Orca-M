@@ -5,13 +5,13 @@ import { feedback } from '../../theme/mobile-theme'
 // The three press looks. Each is a style for a `MotionView` (its CSS transitions run natively,
 // and as real CSS transitions on pages), shown on press-in in the same frame.
 // Tab-bar icons take `button`, never a scale.
-//   row:     a list row or cell; colors.translucentFill under it, fading out 150 ms on release.
+//   row:     a list row or cell; colors.translucentFill under it, fading out 120 ms on release.
 //   button:  icon and text buttons, chips, switches, segments; opacity 0.7 while held.
 //   surface: cards, pills, the FAB; scales to 0.97 (100 ms in, 160 ms out). Reduce Motion drops it.
 export type PressRole = 'row' | 'button' | 'surface'
 
 export const PRESS_FEEDBACK = {
-  row: { releaseMs: 150 },
+  row: { releaseMs: 120 },
   button: { opacity: feedback.pressedOpacity },
   surface: { scale: 0.97, inMs: 100, outMs: 160 }
 } as const

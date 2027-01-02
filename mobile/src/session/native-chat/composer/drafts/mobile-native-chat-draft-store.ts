@@ -302,10 +302,12 @@ export function useMobileNativeChatBoxQuestion(
   return useSyncExternalStore(subscribe, read, read)
 }
 
-export function useMobileNativeChatDraftHasText(draftKey: string | null): boolean {
+const noDraftSubscribe = (): (() => void) => () => {}
+
+export function useMobileNativeChatDraftHasText(draftKey: string | null, enabled = true): boolean {
   const read = (): boolean =>
-    draftKey ? /\S/.test(readMobileNativeChatDraftText(draftKey)) : false
-  return useSyncExternalStore(subscribe, read, read)
+    enabled && draftKey ? /\S/.test(readMobileNativeChatDraftText(draftKey)) : false
+  return useSyncExternalStore(enabled ? subscribe : noDraftSubscribe, read, read)
 }
 
 export function useMobileNativeChatComposerDraftUnsaved(

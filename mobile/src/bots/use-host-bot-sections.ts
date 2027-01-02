@@ -94,6 +94,7 @@ export function useHostBotSections(args: {
     LOCAL_EXECUTION_HOST_ID,
     searchesOwnBots && args.connected && !paused
   )
+  const drawRow = useMemo(() => drawBotRow(lastVisited), [lastVisited])
   const sections = useMemo(
     () =>
       buildHostBotSections({
@@ -108,7 +109,7 @@ export function useHostBotSections(args: {
         showPaused,
         pausedOpen,
         purposes,
-        drawRow: drawBotRow(lastVisited),
+        drawRow,
         lineageStores: args.lineageStores,
         ...chatInputs,
         t
@@ -126,7 +127,7 @@ export function useHostBotSections(args: {
       showPaused,
       pausedOpen,
       purposes,
-      lastVisited,
+      drawRow,
       args.lineageStores,
       chatInputs,
       t
