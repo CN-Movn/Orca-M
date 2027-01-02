@@ -1,7 +1,7 @@
 // One thing changing into another in place: the box eases to its new height while the old words fade
 // out and the new ones come in. A little blur joins the two, so they don't read as two things swapping.
 import { useEffect, useState, type ReactNode } from 'react'
-import type { ViewStyle } from 'react-native'
+import { Platform, type ViewStyle } from 'react-native'
 import { AutoHeight } from '../../../../components/motion/AutoHeight'
 import { cssTransition, MotionView } from '../../../../components/motion/css-transition'
 import { EASE_OUT } from '../../../../components/motion/sheet-motion-values'
@@ -9,7 +9,11 @@ import { useReduceMotion } from '../../../../platform/accessibility/use-reduced-
 
 const OUT_MS = 110
 const IN_MS = 220
-const BLUR = 'blur(2px)'
+// Android's RenderEffect blur costs a frame on every swap; opacity and the 4 px rise carry the morph there.
+const BLUR = Platform.OS === 'android' ? undefined : 'blur(2px)'
+const TRANSITION = BLUR
+  ? (['opacity', 'filter', 'transform'] as const)
+  : (['opacity', 'transform'] as const)
 /** A change this soon after drawing is the first read landing, not something happening. */
 const READING_MS = 1000
 
@@ -71,11 +75,7 @@ export function MobileNativeChatMorph({
         style={[
           LOOK[phase],
           reduceMotion && FLAT,
-          cssTransition(
-            ['opacity', 'filter', 'transform'],
-            phase === 'out' ? OUT_MS : phase === 'in' ? 0 : IN_MS,
-            EASE_OUT
-          )
+          cssTransition(TRANSITION, phase === 'out' ? OUT_MS : phase === 'in' ? 0 : IN_MS, EASE_OUT)
         ]}
       >
         {phase === 'out' ? held.node : children}
@@ -86,7 +86,9 @@ export function MobileNativeChatMorph({
 
 const LOOK: Record<Phase, ViewStyle> = {
   still: { opacity: 1 },
-  out: { opacity: 0, filter: BLUR },
-  in: { opacity: 0, filter: BLUR, transform: [{ translateY: 4 }] }
+  out: BLUR ? { opacity: 0, filter: BLUR } : { opacity: 0 },
+  in: BLUR
+    ? { opacity: 0, filter: BLUR, transform: [{ translateY: 4 }] }
+    : { opacity: 0, transform: [{ translateY: 4 }] }
 }
 const FLAT: ViewStyle = { transform: 'none', filter: 'none' }

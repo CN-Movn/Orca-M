@@ -7,9 +7,11 @@ export type { GlassKind } from './glass-surface'
 
 // A phone this small drops frames blurring a moving list, so it keeps the solid surfaces.
 const MIN_DEVICE_MEMORY_GB = 4
+// Android WebView's backdrop blur runs on the GPU across the page every frame; Android keeps light glass.
+const ANDROID_WEBVIEW = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
 
 function canBlur(): boolean {
-  if (typeof CSS === 'undefined' || typeof matchMedia === 'undefined') {
+  if (ANDROID_WEBVIEW || typeof CSS === 'undefined' || typeof matchMedia === 'undefined') {
     return false
   }
   const memory =
@@ -91,6 +93,33 @@ const DROP: Record<MobileColorScheme, Record<GlassKind, string>> = {
   }
 }
 
+// Android WebView cannot afford backdrop-filter; semi-transparent fills keep the floating look.
+const ANDROID_FILL: Record<MobileColorScheme, Record<GlassKind, string>> = {
+  dark: {
+    track: 'rgba(118, 118, 128, 0.24)',
+    bar: 'rgba(38, 38, 40, 0.86)',
+    control: 'rgba(38, 38, 40, 0.88)',
+    composer: 'rgba(38, 38, 40, 0.9)',
+    menu: 'rgba(30, 30, 32, 0.92)',
+    docked: 'rgba(30, 30, 32, 0.92)',
+    sheet: 'rgba(26, 26, 28, 0.94)'
+  },
+  light: {
+    track: 'rgba(255, 255, 255, 0.72)',
+    bar: 'rgba(255, 255, 255, 0.9)',
+    control: 'rgba(255, 255, 255, 0.88)',
+    composer: 'rgba(255, 255, 255, 0.9)',
+    menu: 'rgba(255, 255, 255, 0.94)',
+    docked: 'rgba(255, 255, 255, 0.94)',
+    sheet: 'rgba(246, 246, 248, 0.96)'
+  }
+}
+
+const ANDROID_LOOK: Record<MobileColorScheme, string> = {
+  dark: '0 4px 16px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.18)',
+  light: '0 4px 16px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.08)'
+}
+
 export function glassFillEdge(scheme: MobileColorScheme): ViewStyle {
   return GLASS_ON ? { boxShadow: RIM_ON_FILL[scheme] } : {}
 }
@@ -105,7 +134,15 @@ export function glassSurface(
   solid: ViewStyle
 ): ViewStyle {
   if (!GLASS_ON) {
-    return solid
+    if (!ANDROID_WEBVIEW) {
+      return solid
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: react-native-web passes boxShadow through as CSS; ViewStyle doesn't name it.
+    return {
+      backgroundColor: ANDROID_FILL[scheme][kind],
+      borderWidth: 0,
+      boxShadow: ANDROID_LOOK[scheme]
+    } as ViewStyle
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: react-native-web passes backdropFilter through as CSS, prefixed for WebKit; ViewStyle doesn't name it.
   return {

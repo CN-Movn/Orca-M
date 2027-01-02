@@ -19,12 +19,30 @@ export function glassFillEdge(_scheme: MobileColorScheme): ViewStyle {
   return {}
 }
 
+// Android draws no real-time blur or inner shadow: a translucent fill, a 1 px ring and one soft drop.
+const ANDROID_FILL: Record<MobileColorScheme, string> = {
+  dark: 'rgba(38, 38, 40, 0.88)',
+  light: 'rgba(255, 255, 255, 0.88)'
+}
+const ANDROID_DROP: Record<MobileColorScheme, string> = {
+  dark: '0px 0px 0px 1px rgba(255, 255, 255, 0.18), 0px 4px 14px rgba(0, 0, 0, 0.36)',
+  light: '0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 4px 14px rgba(0, 0, 0, 0.1)'
+}
+
 /** The look of a floating surface: `solid` where nothing blurs, else the glass (glass-surface.web.ts). */
 export function glassSurface(
   kind: GlassKind,
   scheme: MobileColorScheme,
   solid: ViewStyle
 ): ViewStyle {
+  if (Platform.OS === 'android' && (kind === 'bar' || kind === 'control')) {
+    return {
+      ...solid,
+      backgroundColor: ANDROID_FILL[scheme],
+      borderWidth: 0,
+      boxShadow: ANDROID_DROP[scheme]
+    }
+  }
   if (!GLASS_EDGE_LIT || (kind !== 'bar' && kind !== 'control')) {
     return solid
   }
