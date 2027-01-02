@@ -16,13 +16,13 @@ A bundled Debian 12 PRoot base and the original <code>orcad</code> engine start 
 Powered by upstream <code>stablyai/orca v1.4.327</code>, with a new black-background white-M brand icon and splash screen.</p>
 
 <p>
-  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.2.4"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.2.4"></a>
+  <a href="https://github.com/CN-Movn/Orca-M/releases/tag/v0.2.5"><img src="https://img.shields.io/github/v/release/CN-Movn/Orca-M?style=flat&amp;label=release&amp;color=0E1116" alt="Release v0.2.5"></a>
   <img src="https://img.shields.io/badge/Android-arm64--v8a%20%7C%20x86__64-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android arm64-v8a and x86_64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-0E1116?style=flat" alt="License: MITNC-1.1"></a>
   <img src="https://img.shields.io/badge/GitHub%20Store-verified%20signing-24292F?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub Store · verified signing">
 </p>
 
-<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.2.4/Orca-M-v0.2.4-arm64-v8a.apk"><ins>Download v0.2.4 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">Changelog</a> &nbsp;·&nbsp; <a href="PRIVACY.md">Privacy</a> &nbsp;·&nbsp; <a href="README.md">简体中文</a></h3>
+<h3><a href="https://github.com/CN-Movn/Orca-M/releases/download/v0.2.5/Orca-M-v0.2.5-arm64-v8a.apk"><ins>Download v0.2.5 APK</ins></a> &nbsp;·&nbsp; <a href="https://github.com/komi-store/komi-store"><ins>GitHub Store</ins></a> &nbsp;·&nbsp; <a href="https://github.com/CN-Movn/Orca-M/releases">Changelog</a> &nbsp;·&nbsp; <a href="PRIVACY.md">Privacy</a> &nbsp;·&nbsp; <a href="README.md">简体中文</a></h3>
 
 </div>
 
@@ -32,6 +32,11 @@ Powered by upstream <code>stablyai/orca v1.4.327</code>, with a new black-backgr
     <img src="docs/assets/readme/hero-showcase-light.png" alt="Orca-M on a phone: projects and Git worktrees, local Markdown artifact preview, and three agents installed on demand" width="100%">
   </picture>
 </p>
+
+## v0.2.5 Highlights
+
+- **Live Needs-you badge sync fixed**: fixes the orange `?` badge and "1 needs you" lingering on the host page and bot list avatars after a todo item was handled or closed, which previously only cleared after an app restart. Optimistic snapshot sync, focus/foreground auto-refresh, and a 15-second self-healing fallback now clear it within 1–2 seconds with no restart.
+- **App-wide smoothness and responsiveness upgrade**: inactive bottom tabs are isolated from rendering with reduced timer refresh rates; the More drawer's non-editing structure and enter/exit motion timings are refined (290ms / 230ms); chat keyboard and focus updates are isolated to eliminate input re-renders; long settings lists are virtualized with `SectionList`; and row memoization and streaming message throttling are optimized. On the same session with the hardware GPU, secondary page transitions went from p50 19ms to 5ms (p99 26ms→18ms), settings scrolling from p50 16ms to 5ms, and chat input holds a steady 31ms p99.
 
 ## Highlights
 
@@ -111,33 +116,33 @@ A phase-one, zero-APK-growth Android native WebView browser wired through a loop
 
 ## Install
 
-**1. Download the APK** — grab [`Orca-M-v0.2.4-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.4/Orca-M-v0.2.4-arm64-v8a.apk) (192.76 MiB) for modern ARM64 phones. Emulators and x86_64 devices can use the [`x86_64` build](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.4/Orca-M-v0.2.4-x86_64.apk) (196.91 MiB).
+**1. Download the APK** — grab [`Orca-M-v0.2.5-arm64-v8a.apk`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.5/Orca-M-v0.2.5-arm64-v8a.apk) (192.33 MiB) for modern ARM64 phones. Emulators and x86_64 devices can use the [`x86_64` build](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.5/Orca-M-v0.2.5-x86_64.apk) (196.47 MiB).
 
 **2. First launch** — allow installs from the download source, then wait for the local runtime to finish extracting. The offline base needs no network to initialize.
 
 **3. Pick your agents** — install OpenCode, Codex, or Antigravity under Settings → Agents and sign in with your own accounts or model providers. Agent downloads, hosted models, and update checks need a network connection.
 
-You can also find `CN-Movn/Orca-M` in [GitHub Store](https://github.com/komi-store/komi-store) to follow releases. The release key is permanent, so this release installs straight over v0.2.3 and earlier.
+You can also find `CN-Movn/Orca-M` in [GitHub Store](https://github.com/komi-store/komi-store) to follow releases. The release key is permanent, so this release installs straight over v0.2.4 and earlier.
 
 <details>
 <summary>Checksums and release signing fingerprint</summary>
 
 <br>
 
-**SHA-256** (also in [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.4/SHA256SUMS.txt))
+**SHA-256** (also in [`SHA256SUMS.txt`](https://github.com/CN-Movn/Orca-M/releases/download/v0.2.5/SHA256SUMS.txt))
 
 ```text
-3f1b7e2d959245bedea607bc620be49f5c30af247395061d60c73a4a486e19cc  Orca-M-v0.2.4-arm64-v8a.apk
-80e42a1beff14cb2da454c53fecca542f4ffec7eff25228538215f2ffb2a241d  Orca-M-v0.2.4-x86_64.apk
+7924f9cf55ce935e1dbf1631d785d59fa0bf1018a5e36b15b9b777627b357a14  Orca-M-v0.2.5-arm64-v8a.apk
+dfe41cf42eee33166edf05ae7139a2c92e73c9a4989d9b8fa11934e47332ddcb  Orca-M-v0.2.5-x86_64.apk
 ```
 
-Run `sha256sum Orca-M-v0.2.4-arm64-v8a.apk` in your download folder and compare it with the value above or `SHA256SUMS.txt`. If it differs, download the APK again.
+Run `sha256sum Orca-M-v0.2.5-arm64-v8a.apk` in your download folder and compare it with the value above or `SHA256SUMS.txt`. If it differs, download the APK again.
 
 **Release signing certificate** (permanent)
 
 - SHA-256: `B43B673ECE2DD178F7216075F578D20F813192C59CE059F001AD1F24D20CA858`
 - DN: `CN=Orca-M, O=CN-Movn`
-- Upgrades in place from `v0.1.0` / `v0.1.1` / `v0.2.0` / `v0.2.1` / `v0.2.2` / `v0.2.3`. Coming from an earlier test build with a different signature? Export your projects and important data first, uninstall the old build, then install `v0.2.4`.
+- Upgrades in place from `v0.1.0` / `v0.1.1` / `v0.2.0` / `v0.2.1` / `v0.2.2` / `v0.2.3` / `v0.2.4`. Coming from an earlier test build with a different signature? Export your projects and important data first, uninstall the old build, then install `v0.2.5`.
 
 </details>
 
